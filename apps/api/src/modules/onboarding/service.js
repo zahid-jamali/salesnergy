@@ -118,7 +118,7 @@ export function createOnboardingService({ db }) {
 
         const ok = await repo.activateTenant(trx, {
           legalName: step1.legalName,
-          brandName: step1.brandName,
+          brandName: step1.brandName ? step1.brandName.trim() : null,
           profile,
           settings,
         });
@@ -126,6 +126,8 @@ export function createOnboardingService({ db }) {
         if (!ok) {
           throw new AppError('INTERNAL_ERROR', 500, 'Could not activate company account.');
         }
+
+        await repo.saveStepProgress(trx, auth.tenantId, 10, { confirmed: true }, [10], 10);
 
         await recordAudit(trx, auth.tenantId, {
           action: 'tenant.onboarding_completed',

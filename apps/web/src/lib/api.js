@@ -169,6 +169,9 @@ export function createApiClient({
     /** @param {number} stepNumber @param {unknown} data */
     saveOnboardingStep: (stepNumber, data) => authed('PUT', `/onboarding/step/${stepNumber}`, data),
     finishOnboarding: () => authed('POST', '/onboarding/finish'),
+    getPackages: () => send('GET', '/packages'),
+    getEntitlements: () => authed('GET', '/billing/entitlements'),
+    getSubscription: () => authed('GET', '/billing/subscription'),
     /** For tests. */
     hasAccessToken: () => accessToken !== null,
   };

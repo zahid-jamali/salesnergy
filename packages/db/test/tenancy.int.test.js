@@ -467,4 +467,60 @@ describe.skipIf(!hasAdminUrl)('tenant isolation (Postgres RLS)', () => {
       expect(tenantRow.name).toBe('Alpha Brand');
     });
   });
+
+  describe('packages and tenant subscriptions isolation (goal 7)', () => {
+    it('all tenants can read packages platform catalog', async () => {
+      const pkgsA = await asTenant(tenantA.id, (trx) => trx('packages').select('code', 'name'));
+      const pkgsB = await asTenant(tenantB.id, (trx) => trx('packages').select('code', 'name'));
+      expect(pkgsA.length).toBeGreaterThanOrEqual(4);
+      expect(pkgsB.length).toBe(pkgsA.length);
+      const codes = pkgsA.map((p) => p.code);
+      expect(codes).toContain('free');
+      expect(codes).toContain('starter');
+      expect(codes).toContain('growth');
+      expect(codes).toContain('enterprise');
+    });
+
+    it('Tenant A cannot see Tenant B subscription', async () => {
+      const freePkg = await t.ownerDb('packages').where({ code: 'free' }).first();
+      // Insert subscription for Tenant B
+      await asTenant(tenantB.id, (trx) =>
+        trx('tenant_subscriptions').insert({
+          tenant_id: tenantB.id,
+          package_id: freePkg.id,
+          status: 'active',
+          billing_cycle: 'monthly',
+        }),
+      );
+
+      // Tenant A queries subscriptions: should see only Tenant A's records, never Tenant B's
+      const seenByA = await asTenant(tenantA.id, (trx) => trx('tenant_subscriptions').select('*'));
+      expect(seenByA.every((s) => s.tenant_id === tenantA.id)).toBe(true);
+      expect(seenByA.some((s) => s.tenant_id === tenantB.id)).toBe(false);
+
+      // Tenant B queries subscriptions: should see only Tenant B's records, never Tenant A's
+      const seenByB = await asTenant(tenantB.id, (trx) => trx('tenant_subscriptions').select('*'));
+      expect(seenByB.every((s) => s.tenant_id === tenantB.id)).toBe(true);
+      expect(seenByB.some((s) => s.tenant_id === tenantA.id)).toBe(false);
+    });
+
+    it('Tenant A cannot update Tenant B subscription', async () => {
+      const count = await asTenant(tenantA.id, (trx) =>
+        trx('tenant_subscriptions')
+          .where({ tenant_id: tenantB.id })
+          .update({ status: 'cancelled' }),
+      );
+      expect(count).toBe(0);
+    });
+
+    it('Tenant cannot update custom_limits (platform override column)', async () => {
+      await expect(
+        asTenant(tenantB.id, (trx) =>
+          trx('tenant_subscriptions')
+            .where({ tenant_id: tenantB.id })
+            .update({ custom_limits: JSON.stringify({ maxUsers: 100 }) }),
+        ),
+      ).rejects.toThrow(/permission denied/);
+    });
+  });
 });

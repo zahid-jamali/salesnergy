@@ -12,6 +12,18 @@ Blockers / questions: ...
 
 ---
 
+## 2026-11-17 | Antigravity | goal 7
+Done:
+- Packages & subscriptions data model: created `packages` platform catalog table seeded with 4 tiers (`free`, `starter`, `growth`, `enterprise`), and `tenant_subscriptions` table with `tenant_id` and Row Level Security (RLS) supporting billing cycles (`monthly`, `yearly`), subscription states (`trial`, `active`, `past_due`, `suspended`, `cancelled`), and per-tenant custom limits/features overrides with audited reasons.
+- Onboarding integration: updated `tenant_activate_onboarding` SECURITY DEFINER function to automatically link the newly activated tenant to their chosen package and billing period upon wizard completion.
+- Entitlements engine (`EntitlementsService`): server-side resolution of effective limits and feature flags, merging package defaults with tenant overrides. Implemented `checkFeature`, `checkLimit`, and `canAddUser` guards with user-friendly error messages and suspension protection.
+- Middleware & API routes: created `createRequireFeature` route guard middleware; mounted `/api/v1/packages`, `/api/v1/billing/entitlements`, and `/api/v1/billing/subscription` guarded by `company.billing.view` permission.
+- Permissions: added `company.billing.view` and `company.billing.manage` permission keys, granted to owner and finance manager templates.
+- Testing & quality: 263 monorepo tests passing across all packages (including 9 new billing API integration tests and 42 tenancy isolation tests on Postgres 14). Prettier and ESLint pass with 0 errors.
+Next: goal 8 (subscriptions and bank transfer billing).
+Blockers / questions:
+- None. Ready for goal 8.
+
 ## 2026-11-17 | Antigravity | goal 6
 Done:
 - 10-step company setup wizard: data-driven definitions and Zod validation in `@salesnergy/shared` covering all onboarding stages (Company basics, Contact & addresses, Regional & tax, Branding, Document templates, CRM settings, Hierarchy & roles, User invitations, Package selection, and Review & finish).

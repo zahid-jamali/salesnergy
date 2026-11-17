@@ -165,4 +165,29 @@ describe('api client', () => {
     expect(calls[3].url).toBe('/api/v1/onboarding/finish');
     expect(calls[3].method).toBe('POST');
   });
+
+  it('handles packages and entitlements endpoints', async () => {
+    const { fn, calls } = fakeFetch([
+      [200, { packages: [{ code: 'free' }] }],
+      [200, { twoFactorRequired: false, accessToken: 'AT_ENT', user }],
+      [200, { package: { code: 'starter' }, limits: { maxUsers: 5 } }],
+      [200, { subscription: { status: 'active' } }],
+    ]);
+    const api = createApiClient({ fetch: fn });
+
+    const pkgsRes = await api.getPackages();
+    expect(pkgsRes.packages).toEqual([{ code: 'free' }]);
+    expect(calls[0].url).toBe('/api/v1/packages');
+
+    await api.login({ companyCode: 'AAAA', identifier: 'a@b.c', password: 'x' });
+
+    const entRes = await api.getEntitlements();
+    expect(entRes.package.code).toBe('starter');
+    expect(calls[2].url).toBe('/api/v1/billing/entitlements');
+    expect(calls[2].headers.authorization).toBe('Bearer AT_ENT');
+
+    const subRes = await api.getSubscription();
+    expect(subRes.subscription.status).toBe('active');
+    expect(calls[3].url).toBe('/api/v1/billing/subscription');
+  });
 });

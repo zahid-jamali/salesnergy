@@ -69,7 +69,11 @@ export const ROLE_TEMPLATES = Object.freeze([
     templateKey: 'finance_manager',
     name: 'Finance Manager',
     description: 'Invoices, payments, bills, ledger and reports, including period lock.',
-    grants: [allow('company.user.view', 'department'), allow('company.hierarchy.view')],
+    grants: [
+      allow('company.user.view', 'department'),
+      allow('company.hierarchy.view'),
+      allow('company.billing.view'),
+    ],
   },
   {
     templateKey: 'accountant',

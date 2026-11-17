@@ -32,6 +32,15 @@ export const PERMISSIONS = Object.freeze({
   },
 
   'company.audit.view': { label: 'See the activity log', scoped: true },
+
+  'company.billing.view': {
+    label: 'See subscription, package limits and usage',
+    scoped: false,
+  },
+  'company.billing.manage': {
+    label: 'Request plan upgrade or update billing contact',
+    scoped: false,
+  },
 });
 
 /** @param {string} key */

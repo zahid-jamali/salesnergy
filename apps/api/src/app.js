@@ -15,6 +15,8 @@ import { accessRoutes } from './modules/access/routes.js';
 import { createAccessService } from './modules/access/service.js';
 import { onboardingRoutes } from './modules/onboarding/routes.js';
 import { createOnboardingService } from './modules/onboarding/service.js';
+import { createBillingRoutes } from './modules/billing/routes.js';
+import { createEntitlementsService } from './modules/billing/service.js';
 import { createSmsProvider } from './lib/sms.js';
 
 /**
@@ -52,6 +54,16 @@ export function createApp({ config, logger, db, mailer, sms = createSmsProvider(
 
   app.use(healthRoutes());
   app.use('/api/v1/auth', authRoutes({ authService, authenticate: requireAuth }));
+
+  const entitlementsService = createEntitlementsService({ db });
+  app.use(
+    '/api/v1',
+    createBillingRoutes({
+      service: entitlementsService,
+      authenticate: requireAuth,
+      requirePermission: (key) => createRequirePermission(createAccessService({ db }))(key),
+    }),
+  );
 
   const accessService = createAccessService({ db });
   const requirePermission = createRequirePermission(accessService);
