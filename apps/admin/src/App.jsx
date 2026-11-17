@@ -1,9 +1,19 @@
-// Placeholder screen for Sprint 0. Uses only token-based classes from @salesnergy/ui.
+// Placeholder screen until the first real screens arrive. Uses only token-based classes from @salesnergy/ui.
+import logo from '@salesnergy/ui/assets/logo.png';
+import logoMark from '@salesnergy/ui/assets/logo-mark.png';
+
 export function App() {
   return (
-    <main className="min-h-screen bg-page text-ink p-8">
-      <h1 className="text-3xl font-bold">Salesnergy</h1>
-      <p className="mt-2 text-ink-secondary">Platform admin</p>
-    </main>
+    <div className="min-h-screen bg-page text-ink">
+      <header className="flex items-center gap-3 border-b border-line px-6 py-3">
+        <img src={logoMark} alt="" className="h-8 w-auto" />
+        <span className="font-heading text-lg font-bold">Salesnergy</span>
+        <span className="ms-auto text-ink-secondary">Platform admin</span>
+      </header>
+      <main className="flex flex-col items-center px-6 py-16 text-center">
+        <img src={logo} alt="Salesnergy" className="h-40 w-auto" />
+        <p className="mt-6 text-ink-secondary">Platform admin</p>
+      </main>
+    </div>
   );
 }
