@@ -13,6 +13,7 @@ import { createTokenService } from './modules/auth/tokens.js';
 import { createRequirePermission } from './middleware/require-permission.js';
 import { accessRoutes } from './modules/access/routes.js';
 import { createAccessService } from './modules/access/service.js';
+import { createSmsProvider } from './lib/sms.js';
 
 /**
  * Builds the Express app without starting a server, so tests can use it directly.
@@ -21,9 +22,10 @@ import { createAccessService } from './modules/access/service.js';
  *   logger: import('pino').Logger,
  *   db: import('knex').Knex,
  *   mailer: import('./lib/mailer.js').Mailer,
+ *   sms?: import('./lib/sms.js').SmsProvider,
  * }} deps
  */
-export function createApp({ config, logger, db, mailer }) {
+export function createApp({ config, logger, db, mailer, sms = createSmsProvider(config, logger) }) {
   const app = express();
 
   app.disable('x-powered-by');
@@ -43,7 +45,7 @@ export function createApp({ config, logger, db, mailer }) {
   app.use(cookieParser());
 
   const tokens = createTokenService(config);
-  const authService = createAuthService({ db, config, logger, mailer, tokens });
+  const authService = createAuthService({ db, config, logger, mailer, sms, tokens });
   const requireAuth = authenticate({ tokens, authService });
 
   app.use(healthRoutes());

@@ -86,9 +86,12 @@ export function LoginPage() {
           Sign in
         </Button>
       </form>
-      <p className="mt-5">
+      <div className="mt-5 flex items-center justify-between text-sm">
         <Link to="/forgot-password">Forgot your password?</Link>
-      </p>
+        <Link to="/signup" className="font-medium text-ink underline">
+          Create account
+        </Link>
+      </div>
     </AuthLayout>
   );
 }

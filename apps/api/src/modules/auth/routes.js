@@ -70,6 +70,12 @@ export function authRoutes({ authService, authenticate }) {
     next();
   });
 
+  r.post('/signup', async (req, res) => {
+    const result = await authService.signup(s.signupSchema.parse(req.body), metaOf(req));
+    setRefreshCookie(res, /** @type {any} */ (result));
+    res.status(201).json({ ...sessionBody(result), companyCode: result.companyCode });
+  });
+
   r.post('/login', async (req, res) => {
     const result = await authService.login(s.loginSchema.parse(req.body), metaOf(req));
     if (result.twoFactorRequired) {
@@ -119,6 +125,43 @@ export function authRoutes({ authService, authenticate }) {
   });
 
   // ---- Signed-in routes ------------------------------------------------------------------------
+  r.post('/verify/email', authenticate, async (req, res) => {
+    const user = await authService.verifyEmail(
+      res.locals.auth,
+      s.verifyOtpSchema.parse(req.body),
+      metaOf(req),
+    );
+    res.json({ user });
+  });
+
+  r.post('/verify/email-token', authenticate, async (req, res) => {
+    const user = await authService.verifyEmailToken(
+      res.locals.auth,
+      s.verifyEmailTokenSchema.parse(req.body),
+      metaOf(req),
+    );
+    res.json({ user });
+  });
+
+  r.post('/verify/phone', authenticate, async (req, res) => {
+    const user = await authService.verifyPhone(
+      res.locals.auth,
+      s.verifyOtpSchema.parse(req.body),
+      metaOf(req),
+    );
+    res.json({ user });
+  });
+
+  r.post('/verify/resend-email', authenticate, async (req, res) => {
+    const result = await authService.resendEmailCode(res.locals.auth, metaOf(req));
+    res.json(result);
+  });
+
+  r.post('/verify/resend-phone', authenticate, async (req, res) => {
+    const result = await authService.resendPhoneCode(res.locals.auth, metaOf(req));
+    res.json(result);
+  });
+
   r.get('/me', authenticate, async (_req, res) => {
     res.json({ user: await authService.me(res.locals.auth) });
   });

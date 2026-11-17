@@ -115,6 +115,20 @@ export function createApiClient({
       if (!data.twoFactorRequired) accessToken = data.accessToken;
       return data;
     },
+    /** @param {any} input */
+    async signup(input) {
+      const data = await send('POST', '/auth/signup', input);
+      if (data.accessToken) accessToken = data.accessToken;
+      return data;
+    },
+    /** @param {{ code: string }} input */
+    verifyEmail: (input) => authed('POST', '/auth/verify/email', input),
+    /** @param {{ token: string }} input */
+    verifyEmailToken: (input) => authed('POST', '/auth/verify/email-token', input),
+    /** @param {{ code: string }} input */
+    verifyPhone: (input) => authed('POST', '/auth/verify/phone', input),
+    resendEmailCode: () => authed('POST', '/auth/verify/resend-email'),
+    resendPhoneCode: () => authed('POST', '/auth/verify/resend-phone'),
     /** @param {{ challengeToken: string, code: string }} input */
     async completeTwoFactor(input) {
       const data = await send('POST', '/auth/login/2fa', input);

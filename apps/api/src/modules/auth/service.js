@@ -2,9 +2,15 @@
 // Login, sessions, password reset/change and 2FA for company users.
 // Rules: never reveal whether a company code, email or phone exists; count and lock repeated failures;
 // every tenant read/write runs inside withTenant; every security event is audited.
-import { hkdfSync, randomInt, randomUUID } from 'node:crypto';
-import { normalizeCompanyCode, runInTenantContext, withTenant } from '@salesnergy/db';
+import { hkdfSync, randomBytes, randomInt, randomUUID } from 'node:crypto';
+import {
+  generateCompanyCode,
+  normalizeCompanyCode,
+  runInTenantContext,
+  withTenant,
+} from '@salesnergy/db';
 import { AppError } from '../../lib/errors.js';
+import { createSmsProvider } from '../../lib/sms.js';
 import { recordAudit } from '../audit/service.js';
 import { hashPassword, passwordProblem, verifyDummyPassword, verifyPassword } from './password.js';
 import { LIMITS, createRateLimiter, rateKey } from './rate-limit.js';
@@ -71,6 +77,9 @@ function publicUser(u) {
     companyCode: u.company_code,
     companyName: u.company_name,
     twoFactorEnabled: Boolean(u.two_factor_enabled_at),
+    emailVerified: Boolean(u.email_verified_at),
+    phoneVerified: Boolean(u.phone_verified_at),
+    tenantStatus: u.tenant_status || 'active',
   };
 }
 
@@ -84,7 +93,15 @@ function publicUser(u) {
  *   now?: () => Date,
  * }} deps
  */
-export function createAuthService({ db, config, logger, mailer, tokens, now = () => new Date() }) {
+export function createAuthService({
+  db,
+  config,
+  logger,
+  mailer,
+  sms = createSmsProvider(config, logger),
+  tokens,
+  now = () => new Date(),
+}) {
   const limiter = createRateLimiter(db);
   const box = createSecretBox(twoFactorKey(config));
 
@@ -239,7 +256,7 @@ export function createAuthService({ db, config, logger, mailer, tokens, now = ()
       await limiter.reset(accountKey);
 
       // The password was right, so these messages reveal nothing to an attacker.
-      if (row.tenant_status !== 'active') {
+      if (row.tenant_status !== 'active' && row.tenant_status !== 'draft') {
         throw new AppError(
           'COMPANY_NOT_ACTIVE',
           403,
@@ -682,6 +699,398 @@ export function createAuthService({ db, config, logger, mailer, tokens, now = ()
       return inTenant(auth.tenantId, auth.userId, (trx) =>
         repo.isFamilyActive(trx, auth.sessionId, auth.userId),
       );
+    },
+
+    /**
+     * Public signup: creates draft tenant, unverified owner user, sends email and SMS codes,
+     * and signs them in so they land on /verify.
+     * @param {import('@salesnergy/shared').SignupInput} input
+     * @param {RequestMeta} meta
+     */
+    async signup(input, meta) {
+      if (input.honeypot) {
+        throw new AppError('VALIDATION_FAILED', 400, 'Invalid submission.');
+      }
+      await hitOrThrow(rateKey('signup:ip', meta.ip ?? 'unknown'), LIMITS.signupPerIp);
+
+      const problem = passwordProblem(input.password, {
+        fullName: input.fullName,
+        email: input.email,
+      });
+      if (problem) throw new AppError('WEAK_PASSWORD', 400, problem);
+
+      const passwordHash = await hashPassword(input.password);
+      const companyCode = await generateCompanyCode(db);
+
+      const created = await repo.signupOwner(db, {
+        companyCode,
+        fullName: input.fullName,
+        email: input.email,
+        phone: input.phone,
+        passwordHash,
+      });
+
+      const emailCode = String(randomInt(100000, 1000000));
+      const emailToken = randomBytes(24).toString('base64url');
+      const smsCode = String(randomInt(100000, 1000000));
+      const nowMs = now().getTime();
+      const expiresAt = new Date(nowMs + 10 * 60 * 1000); // 10 minutes
+      const resendAvailableAt = new Date(nowMs + 60 * 1000); // 60s cooldown
+
+      await inTenant(created.tenant_id, undefined, async (trx) => {
+        await repo.insertVerificationCode(trx, {
+          tenantId: created.tenant_id,
+          userId: created.user_id,
+          channel: 'email',
+          target: input.email,
+          codeHash: sha256(emailCode),
+          tokenHash: sha256(emailToken),
+          expiresAt,
+          resendAvailableAt,
+        });
+        await repo.insertVerificationCode(trx, {
+          tenantId: created.tenant_id,
+          userId: created.user_id,
+          channel: 'sms',
+          target: input.phone,
+          codeHash: sha256(smsCode),
+          expiresAt,
+          resendAvailableAt,
+        });
+      });
+
+      // Send Email & SMS asynchronously (without blocking response)
+      const verifyUrl = `${config.WEB_APP_URL}/verify/email#token=${emailToken}`;
+      later('signup email', () =>
+        mailer.send({
+          to: input.email,
+          subject: 'Verify your Salesnergy account',
+          text:
+            `Welcome to Salesnergy, ${input.fullName}!\n\n` +
+            `Your email verification code is: ${emailCode}\n\n` +
+            `Or click here to verify directly:\n${verifyUrl}\n\n` +
+            `This code expires in 10 minutes.\nYour company code is: ${companyCode}`,
+        }),
+      );
+
+      later('signup sms', () =>
+        sms.send({
+          to: input.phone,
+          message: `Your Salesnergy mobile verification code is: ${smsCode}. Valid for 10 minutes.`,
+        }),
+      );
+
+      // Issue initial session
+      const familyId = randomUUID();
+      const session = await inTenant(created.tenant_id, undefined, (trx) =>
+        issueSession(trx, {
+          tenantId: created.tenant_id,
+          userId: created.user_id,
+          familyId,
+          familyStart: now(),
+          meta,
+        }),
+      );
+
+      later('signup audit', () =>
+        inTenant(created.tenant_id, undefined, (trx) =>
+          recordAudit(trx, created.tenant_id, {
+            action: 'auth.signup',
+            actorUserId: created.user_id,
+            entityType: 'user',
+            entityId: created.user_id,
+            meta,
+          }),
+        ),
+      );
+
+      const user = await inTenant(created.tenant_id, undefined, (trx) =>
+        repo.getUser(trx, created.user_id),
+      );
+
+      return {
+        ...session,
+        user: publicUser(user),
+        companyCode,
+      };
+    },
+
+    /**
+     * Verifies 6-digit email OTP.
+     * @param {AuthContext} auth
+     * @param {{ code: string }} input
+     * @param {RequestMeta} meta
+     */
+    async verifyEmail(auth, input, meta) {
+      const lockKey = rateKey('verify:email', auth.userId);
+      await hitOrThrow(lockKey, LIMITS.verifyOtpPerUser);
+
+      const code = input.code.trim();
+      const codeHash = sha256(code);
+
+      const success = await inTenant(auth.tenantId, auth.userId, async (trx) => {
+        const record = await repo.getLatestActiveVerificationCode(trx, auth.userId, 'email');
+        if (!record) {
+          throw new AppError(
+            'INVALID_CODE',
+            400,
+            'Verification code has expired. Please request a new one.',
+          );
+        }
+        if (record.attempts >= 5) {
+          throw new AppError(
+            'TOO_MANY_ATTEMPTS',
+            400,
+            'Too many failed attempts. Please request a new code.',
+          );
+        }
+        if (!sameHash(record.code_hash, codeHash)) {
+          await repo.incrementVerificationAttempts(trx, record.id);
+          return false;
+        }
+        await repo.markVerificationCodeUsed(trx, record.id);
+        await repo.markUserEmailVerified(trx, auth.userId);
+        await recordAudit(trx, auth.tenantId, {
+          action: 'auth.email_verified',
+          actorUserId: auth.userId,
+          entityType: 'user',
+          entityId: auth.userId,
+          meta,
+        });
+        return true;
+      });
+
+      if (!success) {
+        throw new AppError('INVALID_CODE', 400, 'The verification code is not correct.');
+      }
+      await limiter.reset(lockKey);
+
+      const user = await inTenant(auth.tenantId, auth.userId, (trx) =>
+        repo.getUser(trx, auth.userId),
+      );
+      return publicUser(user);
+    },
+
+    /**
+     * Verifies email via link token (#token=...).
+     * @param {AuthContext} auth
+     * @param {{ token: string }} input
+     * @param {RequestMeta} meta
+     */
+    async verifyEmailToken(auth, input, meta) {
+      const tokenHash = sha256(input.token.trim());
+
+      await inTenant(auth.tenantId, auth.userId, async (trx) => {
+        const record = await repo.getVerificationByTokenHash(trx, tokenHash);
+        if (!record || record.user_id !== auth.userId) {
+          throw new AppError(
+            'INVALID_TOKEN',
+            400,
+            'This verification link is invalid or has expired.',
+          );
+        }
+        await repo.markVerificationCodeUsed(trx, record.id);
+        await repo.markUserEmailVerified(trx, auth.userId);
+        await recordAudit(trx, auth.tenantId, {
+          action: 'auth.email_verified',
+          actorUserId: auth.userId,
+          entityType: 'user',
+          entityId: auth.userId,
+          meta,
+        });
+      });
+
+      const user = await inTenant(auth.tenantId, auth.userId, (trx) =>
+        repo.getUser(trx, auth.userId),
+      );
+      return publicUser(user);
+    },
+
+    /**
+     * Verifies 6-digit mobile SMS OTP.
+     * @param {AuthContext} auth
+     * @param {{ code: string }} input
+     * @param {RequestMeta} meta
+     */
+    async verifyPhone(auth, input, meta) {
+      const lockKey = rateKey('verify:phone', auth.userId);
+      await hitOrThrow(lockKey, LIMITS.verifyOtpPerUser);
+
+      const code = input.code.trim();
+      const codeHash = sha256(code);
+
+      const success = await inTenant(auth.tenantId, auth.userId, async (trx) => {
+        const record = await repo.getLatestActiveVerificationCode(trx, auth.userId, 'sms');
+        if (!record) {
+          throw new AppError(
+            'INVALID_CODE',
+            400,
+            'Verification code has expired. Please request a new one.',
+          );
+        }
+        if (record.attempts >= 5) {
+          throw new AppError(
+            'TOO_MANY_ATTEMPTS',
+            400,
+            'Too many failed attempts. Please request a new code.',
+          );
+        }
+        if (!sameHash(record.code_hash, codeHash)) {
+          await repo.incrementVerificationAttempts(trx, record.id);
+          return false;
+        }
+        await repo.markVerificationCodeUsed(trx, record.id);
+        await repo.markUserPhoneVerified(trx, auth.userId);
+        await recordAudit(trx, auth.tenantId, {
+          action: 'auth.phone_verified',
+          actorUserId: auth.userId,
+          entityType: 'user',
+          entityId: auth.userId,
+          meta,
+        });
+        return true;
+      });
+
+      if (!success) {
+        throw new AppError('INVALID_CODE', 400, 'The verification code is not correct.');
+      }
+      await limiter.reset(lockKey);
+
+      const user = await inTenant(auth.tenantId, auth.userId, (trx) =>
+        repo.getUser(trx, auth.userId),
+      );
+      return publicUser(user);
+    },
+
+    /**
+     * Resends email OTP code.
+     * @param {AuthContext} auth
+     * @param {RequestMeta} [_meta]
+     */
+    async resendEmailCode(auth, _meta) {
+      await hitOrThrow(rateKey('resend:email', auth.userId), LIMITS.resendCodePerUser);
+
+      const outcome = await inTenant(auth.tenantId, auth.userId, async (trx) => {
+        const user = await repo.getUser(trx, auth.userId);
+        if (!user) throw sessionExpired();
+        if (user.email_verified_at) {
+          return { alreadyVerified: true };
+        }
+
+        const latest = await repo.getLatestActiveVerificationCode(trx, auth.userId, 'email');
+        if (latest && new Date(latest.resend_available_at) > now()) {
+          const wait = Math.max(
+            1,
+            Math.ceil((new Date(latest.resend_available_at).getTime() - now().getTime()) / 1000),
+          );
+          throw new AppError(
+            'RATE_LIMITED',
+            429,
+            `Please wait ${wait} seconds before requesting a new code.`,
+            {
+              retryAfterSeconds: wait,
+            },
+          );
+        }
+
+        const emailCode = String(randomInt(100000, 1000000));
+        const emailToken = randomBytes(24).toString('base64url');
+        const nowMs = now().getTime();
+        const expiresAt = new Date(nowMs + 10 * 60 * 1000);
+        const resendAvailableAt = new Date(nowMs + 60 * 1000);
+
+        await repo.insertVerificationCode(trx, {
+          tenantId: auth.tenantId,
+          userId: auth.userId,
+          channel: 'email',
+          target: user.email,
+          codeHash: sha256(emailCode),
+          tokenHash: sha256(emailToken),
+          expiresAt,
+          resendAvailableAt,
+        });
+
+        const verifyUrl = `${config.WEB_APP_URL}/verify/email#token=${emailToken}`;
+        later('resend email', () =>
+          mailer.send({
+            to: user.email,
+            subject: 'Your new Salesnergy verification code',
+            text:
+              `Your new email verification code is: ${emailCode}\n\n` +
+              `Or click here to verify directly:\n${verifyUrl}\n\n` +
+              `This code expires in 10 minutes.`,
+          }),
+        );
+
+        return { alreadyVerified: false, email: user.email };
+      });
+
+      if (outcome.alreadyVerified) {
+        return { message: 'Email is already verified.' };
+      }
+      return { message: 'A new verification code has been sent to your email.' };
+    },
+
+    /**
+     * Resends SMS OTP code.
+     * @param {AuthContext} auth
+     * @param {RequestMeta} [_meta]
+     */
+    async resendPhoneCode(auth, _meta) {
+      await hitOrThrow(rateKey('resend:phone', auth.userId), LIMITS.resendCodePerUser);
+
+      const outcome = await inTenant(auth.tenantId, auth.userId, async (trx) => {
+        const user = await repo.getUser(trx, auth.userId);
+        if (!user) throw sessionExpired();
+        if (user.phone_verified_at) {
+          return { alreadyVerified: true };
+        }
+
+        const latest = await repo.getLatestActiveVerificationCode(trx, auth.userId, 'sms');
+        if (latest && new Date(latest.resend_available_at) > now()) {
+          const wait = Math.max(
+            1,
+            Math.ceil((new Date(latest.resend_available_at).getTime() - now().getTime()) / 1000),
+          );
+          throw new AppError(
+            'RATE_LIMITED',
+            429,
+            `Please wait ${wait} seconds before requesting a new code.`,
+            {
+              retryAfterSeconds: wait,
+            },
+          );
+        }
+
+        const smsCode = String(randomInt(100000, 1000000));
+        const nowMs = now().getTime();
+        const expiresAt = new Date(nowMs + 10 * 60 * 1000);
+        const resendAvailableAt = new Date(nowMs + 60 * 1000);
+
+        await repo.insertVerificationCode(trx, {
+          tenantId: auth.tenantId,
+          userId: auth.userId,
+          channel: 'sms',
+          target: user.phone,
+          codeHash: sha256(smsCode),
+          expiresAt,
+          resendAvailableAt,
+        });
+
+        later('resend sms', () =>
+          sms.send({
+            to: user.phone,
+            message: `Your new Salesnergy mobile verification code is: ${smsCode}. Valid for 10 minutes.`,
+          }),
+        );
+
+        return { alreadyVerified: false, phone: user.phone };
+      });
+
+      if (outcome.alreadyVerified) {
+        return { message: 'Mobile number is already verified.' };
+      }
+      return { message: 'A new verification code has been sent via SMS.' };
     },
   };
 }

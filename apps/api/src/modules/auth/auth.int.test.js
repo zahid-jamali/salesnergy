@@ -6,6 +6,7 @@ import { createApp } from '../../app.js';
 import { loadConfig } from '../../lib/config.js';
 import { createLogger } from '../../lib/logger.js';
 import { createMemoryMailer } from '../../lib/mailer.js';
+import { createMemorySmsProvider } from '../../lib/sms.js';
 import { hashPassword } from './password.js';
 import { base32Decode, currentStep, hotp } from './totp.js';
 import { REFRESH_COOKIE } from './routes.js';
@@ -29,6 +30,7 @@ describe.skipIf(!hasAdminUrl)('auth API (real Postgres)', () => {
   let t;
   let app;
   const mailer = createMemoryMailer();
+  const sms = createMemorySmsProvider();
   const ids = {};
 
   const login = (companyCode, identifier, password) =>
@@ -119,7 +121,7 @@ describe.skipIf(!hasAdminUrl)('auth API (real Postgres)', () => {
       JWT_REFRESH_SECRET: 'integration-refresh-secret-value-456',
       WEB_APP_URL: 'https://app.example.test',
     });
-    app = createApp({ config, logger: createLogger(config), db: t.appDb, mailer });
+    app = createApp({ config, logger: createLogger(config), db: t.appDb, mailer, sms });
   });
 
   afterAll(async () => {
@@ -616,6 +618,149 @@ describe.skipIf(!hasAdminUrl)('auth API (real Postgres)', () => {
       expect(await auditActions(ids.twostep)).toEqual(
         expect.arrayContaining(['auth.2fa_enabled', 'auth.2fa_failed', 'auth.2fa_disabled']),
       );
+    });
+  });
+
+  describe('signup and verification (goal 5)', () => {
+    it('rejects bot signup with honeypot', async () => {
+      const res = await request(app).post('/api/v1/auth/signup').send({
+        fullName: 'Bot Spammer',
+        email: 'bot@spam.test',
+        phone: '0300 1234567',
+        password: 'ValidPassword123!',
+        acceptTerms: true,
+        honeypot: 'filled by bot',
+      });
+      expect(res.status).toBe(400);
+    });
+
+    it('rejects weak password with user name', async () => {
+      const res = await request(app).post('/api/v1/auth/signup').send({
+        fullName: 'Hamza Tariq',
+        email: 'hamza@test.com',
+        phone: '0300 1234567',
+        password: 'HamzaTariq123!',
+        acceptTerms: true,
+      });
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('WEAK_PASSWORD');
+    });
+
+    it('signs up owner, sends email and SMS OTP, and allows verification', async () => {
+      mailer.sent.length = 0;
+      sms.sent.length = 0;
+
+      const signupRes = await request(app).post('/api/v1/auth/signup').send({
+        fullName: 'Tariq Mehmood',
+        email: 'tariq@integrators.test',
+        phone: '0300 9876543',
+        password: 'SecretBattery1234!',
+        acceptTerms: true,
+      });
+
+      expect(signupRes.status).toBe(201);
+      expect(signupRes.body.companyCode).toBeDefined();
+      expect(signupRes.body.accessToken).toBeDefined();
+      expect(signupRes.body.user.emailVerified).toBe(false);
+      expect(signupRes.body.user.phoneVerified).toBe(false);
+      expect(signupRes.body.user.tenantStatus).toBe('draft');
+      expect(refreshCookie(signupRes)).not.toBeNull();
+
+      const userToken = signupRes.body.accessToken;
+      const userHeaders = bearer(userToken);
+
+      // Verify email and SMS were dispatched
+      await waitFor(() => mailer.sent.length > 0);
+      await waitFor(() => sms.sent.length > 0);
+
+      const emailText = mailer.sent.at(-1).text;
+      const emailCode = /verification code is: ([0-9]{6})/.exec(emailText)[1];
+      const smsMsg = sms.sent.at(-1).message;
+      const smsCode = /verification code is: ([0-9]{6})/.exec(smsMsg)[1];
+
+      expect(emailCode).toBeDefined();
+      expect(smsCode).toBeDefined();
+
+      // Test wrong email code
+      const wrongEmailRes = await request(app)
+        .post('/api/v1/auth/verify/email')
+        .set(userHeaders)
+        .send({ code: '000000' });
+      expect(wrongEmailRes.status).toBe(400);
+      expect(wrongEmailRes.body.error.code).toBe('INVALID_CODE');
+
+      // Test correct email code
+      const correctEmailRes = await request(app)
+        .post('/api/v1/auth/verify/email')
+        .set(userHeaders)
+        .send({ code: emailCode });
+      expect(correctEmailRes.status).toBe(200);
+      expect(correctEmailRes.body.user.emailVerified).toBe(true);
+
+      // Test wrong SMS code
+      const wrongSmsRes = await request(app)
+        .post('/api/v1/auth/verify/phone')
+        .set(userHeaders)
+        .send({ code: '999999' });
+      expect(wrongSmsRes.status).toBe(400);
+
+      // Test correct SMS code
+      const correctSmsRes = await request(app)
+        .post('/api/v1/auth/verify/phone')
+        .set(userHeaders)
+        .send({ code: smsCode });
+      expect(correctSmsRes.status).toBe(200);
+      expect(correctSmsRes.body.user.phoneVerified).toBe(true);
+
+      // Verify me endpoint returns verified status
+      const meRes = await request(app).get('/api/v1/auth/me').set(userHeaders);
+      expect(meRes.status).toBe(200);
+      expect(meRes.body.user.emailVerified).toBe(true);
+      expect(meRes.body.user.phoneVerified).toBe(true);
+    });
+
+    it('supports direct email verification link token', async () => {
+      mailer.sent.length = 0;
+      const signupRes = await request(app).post('/api/v1/auth/signup').send({
+        fullName: 'Direct Link User',
+        email: 'direct@integrators.test',
+        phone: '0301 5554433',
+        password: 'SecretBattery999!',
+        acceptTerms: true,
+      });
+      expect(signupRes.status).toBe(201);
+      const userHeaders = bearer(signupRes.body.accessToken);
+
+      await waitFor(() => mailer.sent.length > 0);
+      const emailText = mailer.sent.at(-1).text;
+      const token = /#token=([^\s]+)/.exec(emailText)[1];
+
+      const verifyRes = await request(app)
+        .post('/api/v1/auth/verify/email-token')
+        .set(userHeaders)
+        .send({ token });
+
+      expect(verifyRes.status).toBe(200);
+      expect(verifyRes.body.user.emailVerified).toBe(true);
+    });
+
+    it('enforces 60-second cooldown on resending codes', async () => {
+      const signupRes = await request(app).post('/api/v1/auth/signup').send({
+        fullName: 'Cooldown Tester',
+        email: 'cooldown@test.com',
+        phone: '0302 1112223',
+        password: 'SecretBattery888!',
+        acceptTerms: true,
+      });
+      expect(signupRes.status).toBe(201);
+      const userHeaders = bearer(signupRes.body.accessToken);
+
+      // Immediately trying to resend triggers 429 RATE_LIMITED
+      const resendRes = await request(app)
+        .post('/api/v1/auth/verify/resend-email')
+        .set(userHeaders);
+      expect(resendRes.status).toBe(429);
+      expect(resendRes.body.error.code).toBe('RATE_LIMITED');
     });
   });
 });

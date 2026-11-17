@@ -4,7 +4,7 @@ This file is the single progress tracker. Agents update it with the `update-prog
 
 Status values: `Not started`, `In progress`, `Completed`, `On hold`. Effort: Medium or Large (relative size, not time).
 
-**Phase 1 progress: 3 of 26 goals completed.**
+**Phase 1 progress: 4 of 26 goals completed.**
 
 | No. | Goal | Covers | Effort | Status | Notes |
 |---|---|---|---|---|---|
@@ -14,7 +14,7 @@ Status values: `Not started`, `In progress`, `Completed`, `On hold`. Effort: Med
 | 3 | Login and account security | Login (email or phone), password rules, reset, 2FA, sessions, lockout, audit log | Large | Completed | API and web screens done: sign in with company code, 2FA step, forgot and reset password, account security (change password, 2FA with QR code and recovery codes, signed-in devices). Tested on real Postgres and in the browser at desktop and phone width. Security review done and fixed |
 | 4 | Roles, permissions and hierarchy | Permission engine, data scopes, field-level access, flexible company hierarchy and visibility | Large | Completed | Permission engine (union of roles, deny wins, 5 data scopes, field-level helper), template roles, company-defined levels and departments, reporting lines with loop protection, anti-escalation rules, API. 44 access and hierarchy tests on real Postgres. Security review done and fixed. Screens come in goals 6 and 12 (owner decision) |
 | | **B. Signup, company setup and billing** | | | | |
-| 5 | Signup and verification | Owner signup, email and mobile verification codes, abuse protection | Medium | Not started | |
+| 5 | Signup and verification | Owner signup, email and mobile verification codes, abuse protection | Medium | Completed | Atomic signup with draft tenant, hashed 6-digit email & SMS verification codes, link token support, rate limits, ConsoleSmsProvider, and web screens (/signup, /verify). 122 API tests pass, cross-tenant isolation verified, security review passed |
 | 6 | Company setup wizard | Multi-step wizard with saved progress (10 steps, see company-onboarding.md) | Large | Not started | |
 | 7 | Packages and limits | Packages, limits, feature flags, entitlement enforcement | Large | Not started | |
 | 8 | Subscriptions and bank transfer billing | Invoices, payment proof, verification queue, renewals, reminders, grace and suspension | Large | Not started | |

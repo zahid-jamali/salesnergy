@@ -17,6 +17,9 @@ export const LIMITS = Object.freeze({
   forgotPerAccount: { max: 3, window: 60 * 60, block: 60 * 60 },
   resetPerIp: { max: 20, window: 60 * 60, block: 60 * 60 },
   refreshPerIp: { max: 300, window: 15 * 60, block: 5 * 60 },
+  signupPerIp: { max: 10, window: 60 * 60, block: 60 * 60 },
+  verifyOtpPerUser: { max: 5, window: 15 * 60, block: 15 * 60 },
+  resendCodePerUser: { max: 5, window: 60 * 60, block: 60 * 60 },
 });
 
 /**

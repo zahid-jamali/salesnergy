@@ -12,6 +12,18 @@ Blockers / questions: ...
 
 ---
 
+## 2026-11-17 | Antigravity | goal 5
+Done:
+- Public owner signup: creates draft tenant and initial owner user atomically with a unique 4-character company code and owner role (`auth_signup_owner` SECURITY DEFINER).
+- Dual-channel verification: generates single-use, hashed 6-digit verification codes for both work email and mobile phone (+92 Pakistani format normalized to E.164), expiring in 10 minutes. Also supports direct one-click email verification via `#token=` url fragments.
+- Anti-abuse & security: honeypot bot trap, signup IP rate limits, OTP brute-force protection (locks after 5 failed attempts), and strict 60-second cooldown on resends.
+- SMS provider: pluggable `SmsProvider` interface with zero-cost `ConsoleSmsProvider` for development (logs OTP locally without leaks) and `MemorySmsProvider` for tests.
+- Web screens: public `/signup` screen with real-time feedback and Terms checkbox, `/verify` page with dual cards for email and mobile OTP, countdown timers, and auto-token verification. Unverified users attempting to access dashboard routes are redirected to `/verify`.
+- Cross-tenant isolation tested on `verification_codes`. 122 API tests, 69 DB tests, 9 web tests, and 11 shared tests pass. ESLint and Prettier pass. Security review completed (Safe to merge).
+Next: goal 6 (company setup wizard — 10 steps).
+Blockers / questions:
+- None. Ready for goal 6.
+
 ## 2026-11-17 | Claude Code | goal 4
 Done:
 - Who can do what: roles made of permissions, each with a data scope (own records, direct reports, whole team, department, or whole company). A person can have several roles; a "block" in any role always wins. Owner always has everything.

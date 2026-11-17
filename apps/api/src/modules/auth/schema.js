@@ -12,6 +12,9 @@ export {
   twoFactorSetupSchema,
   twoFactorCodeSchema,
   disableTwoFactorSchema,
+  signupSchema,
+  verifyOtpSchema,
+  verifyEmailTokenSchema,
 } from '@salesnergy/shared';
 
 export const sessionIdParam = z.object({ id: z.string().uuid() });

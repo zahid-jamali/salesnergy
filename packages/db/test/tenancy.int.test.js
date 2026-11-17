@@ -355,4 +355,59 @@ describe.skipIf(!hasAdminUrl)('tenant isolation (Postgres RLS)', () => {
       }
     });
   });
+
+  describe('signup & verification codes (goal 5)', () => {
+    it('creates draft tenant and owner user via auth_signup_owner', async () => {
+      const res = await t.appDb.raw('select * from auth_signup_owner(?, ?, ?, ?, ?)', [
+        'SIGN',
+        'Founder Person',
+        'founder@test.com',
+        '+923009998877',
+        'dummy-hash-12345678901234567890',
+      ]);
+      expect(res.rows[0].company_code).toBe('SIGN');
+      const tenantId = res.rows[0].tenant_id;
+      const userId = res.rows[0].user_id;
+
+      // Verify draft status in database
+      const tenantRow = await t.ownerDb('tenants').where({ id: tenantId }).first();
+      expect(tenantRow.status).toBe('draft');
+
+      // Verify owner user has owner role
+      const userRoles = await t
+        .ownerDb('user_roles')
+        .where({ tenant_id: tenantId, user_id: userId });
+      expect(userRoles.length).toBe(1);
+    });
+
+    it('enforces tenant isolation on verification_codes', async () => {
+      // Insert code for Tenant A
+      const [codeA] = await asTenant(tenantA.id, (trx) =>
+        trx('verification_codes')
+          .insert({
+            tenant_id: tenantA.id,
+            user_id: userA.id,
+            channel: 'email',
+            target: 'same@example.com',
+            code_hash: 'a'.repeat(64),
+            expires_at: new Date(Date.now() + 600000),
+            resend_available_at: new Date(Date.now() + 60000),
+          })
+          .returning('*'),
+      );
+      expect(codeA.id).toBeDefined();
+
+      // Tenant B cannot see Tenant A's verification code
+      const seenByB = await asTenant(tenantB.id, (trx) =>
+        trx('verification_codes').where({ id: codeA.id }),
+      );
+      expect(seenByB.length).toBe(0);
+
+      // Tenant B cannot update Tenant A's verification code
+      const updatedByB = await asTenant(tenantB.id, (trx) =>
+        trx('verification_codes').where({ id: codeA.id }).update({ attempts: 3 }),
+      );
+      expect(updatedByB).toBe(0);
+    });
+  });
 });

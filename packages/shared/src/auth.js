@@ -57,6 +57,64 @@ export const twoFactorCodeSchema = z.object({ code });
 export const disableTwoFactorSchema = z.object({ password, code });
 
 /**
+ * Normalizes a phone number to standard E.164 format.
+ * Converts local Pakistani formats (03XX XXXXXXX, 923XXXXXXXXX) to +923XXXXXXXXX.
+ * @param {string} raw
+ * @returns {string}
+ */
+export function normalizePhone(raw) {
+  if (!raw || typeof raw !== 'string') return '';
+  const trimmed = raw.trim();
+  const digits = trimmed.replace(/\D/g, '');
+  if (digits.startsWith('03') && digits.length === 11) {
+    return `+92${digits.slice(1)}`;
+  }
+  if (digits.startsWith('923') && digits.length === 12) {
+    return `+${digits}`;
+  }
+  if (trimmed.startsWith('+')) {
+    return `+${digits}`;
+  }
+  return trimmed;
+}
+
+export const signupSchema = z.object({
+  fullName: z
+    .string()
+    .trim()
+    .min(1, 'Enter your full name.')
+    .max(200, 'Name must be 200 characters or fewer.'),
+  email: z
+    .string()
+    .trim()
+    .email('Enter a valid work email.')
+    .max(254, 'Email must be 254 characters or fewer.'),
+  phone: z
+    .string()
+    .trim()
+    .transform(normalizePhone)
+    .refine((val) => /^\+923[0-9]{9}$/.test(val), {
+      message: 'Enter a valid Pakistani mobile number (e.g. 0300 1234567).',
+    }),
+  password: newPassword,
+  acceptTerms: z.literal(true, {
+    errorMap: () => ({ message: 'You must accept the Terms and Privacy Policy.' }),
+  }),
+  honeypot: z.string().max(0, 'Invalid submission.').optional(),
+});
+
+export const verifyOtpSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .regex(/^[0-9]{6}$/, 'Enter the 6-digit code.'),
+});
+
+export const verifyEmailTokenSchema = z.object({
+  token: z.string().trim().min(10).max(200),
+});
+
+/**
  * Adds a "type it again" field to a form schema that has `newPassword`.
  * @template {z.ZodRawShape} T
  * @param {z.ZodObject<T>} schema

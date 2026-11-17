@@ -5,17 +5,22 @@ import { HomePage } from './pages/HomePage.jsx';
 import { LoginPage } from './pages/LoginPage.jsx';
 import { ResetPasswordPage } from './pages/ResetPasswordPage.jsx';
 import { SecurityPage } from './pages/SecurityPage.jsx';
+import { SignupPage } from './pages/SignupPage.jsx';
 import { TwoFactorPage } from './pages/TwoFactorPage.jsx';
+import { VerifyPage } from './pages/VerifyPage.jsx';
 
 export function App() {
   return (
     <Routes>
       <Route element={<PublicOnly />}>
+        <Route path="/signup" element={<SignupPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/login/code" element={<TwoFactorPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       </Route>
-      {/* Reachable signed in or out: the link in the email must always work. */}
+      {/* Reachable signed in or out: email verification link and password reset must always work. */}
+      <Route path="/verify" element={<VerifyPage />} />
+      <Route path="/verify/email" element={<VerifyPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route element={<RequireAuth />}>
         <Route path="/" element={<HomePage />} />

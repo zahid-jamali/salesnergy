@@ -61,18 +61,30 @@ export function AppLayout() {
 
 /** Sends signed-out visitors to the sign-in page, then back to where they were going. */
 export function RequireAuth() {
-  const { status } = useAuth();
+  const { status, user } = useAuth();
   const location = useLocation();
   if (status === 'loading') return <LoadingScreen />;
   if (status === 'signedOut')
     return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  if (
+    user &&
+    (!user.emailVerified || !user.phoneVerified) &&
+    !location.pathname.startsWith('/verify')
+  ) {
+    return <Navigate to="/verify" replace />;
+  }
   return <AppLayout />;
 }
 
 /** Sign-in pages are not needed once signed in. */
 export function PublicOnly() {
-  const { status } = useAuth();
+  const { status, user } = useAuth();
   if (status === 'loading') return <LoadingScreen />;
-  if (status === 'signedIn') return <Navigate to="/" replace />;
+  if (status === 'signedIn') {
+    if (user && (!user.emailVerified || !user.phoneVerified)) {
+      return <Navigate to="/verify" replace />;
+    }
+    return <Navigate to="/" replace />;
+  }
   return <Outlet />;
 }

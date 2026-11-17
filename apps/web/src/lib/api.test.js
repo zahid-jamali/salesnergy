@@ -111,4 +111,32 @@ describe('api client', () => {
     await api.logout().catch(() => {});
     expect(api.hasAccessToken()).toBe(false);
   });
+
+  it('keeps the access token after signup and calls verification routes', async () => {
+    const { fn, calls } = fakeFetch([
+      [201, { accessToken: 'AT_SIGNUP', user: { ...user, emailVerified: false } }],
+      [200, { user: { ...user, emailVerified: true } }],
+      [200, { user: { ...user, emailVerified: true, phoneVerified: true } }],
+    ]);
+    const api = createApiClient({ fetch: fn });
+    const signupRes = await api.signup({
+      fullName: 'New User',
+      email: 'new@user.test',
+      phone: '0300 1234567',
+      password: 'SafePassword123!',
+      acceptTerms: true,
+    });
+    expect(signupRes.accessToken).toBe('AT_SIGNUP');
+    expect(api.hasAccessToken()).toBe(true);
+
+    const emailRes = await api.verifyEmail({ code: '123456' });
+    expect(emailRes.user.emailVerified).toBe(true);
+    expect(calls[1].url).toBe('/api/v1/auth/verify/email');
+    expect(calls[1].headers.authorization).toBe('Bearer AT_SIGNUP');
+
+    const phoneRes = await api.verifyPhone({ code: '654321' });
+    expect(phoneRes.user.phoneVerified).toBe(true);
+    expect(calls[2].url).toBe('/api/v1/auth/verify/phone');
+    expect(calls[2].headers.authorization).toBe('Bearer AT_SIGNUP');
+  });
 });

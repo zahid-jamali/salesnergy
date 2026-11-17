@@ -12,6 +12,8 @@ const USER_FIELDS = [
   'users.phone',
   'users.status',
   'users.two_factor_enabled_at',
+  'users.email_verified_at',
+  'users.phone_verified_at',
 ];
 
 /**
@@ -152,7 +154,7 @@ export async function isFamilyActive(trx, familyId, userId) {
     .where('sessions.expires_at', '>', trx.fn.now())
     .where('users.status', 'active')
     .whereNull('users.deleted_at')
-    .where('tenants.status', 'active')
+    .whereIn('tenants.status', ['active', 'draft'])
     .first(trx.raw('1 as ok'));
   return Boolean(r);
 }
@@ -233,4 +235,111 @@ export async function useRecoveryCode(trx, userId, hash) {
     .whereNull('used_at')
     .update({ used_at: trx.fn.now() });
   return n === 1;
+}
+
+/**
+ * Creates draft tenant and owner user via SECURITY DEFINER function.
+ * @param {Knex} db
+ * @param {{ companyCode: string, fullName: string, email: string, phone: string, passwordHash: string }} input
+ */
+export async function signupOwner(db, { companyCode, fullName, email, phone, passwordHash }) {
+  const r = await db.raw('select * from auth_signup_owner(?, ?, ?, ?, ?)', [
+    companyCode,
+    fullName,
+    email,
+    phone,
+    passwordHash,
+  ]);
+  return /** @type {{ tenant_id: string, user_id: string, company_code: string }} */ (r.rows[0]);
+}
+
+/**
+ * Creates a verification code record.
+ * @param {Trx} trx
+ * @param {{
+ *   tenantId: string,
+ *   userId: string,
+ *   channel: 'email' | 'sms',
+ *   target: string,
+ *   codeHash: string,
+ *   tokenHash?: string,
+ *   expiresAt: Date,
+ *   resendAvailableAt: Date,
+ * }} data
+ */
+export function insertVerificationCode(trx, data) {
+  return trx('verification_codes').insert({
+    tenant_id: data.tenantId,
+    user_id: data.userId,
+    channel: data.channel,
+    target: data.target,
+    code_hash: data.codeHash,
+    token_hash: data.tokenHash ?? null,
+    expires_at: data.expiresAt,
+    resend_available_at: data.resendAvailableAt,
+  });
+}
+
+/**
+ * Finds the latest active verification code for a user and channel.
+ * @param {Trx} trx
+ * @param {string} userId
+ * @param {'email' | 'sms'} channel
+ */
+export function getLatestActiveVerificationCode(trx, userId, channel) {
+  return trx('verification_codes')
+    .where({ user_id: userId, channel })
+    .whereNull('used_at')
+    .where('expires_at', '>', trx.fn.now())
+    .orderBy('created_at', 'desc')
+    .first();
+}
+
+/**
+ * Finds an active verification record by token hash.
+ * @param {Trx} trx
+ * @param {string} tokenHash
+ */
+export function getVerificationByTokenHash(trx, tokenHash) {
+  return trx('verification_codes')
+    .where({ token_hash: tokenHash })
+    .whereNull('used_at')
+    .where('expires_at', '>', trx.fn.now())
+    .first();
+}
+
+/**
+ * Increments attempt count on a verification code.
+ * @param {Trx} trx
+ * @param {string} codeId
+ */
+export function incrementVerificationAttempts(trx, codeId) {
+  return trx('verification_codes').where({ id: codeId }).increment('attempts', 1);
+}
+
+/**
+ * Marks a verification code as used.
+ * @param {Trx} trx
+ * @param {string} codeId
+ */
+export function markVerificationCodeUsed(trx, codeId) {
+  return trx('verification_codes').where({ id: codeId }).update({ used_at: trx.fn.now() });
+}
+
+/**
+ * Marks user email verified.
+ * @param {Trx} trx
+ * @param {string} userId
+ */
+export function markUserEmailVerified(trx, userId) {
+  return trx('users').where({ id: userId }).update({ email_verified_at: trx.fn.now() });
+}
+
+/**
+ * Marks user phone verified.
+ * @param {Trx} trx
+ * @param {string} userId
+ */
+export function markUserPhoneVerified(trx, userId) {
+  return trx('users').where({ id: userId }).update({ phone_verified_at: trx.fn.now() });
 }
