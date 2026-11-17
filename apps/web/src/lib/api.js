@@ -172,6 +172,16 @@ export function createApiClient({
     getPackages: () => send('GET', '/packages'),
     getEntitlements: () => authed('GET', '/billing/entitlements'),
     getSubscription: () => authed('GET', '/billing/subscription'),
+    getPlatformBankAccounts: () => authed('GET', '/billing/bank-accounts'),
+    /** @param {{ packageCode: string, billingCycle: 'monthly' | 'yearly' }} data */
+    createInvoice: (data) => authed('POST', '/billing/invoices', data),
+    getInvoices: () => authed('GET', '/billing/invoices'),
+    /** @param {string} id */
+    getInvoice: (id) => authed('GET', `/billing/invoices/${encodeURIComponent(id)}`),
+    /** @param {string} invoiceId @param {any} data */
+    submitPaymentProof: (invoiceId, data) =>
+      authed('POST', `/billing/invoices/${encodeURIComponent(invoiceId)}/payments`, data),
+    getPaymentSubmissions: () => authed('GET', '/billing/payments'),
     /** For tests. */
     hasAccessToken: () => accessToken !== null,
   };

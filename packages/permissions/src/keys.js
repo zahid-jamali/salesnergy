@@ -41,6 +41,11 @@ export const PERMISSIONS = Object.freeze({
     label: 'Request plan upgrade or update billing contact',
     scoped: false,
   },
+
+  'platform.payment.verify': {
+    label: 'Review and approve bank transfer proofs in billing queue',
+    scoped: false,
+  },
 });
 
 /** @param {string} key */

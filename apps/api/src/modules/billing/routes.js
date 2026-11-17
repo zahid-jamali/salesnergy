@@ -1,8 +1,9 @@
 // @ts-check
 import { Router } from 'express';
+import * as s from './schema.js';
 
 /**
- * Creates billing and packages routes.
+ * Creates billing, invoices, and bank transfer routes.
  * @param {{
  *   service: ReturnType<typeof import('./service.js').createEntitlementsService>,
  *   authenticate: import('express').RequestHandler,
@@ -11,6 +12,12 @@ import { Router } from 'express';
  */
 export function createBillingRoutes({ service, authenticate, requirePermission }) {
   const router = Router();
+
+  const metaOf = (/** @type {import('express').Request} */ req) => ({
+    ip: req.ip,
+    userAgent: req.get('user-agent') ?? undefined,
+    requestId: /** @type {string} */ (req.res?.locals.requestId),
+  });
 
   /**
    * GET /api/v1/packages
@@ -24,6 +31,24 @@ export function createBillingRoutes({ service, authenticate, requirePermission }
       next(err);
     }
   });
+
+  /**
+   * GET /api/v1/billing/bank-accounts
+   * Active Salesnergy deposit bank accounts for payments.
+   */
+  router.get(
+    '/billing/bank-accounts',
+    authenticate,
+    requirePermission('company.billing.view'),
+    async (_req, res, next) => {
+      try {
+        const bankAccounts = await service.listPlatformBankAccounts();
+        res.json({ bankAccounts });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
 
   /**
    * GET /api/v1/billing/entitlements
@@ -60,6 +85,146 @@ export function createBillingRoutes({ service, authenticate, requirePermission }
           subscription: data.subscription,
           package: data.package,
         });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
+  /**
+   * POST /api/v1/billing/invoices
+   * Generates a new invoice for plan upgrade or renewal.
+   */
+  router.post(
+    '/billing/invoices',
+    authenticate,
+    requirePermission('company.billing.manage'),
+    async (req, res, next) => {
+      try {
+        const auth = res.locals.auth;
+        const parsed = s.createInvoiceSchema.parse(req.body);
+        const invoice = await service.createInvoice(auth, parsed, metaOf(req));
+        res.status(201).json({ invoice });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
+  /**
+   * GET /api/v1/billing/invoices
+   * Lists all invoices for the signed-in company.
+   */
+  router.get(
+    '/billing/invoices',
+    authenticate,
+    requirePermission('company.billing.view'),
+    async (_req, res, next) => {
+      try {
+        const auth = res.locals.auth;
+        const invoices = await service.listInvoices(auth);
+        res.json({ invoices });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
+  /**
+   * GET /api/v1/billing/invoices/:id
+   * Single invoice details.
+   */
+  router.get(
+    '/billing/invoices/:id',
+    authenticate,
+    requirePermission('company.billing.view'),
+    async (req, res, next) => {
+      try {
+        const auth = res.locals.auth;
+        const invoice = await service.getInvoice(auth, req.params.id);
+        res.json({ invoice });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
+  /**
+   * POST /api/v1/billing/invoices/:id/payments
+   * Submit bank transfer proof for an invoice.
+   */
+  router.post(
+    '/billing/invoices/:id/payments',
+    authenticate,
+    requirePermission('company.billing.manage'),
+    async (req, res, next) => {
+      try {
+        const auth = res.locals.auth;
+        const parsed = s.submitPaymentSchema.parse(req.body);
+        const submission = await service.submitPaymentProof(
+          auth,
+          req.params.id,
+          parsed,
+          metaOf(req),
+        );
+        res.status(201).json({ submission });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
+  /**
+   * GET /api/v1/billing/payments
+   * List payment submissions for the company.
+   */
+  router.get(
+    '/billing/payments',
+    authenticate,
+    requirePermission('company.billing.view'),
+    async (_req, res, next) => {
+      try {
+        const auth = res.locals.auth;
+        const submissions = await service.listPaymentSubmissions(auth);
+        res.json({ submissions });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
+  /**
+   * GET /api/v1/platform/billing/queue
+   * Platform verification queue for billing staff / managers.
+   */
+  router.get(
+    '/platform/billing/queue',
+    authenticate,
+    requirePermission('platform.payment.verify'),
+    async (_req, res, next) => {
+      try {
+        const queue = await service.listVerificationQueue();
+        res.json({ queue });
+      } catch (err) {
+        next(err);
+      }
+    },
+  );
+
+  /**
+   * POST /api/v1/platform/billing/queue/:id/review
+   * Review (approve or reject) a payment submission.
+   */
+  router.post(
+    '/platform/billing/queue/:id/review',
+    authenticate,
+    requirePermission('platform.payment.verify'),
+    async (req, res, next) => {
+      try {
+        const auth = res.locals.auth;
+        const parsed = s.reviewPaymentSchema.parse(req.body);
+        const result = await service.reviewPayment(auth, req.params.id, parsed, metaOf(req));
+        res.json(result);
       } catch (err) {
         next(err);
       }

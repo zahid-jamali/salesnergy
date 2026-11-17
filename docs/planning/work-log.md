@@ -12,6 +12,20 @@ Blockers / questions: ...
 
 ---
 
+## 2026-11-17 | Antigravity | goal 8
+Done:
+- Platform bank accounts: created `platform_bank_accounts` table seeded with official Salesnergy bank accounts (Meezan Bank, Habib Bank Limited) with IBAN, account numbers, and transfer instructions for Pakistani SMEs.
+- Subscription billing invoices: created `billing_invoices` table with `tenant_id` and RLS, unique alphanumeric payment references (`SN-XXXXXX`), exact `numeric(12,2)` amounts, billing cycles (`monthly`, `yearly`), and status tracking (`pending`, `submitted`, `paid`, `cancelled`, `void`).
+- Bank transfer proof submissions: created `payment_submissions` table with `tenant_id` and RLS, transaction reference fraud prevention (`platform_check_tx_ref` SECURITY DEFINER to prevent cross-tenant duplicate reference reuse), payment date, and payer details.
+- Platform verification queue & approval engine: implemented `platform_list_verification_queue()` SECURITY DEFINER function to allow platform verifiers to view cross-tenant payment proofs, and `platform_approve_payment_submission` / `platform_reject_payment_submission` functions to atomically mark invoices paid/pending and extend/renew tenant subscriptions.
+- Permissions: added `platform.payment.verify` permission key guarding verification queue and review routes. Updated `resolvePermissions` and `allPermissions` to ensure company owners never inherit platform privileges.
+- API endpoints: mounted `/api/v1/billing/bank-accounts`, `/api/v1/billing/invoices`, `/api/v1/billing/invoices/:id/payments`, `/api/v1/billing/payments`, and platform routes `/api/v1/platform/billing/queue` & `/api/v1/platform/billing/queue/:id/review`.
+- Web screen: implemented `BillingPage.jsx` at `/billing` with current package details, upgrade plan modal with invoice generator, official bank account transfer instructions, payment proof submission modal, invoice history, and submission status tracking.
+- Testing & quality: 276 monorepo tests passing across all packages (including 7 new billing payment integration tests and 44 database tenancy isolation tests). ESLint and Prettier pass with 0 errors.
+Next: goal 9 (Salesnergy admin portal).
+Blockers / questions:
+- None. Ready for goal 9.
+
 ## 2026-11-17 | Antigravity | goal 7
 Done:
 - Packages & subscriptions data model: created `packages` platform catalog table seeded with 4 tiers (`free`, `starter`, `growth`, `enterprise`), and `tenant_subscriptions` table with `tenant_id` and Row Level Security (RLS) supporting billing cycles (`monthly`, `yearly`), subscription states (`trial`, `active`, `past_due`, `suspended`, `cancelled`), and per-tenant custom limits/features overrides with audited reasons.

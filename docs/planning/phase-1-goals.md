@@ -4,7 +4,7 @@ This file is the single progress tracker. Agents update it with the `update-prog
 
 Status values: `Not started`, `In progress`, `Completed`, `On hold`. Effort: Medium or Large (relative size, not time).
 
-**Phase 1 progress: 6 of 26 goals completed.**
+**Phase 1 progress: 7 of 26 goals completed.**
 
 | No. | Goal | Covers | Effort | Status | Notes |
 |---|---|---|---|---|---|
@@ -17,7 +17,7 @@ Status values: `Not started`, `In progress`, `Completed`, `On hold`. Effort: Med
 | 5 | Signup and verification | Owner signup, email and mobile verification codes, abuse protection | Medium | Completed | Atomic signup with draft tenant, hashed 6-digit email & SMS verification codes, link token support, rate limits, ConsoleSmsProvider, and web screens (/signup, /verify). 122 API tests pass, cross-tenant isolation verified, security review passed |
 | 6 | Company setup wizard | Multi-step wizard with saved progress (10 steps, see company-onboarding.md) | Large | Completed | 10-step wizard metadata & validation in @salesnergy/shared, tenant_onboarding & company_profiles tables with RLS and tenant_activate_onboarding function, REST API (/api/v1/onboarding), React web wizard (/onboarding) with step navigation & review, 249 tests passing |
 | 7 | Packages and limits | Packages, limits, feature flags, entitlement enforcement | Large | Completed | Platform packages catalog with seeded tiers (free, starter, growth, enterprise), tenant_subscriptions with RLS and per-tenant overrides, EntitlementsService engine, requireFeature route guard middleware, /api/v1/packages & /api/v1/billing/entitlements, 263 tests passing |
-| 8 | Subscriptions and bank transfer billing | Invoices, payment proof, verification queue, renewals, reminders, grace and suspension | Large | Not started | |
+| 8 | Subscriptions and bank transfer billing | Invoices, payment proof, verification queue, renewals, reminders, grace and suspension | Large | Completed | Platform bank accounts (Meezan, HBL) for manual transfer, tenant-scoped billing invoices (SN-XXXXXX) with exact numeric amounts, payment proof submission with duplicate tx check, platform verification queue (SECURITY DEFINER), approve/reject functions updating subscriptions, BillingPage UI screen, 276 tests passing |
 | 9 | Salesnergy admin portal | Super user and platform managers, tenants, packages, payments, support tools | Large | Not started | |
 | 10 | File storage | StorageService, local driver, validation, quotas, secure download | Medium | Not started | |
 | 11 | Company settings, UI settings and document formats | Company profile, numbering, tax, currencies, company UI config, quotation/invoice/delivery/PO templates and PDFs | Large | Not started | |

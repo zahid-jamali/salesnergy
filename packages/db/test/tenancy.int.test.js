@@ -523,4 +523,88 @@ describe.skipIf(!hasAdminUrl)('tenant isolation (Postgres RLS)', () => {
       ).rejects.toThrow(/permission denied/);
     });
   });
+
+  describe('bank transfer billing isolation (goal 8)', () => {
+    it('all tenants can read platform bank accounts', async () => {
+      const acctsA = await asTenant(tenantA.id, (trx) => trx('platform_bank_accounts').select('*'));
+      const acctsB = await asTenant(tenantB.id, (trx) => trx('platform_bank_accounts').select('*'));
+      expect(acctsA.length).toBeGreaterThanOrEqual(2);
+      expect(acctsB.length).toBe(acctsA.length);
+      expect(acctsA.some((a) => a.bank_name.includes('Meezan'))).toBe(true);
+    });
+
+    it('Tenant A cannot see Tenant B invoices or payment submissions', async () => {
+      const starterPkg = await t.ownerDb('packages').where({ code: 'starter' }).first();
+
+      // Insert invoice for Tenant B
+      const [invB] = await asTenant(tenantB.id, (trx) =>
+        trx('billing_invoices')
+          .insert({
+            tenant_id: tenantB.id,
+            invoice_number: 'INV-202611-0001',
+            payment_reference: 'SN-ABC123',
+            package_id: starterPkg.id,
+            billing_cycle: 'monthly',
+            amount: 5000,
+            period_starts_at: new Date(),
+            period_ends_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+            due_date: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+          })
+          .returning('*'),
+      );
+
+      // Insert payment submission for Tenant B
+      const [subB] = await asTenant(tenantB.id, (trx) =>
+        trx('payment_submissions')
+          .insert({
+            tenant_id: tenantB.id,
+            invoice_id: invB.id,
+            amount: 5000,
+            bank_name: 'Meezan Bank',
+            transaction_reference: 'TXN-987654321',
+            payment_date: '2026-11-17',
+            payer_name: 'Beta Finance Lead',
+          })
+          .returning('*'),
+      );
+
+      // Tenant A queries invoices
+      const invSeenByA = await asTenant(tenantA.id, (trx) =>
+        trx('billing_invoices').where({ id: invB.id }),
+      );
+      expect(invSeenByA.length).toBe(0);
+
+      // Tenant A queries payment submissions
+      const subSeenByA = await asTenant(tenantA.id, (trx) =>
+        trx('payment_submissions').where({ id: subB.id }),
+      );
+      expect(subSeenByA.length).toBe(0);
+
+      // Tenant cannot self-approve payment submission
+      await expect(
+        asTenant(tenantB.id, (trx) =>
+          trx('payment_submissions').where({ id: subB.id }).update({ status: 'approved' }),
+        ),
+      ).rejects.toThrow(/permission denied/);
+
+      // Platform approves payment submission
+      const approved = await t.appDb
+        .raw('select platform_approve_payment_submission(?, ?) as ok', [subB.id, userA.id])
+        .then((r) => r.rows[0].ok);
+      expect(approved).toBe(true);
+
+      // Verify invoice is paid and subscription is active
+      const refreshedInv = await asTenant(tenantB.id, (trx) =>
+        trx('billing_invoices').where({ id: invB.id }).first(),
+      );
+      expect(refreshedInv.status).toBe('paid');
+      expect(refreshedInv.paid_at).toBeDefined();
+
+      const refreshedSub = await asTenant(tenantB.id, (trx) =>
+        trx('tenant_subscriptions').where({ tenant_id: tenantB.id }).first(),
+      );
+      expect(refreshedSub.status).toBe('active');
+      expect(refreshedSub.package_id).toBe(starterPkg.id);
+    });
+  });
 });

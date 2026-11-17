@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router';
 import { PublicOnly, RequireAuth } from './components/Layouts.jsx';
+import { BillingPage } from './pages/BillingPage.jsx';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage.jsx';
 import { HomePage } from './pages/HomePage.jsx';
 import { LoginPage } from './pages/LoginPage.jsx';
@@ -27,6 +28,7 @@ export function App() {
         <Route path="/" element={<HomePage />} />
         <Route path="/onboarding" element={<OnboardingPage />} />
         <Route path="/account/security" element={<SecurityPage />} />
+        <Route path="/billing" element={<BillingPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

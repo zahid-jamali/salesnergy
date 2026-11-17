@@ -10,11 +10,14 @@ import { combineScopes, isScope } from './scopes.js';
  *   key -> scopes (scoped permissions) or null (unscoped permission held). Missing key = not allowed.
  */
 
-/** Everything, with the widest scope. Used for the company owner role. */
+/** Everything, with the widest scope. Used for the company owner role. Excludes platform.* keys. */
 export function allPermissions() {
   /** @type {EffectivePermissions} */
   const out = {};
-  for (const [key, info] of Object.entries(PERMISSIONS)) out[key] = info.scoped ? ['all'] : null;
+  for (const [key, info] of Object.entries(PERMISSIONS)) {
+    if (key.startsWith('platform.')) continue;
+    out[key] = info.scoped ? ['all'] : null;
+  }
   return out;
 }
 
@@ -24,15 +27,22 @@ export function allPermissions() {
  * @returns {EffectivePermissions}
  */
 export function resolvePermissions(grants, { isOwner = false } = {}) {
-  if (isOwner) return allPermissions();
   /** @type {Map<string, Set<import('./scopes.js').Scope>>} */
   const allowed = new Map();
   const denied = new Set();
+
+  if (isOwner) {
+    for (const [key, info] of Object.entries(PERMISSIONS)) {
+      if (key.startsWith('platform.')) continue;
+      allowed.set(key, new Set(info.scoped ? ['all'] : []));
+    }
+  }
+
   for (const g of grants) {
     // Unknown keys (for example from a removed feature) are ignored, never trusted.
     if (!isPermissionKey(g.key)) continue;
     if (g.effect === 'deny') {
-      denied.add(g.key);
+      if (!isOwner) denied.add(g.key);
       continue;
     }
     const set = allowed.get(g.key) ?? new Set();

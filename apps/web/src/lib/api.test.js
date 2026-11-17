@@ -190,4 +190,50 @@ describe('api client', () => {
     expect(subRes.subscription.status).toBe('active');
     expect(calls[3].url).toBe('/api/v1/billing/subscription');
   });
+
+  it('handles bank transfer billing endpoints (bank accounts, invoices, payment proof)', async () => {
+    const { fn, calls } = fakeFetch([
+      [200, { twoFactorRequired: false, accessToken: 'AT_BILLING', user }],
+      [200, { bankAccounts: [{ id: 'b1', bankName: 'Meezan Bank' }] }],
+      [201, { invoice: { id: 'inv1', invoiceNumber: 'SN-000001' } }],
+      [200, { invoices: [{ id: 'inv1' }] }],
+      [200, { invoice: { id: 'inv1' } }],
+      [201, { submission: { id: 'sub1', status: 'pending' } }],
+      [200, { submissions: [{ id: 'sub1' }] }],
+    ]);
+    const api = createApiClient({ fetch: fn });
+    await api.login({ companyCode: 'AAAA', identifier: 'a@b.c', password: 'x' });
+
+    const bankRes = await api.getPlatformBankAccounts();
+    expect(bankRes.bankAccounts).toHaveLength(1);
+    expect(calls[1].url).toBe('/api/v1/billing/bank-accounts');
+    expect(calls[1].headers.authorization).toBe('Bearer AT_BILLING');
+
+    const invCreateRes = await api.createInvoice({ packageCode: 'growth', billingCycle: 'yearly' });
+    expect(invCreateRes.invoice.invoiceNumber).toBe('SN-000001');
+    expect(calls[2].url).toBe('/api/v1/billing/invoices');
+    expect(calls[2].method).toBe('POST');
+
+    const invsRes = await api.getInvoices();
+    expect(invsRes.invoices).toHaveLength(1);
+    expect(calls[3].url).toBe('/api/v1/billing/invoices');
+
+    const invRes = await api.getInvoice('inv1');
+    expect(invRes.invoice.id).toBe('inv1');
+    expect(calls[4].url).toBe('/api/v1/billing/invoices/inv1');
+
+    const proofRes = await api.submitPaymentProof('inv1', {
+      bankAccountId: 'b1',
+      transactionReference: 'TX12345',
+      paymentDate: '2026-11-17',
+      amount: 120000,
+    });
+    expect(proofRes.submission.status).toBe('pending');
+    expect(calls[5].url).toBe('/api/v1/billing/invoices/inv1/payments');
+    expect(calls[5].method).toBe('POST');
+
+    const subsRes = await api.getPaymentSubmissions();
+    expect(subsRes.submissions).toHaveLength(1);
+    expect(calls[6].url).toBe('/api/v1/billing/payments');
+  });
 });

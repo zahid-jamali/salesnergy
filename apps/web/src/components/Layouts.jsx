@@ -46,6 +46,7 @@ export function AppLayout() {
         </Link>
         <nav aria-label="Your account" className="ms-auto flex flex-wrap items-center gap-4">
           <span className="text-ink-secondary">{user?.fullName}</span>
+          <Link to="/billing">Billing</Link>
           <Link to="/account/security">Account security</Link>
           <Button variant="secondary" onClick={() => signOut()}>
             Sign out
