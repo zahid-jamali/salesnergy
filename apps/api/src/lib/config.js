@@ -14,6 +14,17 @@ const configSchema = z
     REDIS_URL: z.string().url().optional(),
     JWT_ACCESS_SECRET: z.string().min(1),
     JWT_REFRESH_SECRET: z.string().min(1),
+    // Outgoing email. Defaults point to Google (Gmail / Google Workspace) SMTP with STARTTLS on 587;
+    // the provider will change later. With Google, SMTP_PASSWORD is an App Password, not the account password.
+    SMTP_HOST: z.string().min(1).default('smtp.gmail.com'),
+    SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
+    SMTP_SECURE: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((v) => v === 'true'),
+    SMTP_USER: z.string().optional(),
+    SMTP_PASSWORD: z.string().optional(),
+    MAIL_FROM: z.string().optional(),
   })
   .superRefine((cfg, ctx) => {
     if (cfg.NODE_ENV !== 'production') return;

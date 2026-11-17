@@ -21,6 +21,19 @@ describe('loadConfig', () => {
     expect(() => loadConfig({})).toThrow(/DATABASE_URL[\s\S]*JWT_ACCESS_SECRET/);
   });
 
+  it('defaults outgoing mail to Google SMTP with STARTTLS', () => {
+    const config = loadConfig(base);
+    expect(config.SMTP_HOST).toBe('smtp.gmail.com');
+    expect(config.SMTP_PORT).toBe(587);
+    expect(config.SMTP_SECURE).toBe(false);
+  });
+
+  it('reads SMTP overrides', () => {
+    const config = loadConfig({ ...base, SMTP_PORT: '465', SMTP_SECURE: 'true' });
+    expect(config.SMTP_PORT).toBe(465);
+    expect(config.SMTP_SECURE).toBe(true);
+  });
+
   it('runs without Redis', () => {
     expect(loadConfig({ ...base, REDIS_URL: undefined }).REDIS_URL).toBeUndefined();
   });

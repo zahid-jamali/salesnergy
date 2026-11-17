@@ -13,6 +13,11 @@ export const REDACT_PATHS = [
   '*.otp',
   '*.otpCode',
   '*.secret',
+  // In case a config object is ever logged.
+  '*.SMTP_PASSWORD',
+  '*.JWT_ACCESS_SECRET',
+  '*.JWT_REFRESH_SECRET',
+  '*.DATABASE_URL',
   '*.accountNumber',
   '*.iban',
 ];
