@@ -1,0 +1,40 @@
+// @ts-check
+// Every permission key in the product (`module.resource.action`). Shared by the API (guards) and the web
+// app (showing or hiding controls). New features add their keys here with the `add-permission` skill.
+//
+// scoped: the permission is given with a data scope (own, direct, team, department, all) that limits
+//         WHOSE records it covers. Unscoped permissions are simply on or off.
+// field:  a field-level permission (for example cost or margin) on top of the record permission.
+
+/** @typedef {{ label: string, scoped: boolean, field?: boolean }} PermissionInfo */
+
+/** @type {Readonly<Record<string, PermissionInfo>>} */
+export const PERMISSIONS = Object.freeze({
+  'company.settings.view': { label: 'See company settings', scoped: false },
+  'company.settings.update': { label: 'Change company settings', scoped: false },
+
+  'company.user.view': { label: 'See users', scoped: true },
+  'company.user.manage': { label: 'Add, change and deactivate users', scoped: true },
+
+  'company.role.view': { label: 'See roles and what they allow', scoped: false },
+  'company.role.manage': {
+    label: 'Create and change roles, and give roles to users',
+    scoped: false,
+  },
+
+  'company.hierarchy.view': {
+    label: 'See levels, departments and who reports to whom',
+    scoped: false,
+  },
+  'company.hierarchy.manage': {
+    label: 'Change levels, departments and who reports to whom',
+    scoped: false,
+  },
+
+  'company.audit.view': { label: 'See the activity log', scoped: true },
+});
+
+/** @param {string} key */
+export function isPermissionKey(key) {
+  return Object.hasOwn(PERMISSIONS, key);
+}
