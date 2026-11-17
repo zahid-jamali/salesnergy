@@ -2,8 +2,18 @@
 // (or CI) Postgres, runs all migrations, and drops everything afterwards.
 // Needs DATABASE_ADMIN_URL (a superuser). Without it the integration tests are skipped locally and fail in CI.
 import { randomBytes } from 'node:crypto';
-import { createDb } from '../src/index.js';
-import { dropDatabase, setupDatabase } from '../src/setup.js';
+import { fileURLToPath } from 'node:url';
+import { createDb } from './index.js';
+import { dropDatabase, setupDatabase } from './setup.js';
+
+// Load the root .env (if any) so tests in every package see DATABASE_ADMIN_URL.
+if (!process.env.DATABASE_ADMIN_URL) {
+  try {
+    process.loadEnvFile(fileURLToPath(new URL('../../../.env', import.meta.url)));
+  } catch {
+    // No .env: fine in CI, where the workflow sets the variable.
+  }
+}
 
 export const adminUrl = process.env.DATABASE_ADMIN_URL;
 export const hasAdminUrl = Boolean(adminUrl);

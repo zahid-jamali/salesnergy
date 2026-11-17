@@ -1,16 +1,26 @@
 // @ts-check
 import express from 'express';
 import helmet from 'helmet';
+import cookieParser from 'cookie-parser';
 import { pinoHttp } from 'pino-http';
 import { requestId } from './middleware/request-id.js';
 import { errorHandler, notFound } from './middleware/error-handler.js';
+import { authenticate } from './middleware/authenticate.js';
 import { healthRoutes } from './modules/health/routes.js';
+import { authRoutes } from './modules/auth/routes.js';
+import { createAuthService } from './modules/auth/service.js';
+import { createTokenService } from './modules/auth/tokens.js';
 
 /**
  * Builds the Express app without starting a server, so tests can use it directly.
- * @param {{ config: import('./lib/config.js').Config, logger: import('pino').Logger }} deps
+ * @param {{
+ *   config: import('./lib/config.js').Config,
+ *   logger: import('pino').Logger,
+ *   db: import('knex').Knex,
+ *   mailer: import('./lib/mailer.js').Mailer,
+ * }} deps
  */
-export function createApp({ config, logger }) {
+export function createApp({ config, logger, db, mailer }) {
   const app = express();
 
   app.disable('x-powered-by');
@@ -27,9 +37,14 @@ export function createApp({ config, logger }) {
   );
   app.use(helmet());
   app.use(express.json({ limit: '1mb' }));
+  app.use(cookieParser());
+
+  const tokens = createTokenService(config);
+  const authService = createAuthService({ db, config, logger, mailer, tokens });
+  const requireAuth = authenticate({ tokens, authService });
 
   app.use(healthRoutes());
-  // REST modules mount under /api/v1 from goal 2 onwards.
+  app.use('/api/v1/auth', authRoutes({ authService, authenticate: requireAuth }));
 
   app.use(notFound);
   app.use(errorHandler(logger));

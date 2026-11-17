@@ -25,9 +25,35 @@ const configSchema = z
     SMTP_USER: z.string().optional(),
     SMTP_PASSWORD: z.string().optional(),
     MAIL_FROM: z.string().optional(),
+    // Public address of the company portal, used in email links (password reset).
+    WEB_APP_URL: z.string().url().default('http://localhost:5173'),
+    // 32 random bytes, base64. Encrypts 2FA secrets at rest. Required in production; in development a
+    // key is derived from JWT_ACCESS_SECRET so local setup stays simple.
+    TWO_FACTOR_ENCRYPTION_KEY: z
+      .string()
+      .optional()
+      .refine((v) => v === undefined || Buffer.from(v, 'base64').length === 32, {
+        message: 'must be 32 random bytes in base64',
+      }),
   })
   .superRefine((cfg, ctx) => {
     if (cfg.NODE_ENV !== 'production') return;
+    for (const key of /** @type {const} */ ([
+      'TWO_FACTOR_ENCRYPTION_KEY',
+      'SMTP_USER',
+      'SMTP_PASSWORD',
+      'MAIL_FROM',
+    ])) {
+      if (!cfg[key])
+        ctx.addIssue({ code: 'custom', path: [key], message: 'is required in production' });
+    }
+    if (!cfg.WEB_APP_URL.startsWith('https://')) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['WEB_APP_URL'],
+        message: 'must use https in production',
+      });
+    }
     // Production must refuse to start with weak secrets (docs/architecture/stack-and-structure.md).
     for (const key of /** @type {const} */ (['JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET'])) {
       if (cfg[key].length < MIN_SECRET_LENGTH || /change.?me|secret|example/i.test(cfg[key])) {

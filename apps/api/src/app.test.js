@@ -15,7 +15,13 @@ const config = loadConfig({
   JWT_REFRESH_SECRET: 'test-refresh',
 });
 const logger = createLogger(config);
-const app = createApp({ config, logger });
+// No database calls happen in these tests; the auth service only needs a db object to exist.
+const app = createApp({
+  config,
+  logger,
+  db: /** @type {any} */ ({}),
+  mailer: { send: async () => {} },
+});
 
 describe('api app', () => {
   it('GET /health returns ok', async () => {

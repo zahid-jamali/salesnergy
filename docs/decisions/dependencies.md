@@ -18,4 +18,12 @@ Free and open source only. Add a row before adding a package. Review: licence (M
 | bullmq, ioredis | Background jobs on Redis (apps/worker) | MIT | Claude Code, 2026-11-17 |
 | react, react-dom | Web and admin UI | MIT | Claude Code, 2026-11-17 |
 | vite, @vitejs/plugin-react | Web and admin build/dev server | MIT | Claude Code, 2026-11-17 |
+| argon2 | Password hashing, argon2id (apps/api) | MIT | Claude Code, 2026-11-17 |
+| jose | Signing and verifying JWT access tokens (apps/api) | MIT | Claude Code, 2026-11-17 |
+| nodemailer | Sending email over SMTP (apps/api) | MIT-0 | Claude Code, 2026-11-17 |
+| cookie-parser | Reading the refresh-token cookie (apps/api) | MIT | Claude Code, 2026-11-17 |
+| react-router | Page routing in the web app | MIT | Claude Code, 2026-11-17 |
+| @tanstack/react-query | Server data loading in the web app | MIT | Claude Code, 2026-11-17 |
+| react-hook-form, @hookform/resolvers | Forms with the shared Zod schemas | MIT | Claude Code, 2026-11-17 |
+| qrcode | QR code for setting up two-step sign-in | MIT | Claude Code, 2026-11-17 |
 | tailwindcss, @tailwindcss/vite | Styling over design tokens (v4, CSS-first) | MIT | Claude Code, 2026-11-17 |

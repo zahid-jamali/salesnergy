@@ -18,6 +18,9 @@ export function errorHandler(logger) {
 
     if (err instanceof AppError) {
       if (err.status >= 500) logger.error({ err, requestId }, 'request failed');
+      const retryAfter = /** @type {any} */ (err.details)?.retryAfterSeconds;
+      if (err.status === 429 && Number.isInteger(retryAfter))
+        res.set('retry-after', String(retryAfter));
       return res.status(err.status).json({
         error: { code: err.code, message: err.message, details: err.details, requestId },
       });

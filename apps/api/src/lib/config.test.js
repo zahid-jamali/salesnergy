@@ -65,14 +65,41 @@ describe('loadConfig', () => {
     ).toThrow(/must differ/);
   });
 
-  it('accepts strong production secrets', () => {
-    const config = loadConfig({
-      ...base,
-      NODE_ENV: 'production',
-      JWT_ACCESS_SECRET: strong('a'),
-      JWT_REFRESH_SECRET: strong('b'),
-    });
-    expect(config.NODE_ENV).toBe('production');
+  const productionReady = {
+    ...base,
+    NODE_ENV: 'production',
+    JWT_ACCESS_SECRET: strong('a'),
+    JWT_REFRESH_SECRET: strong('b'),
+    TWO_FACTOR_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
+    SMTP_USER: 'mailer@example.com',
+    SMTP_PASSWORD: 'app-password',
+    MAIL_FROM: 'Salesnergy <mailer@example.com>',
+    WEB_APP_URL: 'https://app.salesnergy.example',
+  };
+
+  it('accepts a complete production config', () => {
+    expect(loadConfig(productionReady).NODE_ENV).toBe('production');
+  });
+
+  it.each(['TWO_FACTOR_ENCRYPTION_KEY', 'SMTP_USER', 'SMTP_PASSWORD', 'MAIL_FROM'])(
+    'requires %s in production',
+    (key) => {
+      expect(() => loadConfig({ ...productionReady, [key]: undefined })).toThrow(
+        new RegExp(`${key}: is required in production`),
+      );
+    },
+  );
+
+  it('requires https for the web app in production', () => {
+    expect(() =>
+      loadConfig({ ...productionReady, WEB_APP_URL: 'http://app.salesnergy.example' }),
+    ).toThrow(/WEB_APP_URL: must use https/);
+  });
+
+  it('rejects a 2FA key that is not 32 bytes', () => {
+    expect(() =>
+      loadConfig({ ...base, TWO_FACTOR_ENCRYPTION_KEY: Buffer.alloc(16).toString('base64') }),
+    ).toThrow(/TWO_FACTOR_ENCRYPTION_KEY/);
   });
 
   it('never puts secret values in the error message', () => {

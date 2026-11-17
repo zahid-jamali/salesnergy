@@ -1,6 +1,8 @@
+import { createDb } from '@salesnergy/db';
 import { createApp } from './app.js';
 import { loadConfig } from './lib/config.js';
 import { createLogger } from './lib/logger.js';
+import { createMailer } from './lib/mailer.js';
 
 let config;
 try {
@@ -11,13 +13,16 @@ try {
 }
 
 const logger = createLogger(config);
-const server = createApp({ config, logger }).listen(config.API_PORT, () => {
+// The API always connects as the app role (DATABASE_URL), never the owner or admin.
+const db = createDb(config.DATABASE_URL);
+const mailer = createMailer(config, logger);
+const server = createApp({ config, logger, db, mailer }).listen(config.API_PORT, () => {
   logger.info({ port: config.API_PORT }, 'api listening');
 });
 
 function shutdown(signal) {
   logger.info({ signal }, 'shutting down');
-  server.close(() => process.exit(0));
+  server.close(() => db.destroy().finally(() => process.exit(0)));
   setTimeout(() => process.exit(1), 10_000).unref();
 }
 process.on('SIGTERM', shutdown);

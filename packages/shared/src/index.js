@@ -3,3 +3,5 @@
 
 /** Default tenant timezone (docs/rules/database.md). */
 export const DEFAULT_TIMEZONE = 'Asia/Karachi';
+
+export * from './auth.js';

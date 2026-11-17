@@ -3,7 +3,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import knex from 'knex';
 import { buildKnexConfig, runInTenantContext, withTenant } from '../src/index.js';
-import { createTestDatabase, hasAdminUrl } from './harness.js';
+import { createTestDatabase, hasAdminUrl } from '../src/testing.js';
 
 const USER_COLUMNS = ['id', 'tenant_id', 'full_name', 'email', 'phone', 'status'];
 

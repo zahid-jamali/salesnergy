@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import pg from 'pg';
 import { setupDatabase } from '../src/setup.js';
-import { adminUrl, hasAdminUrl } from './harness.js';
+import { adminUrl, hasAdminUrl } from '../src/testing.js';
 
 describe.skipIf(!hasAdminUrl)('setupDatabase safety', () => {
   it('refuses to use the admin superuser as the owner or app role', async () => {

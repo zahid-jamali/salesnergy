@@ -49,6 +49,7 @@ Local setup has no Docker: PostgreSQL runs as a normal Windows install (port 543
 |---|---|
 | Anything | `docs/product/overview.md`, `docs/planning/phase-1-goals.md` |
 | Signup, company wizard | `docs/product/company-onboarding.md` |
+| Login, sessions, 2FA, password reset | `docs/architecture/auth-and-sessions.md` |
 | Users, roles, hierarchy, visibility | `docs/product/roles-and-hierarchy.md` |
 | Packages, billing | `docs/product/packages-and-billing.md` |
 | Sales, quotations, targets | `docs/product/sales-and-quotations.md` |
