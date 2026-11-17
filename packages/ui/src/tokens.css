@@ -1,0 +1,24 @@
+/*
+ * Design tokens: the single source of truth for colours, fonts and sizes (docs/design/ui-guidelines.md).
+ * Components never use raw hex values; they use the Tailwind classes mapped in theme.css.
+ * Fonts: self-hosted Gelasio/Arimo are not added yet (open decision 6), so system fallbacks are used.
+ */
+:root {
+  --sn-color-bg: #ffffff;
+  --sn-color-text: #000000;
+  --sn-color-text-secondary: #444444;
+  --sn-color-border: #000000;
+  --sn-color-separator: #767676;
+  --sn-color-table-header: #f2f2f2;
+  --sn-color-error: #b00020;
+  --sn-color-success: #1b5e20;
+  --sn-color-warning: #7a4b00;
+
+  --sn-font-heading: 'Gelasio', Georgia, 'Times New Roman', serif;
+  --sn-font-body: 'Arimo', Arial, Helvetica, sans-serif;
+  --sn-font-size-body: 15px;
+  --sn-font-size-input: 16px;
+
+  --sn-border-width: 1px;
+  --sn-radius: 0;
+}

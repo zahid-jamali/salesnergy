@@ -1,0 +1,19 @@
+{
+  "name": "@salesnergy/db",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "scripts": {
+    "migrate": "node --env-file-if-exists=../../.env src/cli.js migrate",
+    "seed": "node --env-file-if-exists=../../.env src/cli.js seed",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "knex": "^3.3.0",
+    "pg": "^8.23.1",
+    "zod": "^4.6.7"
+  }
+}

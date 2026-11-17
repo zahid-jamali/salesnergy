@@ -1,0 +1,5 @@
+// @ts-check
+// Shared Zod schemas and constants used by both the API and the web apps.
+
+/** Default tenant timezone (docs/rules/database.md). */
+export const DEFAULT_TIMEZONE = 'Asia/Karachi';

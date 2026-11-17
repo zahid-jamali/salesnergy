@@ -1,0 +1,54 @@
+// @ts-check
+// The only place that reads process.env. Everything else receives the parsed config object.
+import { z } from 'zod';
+
+const MIN_SECRET_LENGTH = 32;
+
+const configSchema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    API_PORT: z.coerce.number().int().min(1).max(65535).default(4000),
+    LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
+    DATABASE_URL: z.string().url(),
+    // Optional until a feature needs Redis (rate limits, caches, queues). Local dev runs without it.
+    REDIS_URL: z.string().url().optional(),
+    JWT_ACCESS_SECRET: z.string().min(1),
+    JWT_REFRESH_SECRET: z.string().min(1),
+  })
+  .superRefine((cfg, ctx) => {
+    if (cfg.NODE_ENV !== 'production') return;
+    // Production must refuse to start with weak secrets (docs/architecture/stack-and-structure.md).
+    for (const key of /** @type {const} */ (['JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET'])) {
+      if (cfg[key].length < MIN_SECRET_LENGTH || /change.?me|secret|example/i.test(cfg[key])) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [key],
+          message: `must be a random value of at least ${MIN_SECRET_LENGTH} characters in production`,
+        });
+      }
+    }
+    if (cfg.JWT_ACCESS_SECRET === cfg.JWT_REFRESH_SECRET) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['JWT_REFRESH_SECRET'],
+        message: 'must differ from JWT_ACCESS_SECRET',
+      });
+    }
+  });
+
+/** @typedef {z.infer<typeof configSchema>} Config */
+
+/**
+ * Parses and validates configuration. Throws with a readable list of problems.
+ * Error messages name the variable only, never its value, so secrets are not leaked to logs.
+ * @param {Record<string, string | undefined>} env
+ * @returns {Config}
+ */
+export function loadConfig(env) {
+  const result = configSchema.safeParse(env);
+  if (!result.success) {
+    const problems = result.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`);
+    throw new Error(`Invalid configuration:\n  ${problems.join('\n  ')}`);
+  }
+  return Object.freeze(result.data);
+}

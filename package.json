@@ -1,0 +1,28 @@
+{
+  "name": "salesnergy",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.22.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "turbo run dev --filter=!@salesnergy/worker",
+    "dev:worker": "pnpm --filter @salesnergy/worker dev",
+    "build": "turbo run build",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "test": "turbo run test",
+    "db:migrate": "pnpm --filter @salesnergy/db migrate",
+    "db:seed": "pnpm --filter @salesnergy/db seed",
+    "agents:sync": "node scripts/sync-agent-files.mjs"
+  },
+  "prettier": "@salesnergy/config/prettier",
+  "devDependencies": {
+    "@salesnergy/config": "workspace:*",
+    "eslint": "^10.15.0",
+    "prettier": "^3.10.1",
+    "turbo": "^2.11.11",
+    "vitest": "^5.1.0"
+  }
+}

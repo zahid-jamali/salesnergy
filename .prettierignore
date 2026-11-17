@@ -1,0 +1,12 @@
+node_modules
+dist
+build
+coverage
+.turbo
+pnpm-lock.yaml
+storage
+# Agent kit and docs are hand-written prose; keep their formatting as written.
+docs
+.agents
+.claude
+*.md

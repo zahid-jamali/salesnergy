@@ -1,0 +1,35 @@
+/*
+ * Maps design tokens into Tailwind v4 theme utilities (bg-page, text-ink, border-ink, font-heading ...).
+ * Import after `@import 'tailwindcss';` in each app's stylesheet.
+ */
+@import './tokens.css';
+
+@theme inline {
+  --color-page: var(--sn-color-bg);
+  --color-ink: var(--sn-color-text);
+  --color-ink-secondary: var(--sn-color-text-secondary);
+  --color-line: var(--sn-color-border);
+  --color-separator: var(--sn-color-separator);
+  --color-table-header: var(--sn-color-table-header);
+  --color-error: var(--sn-color-error);
+  --color-success: var(--sn-color-success);
+  --color-warning: var(--sn-color-warning);
+
+  --font-heading: var(--sn-font-heading);
+  --font-body: var(--sn-font-body);
+}
+
+@layer base {
+  html {
+    font-family: var(--sn-font-body);
+    font-size: var(--sn-font-size-body);
+    background-color: var(--sn-color-bg);
+    color: var(--sn-color-text);
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--sn-font-heading);
+  }
+}
