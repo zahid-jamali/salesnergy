@@ -1,0 +1,48 @@
+# Phase 1 goals and progress
+
+This file is the single progress tracker. Agents update it with the `update-progress` skill. The project owner copies the status into the management proposal.
+
+Status values: `Not started`, `In progress`, `Completed`, `On hold`. Effort: Medium or Large (relative size, not time).
+
+**Phase 1 progress: 0 of 26 goals completed.**
+
+| No. | Goal | Covers | Effort | Status | Notes |
+|---|---|---|---|---|---|
+| | **A. Foundation** | | | | |
+| 1 | Project setup and foundation | Monorepo, environments (Postgres, Redis, Mailpit), automatic checks, database setup, base application structure | Medium | In progress | Code, lint and 22 tests done. No Docker (owner's choice). Pending: create the local database and `.env`, run `pnpm db:migrate`, add new keys to `.env.example`, first commit |
+| 2 | Company data separation | Tenant design with Row Level Security, tenant context, isolation test harness | Large | Not started | |
+| 3 | Login and account security | Login (email or phone), password rules, reset, 2FA, sessions, lockout, audit log | Large | Not started | |
+| 4 | Roles, permissions and hierarchy | Permission engine, data scopes, field-level access, flexible company hierarchy and visibility | Large | Not started | |
+| | **B. Signup, company setup and billing** | | | | |
+| 5 | Signup and verification | Owner signup, email and mobile verification codes, abuse protection | Medium | Not started | |
+| 6 | Company setup wizard | Multi-step wizard with saved progress (10 steps, see company-onboarding.md) | Large | Not started | |
+| 7 | Packages and limits | Packages, limits, feature flags, entitlement enforcement | Large | Not started | |
+| 8 | Subscriptions and bank transfer billing | Invoices, payment proof, verification queue, renewals, reminders, grace and suspension | Large | Not started | |
+| 9 | Salesnergy admin portal | Super user and platform managers, tenants, packages, payments, support tools | Large | Not started | |
+| 10 | File storage | StorageService, local driver, validation, quotas, secure download | Medium | Not started | |
+| 11 | Company settings, UI settings and document formats | Company profile, numbering, tax, currencies, company UI config, quotation/invoice/delivery/PO templates and PDFs | Large | Not started | |
+| 12 | Users and teams | Invite and manage users, assign roles, set reports-to, seat limits | Medium | Not started | |
+| | **C. Sales** | | | | |
+| 13 | Customers, contacts and products | Customers, POCs, brands, products and prices, duplicate checks | Medium | Not started | |
+| 14 | Deals and pipeline | Stages, board view, activities, history, files | Large | Not started | |
+| 15 | Quotations with multiple brands | Sections, optional items, versions, approvals, PDF, correct totals | Large | Not started | |
+| 16 | Sales orders and targets | Order from final quotation, 3/6/12 month targets down the hierarchy, progress | Large | Not started | |
+| | **D. Operations** | | | | |
+| 17 | Vendors, purchase orders and stock | Vendors, POs with approval, goods receipt, serials, basic stock | Large | Not started | |
+| 18 | Delivery notes | Partial delivery, proof, returns, order status sync | Medium | Not started | |
+| | **E. Finance and accounts** | | | | |
+| 19 | Accounting core and invoicing | Chart of accounts, periods, ledger, journals, invoices, credit notes, tax lines | Large | Not started | |
+| 20 | Payments, bills and expenses | Receipts, cheques, vendor bills and payments, expenses, petty cash | Large | Not started | |
+| 21 | Bank, tax and financial reports | Bank reconciliation, tax tracking, trial balance, P&L, balance sheet, ageing | Large | Not started | |
+| | **F. Reports, staff tools and launch** | | | | |
+| 22 | Reports, dashboards, import and export | Reports (REST), dashboards (GraphQL, read-only), Excel/CSV export and import | Large | Not started | |
+| 23 | Daily work tools | My Desk, to-do, calendar, notes, shared files, announcements | Large | Not started | |
+| 24 | Chat and notifications | Real-time internal chat, channels, notification centre | Large | Not started | |
+| 25 | Security review and testing | Isolation, permission, payment and accounting tests, fixes | Large | Not started | |
+| 26 | Server set-up, backups and launch | Production server, backups, monitoring, pilot with real companies | Medium | Not started | |
+
+## Scope notes
+- Goal 4 and 12 include the flexible hierarchy (`docs/product/roles-and-hierarchy.md`).
+- Goal 11 includes owner-controlled company UI settings (`docs/product/company-ui-settings.md`).
+- Goal 22 includes GraphQL read-only dashboards.
+- Phases 2 to 6 are not started and have no goals yet. They are defined after Phase 1 is approved.

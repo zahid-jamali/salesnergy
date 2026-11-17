@@ -1,0 +1,11 @@
+# Money and accounting rules (short)
+- Store money as `numeric`. Calculate with a decimal library (for example `decimal.js`), round only at defined points, store the exchange rate used.
+- Never add amounts in different currencies without converting.
+- Double entry: every posting has debits equal credits, checked in code and by a database constraint or test.
+- Posted entries are never edited or deleted. Reverse them with a new entry.
+- Locked periods reject postings.
+- Posting is automatic from invoices, receipts, bills, expenses and stock movements, inside one transaction, idempotent.
+- Document numbers per tenant, gap-free where the law expects it, generated inside the transaction.
+- Quotation totals: Grand total = INCLUDED + SELECTED sections only. OPTIONAL sections never add to the total. See `docs/product/sales-and-quotations.md`.
+- Tax rules (sales tax, provincial, withholding) are configurable data, not hardcoded. A tax consultant must confirm them before launch.
+- Test every totals and posting function with edge cases (rounding, zero, negative, multi-currency, partial payments).

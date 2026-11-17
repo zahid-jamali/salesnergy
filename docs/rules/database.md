@@ -1,0 +1,11 @@
+# Database rules (short)
+- Migrations are forward-only files in `packages/db/migrations`, named with a timestamp. A migration and the code using it go in the same PR.
+- New tenant table checklist: `id uuid pk`, `tenant_id`, `created_at`, `updated_at`, `created_by`, soft delete (`deleted_at`) where records matter, `version int` for editable records, RLS enabled and forced, policy, index on `(tenant_id, ...)`.
+- Money: `numeric(18,2)` (rates `numeric(18,6)`). Never float.
+- Time: `timestamptz` in UTC. Show in the tenant timezone (default Asia/Karachi).
+- Phone numbers E.164. Emails lower-cased.
+- Names: `customers` is the CRM account. `gl_accounts` is the ledger. Tables are plural snake_case.
+- Foreign keys always. Delete rules chosen on purpose. Add check constraints for statuses and positive amounts.
+- No business data in JSON blobs when it needs querying. JSON is fine for UI config and metadata.
+- Seeds: default roles, hierarchy template, chart of accounts, pipeline, packages. Seeds must be idempotent.
+- Never edit an applied migration. Add a new one.

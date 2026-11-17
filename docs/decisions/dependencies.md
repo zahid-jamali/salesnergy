@@ -1,0 +1,21 @@
+# Dependencies
+
+Free and open source only. Add a row before adding a package. Review: licence (MIT, Apache-2.0, BSD, ISC are fine), maintenance, security history.
+
+| Package | Used for | Licence | Added by / date |
+|---|---|---|---|
+| turbo | Monorepo task runner (root) | MIT | Claude Code, 2026-11-17 |
+| eslint, @eslint/js, globals, eslint-config-prettier | Linting (root, packages/config) | MIT | Claude Code, 2026-11-17 |
+| eslint-plugin-react-hooks | React hooks lint rules | MIT | Claude Code, 2026-11-17 |
+| prettier | Formatting | MIT | Claude Code, 2026-11-17 |
+| vitest | Unit and integration tests | MIT | Claude Code, 2026-11-17 |
+| express | REST API server (apps/api) | MIT | Claude Code, 2026-11-17 |
+| helmet | Security headers (apps/api) | MIT | Claude Code, 2026-11-17 |
+| pino, pino-http | Structured logging with redaction (api, worker) | MIT | Claude Code, 2026-11-17 |
+| zod | Config and input validation | MIT | Claude Code, 2026-11-17 |
+| supertest | HTTP tests (apps/api, dev) | MIT | Claude Code, 2026-11-17 |
+| knex, pg | Migrations, queries, Postgres driver (packages/db) | MIT | Claude Code, 2026-11-17 |
+| bullmq, ioredis | Background jobs on Redis (apps/worker) | MIT | Claude Code, 2026-11-17 |
+| react, react-dom | Web and admin UI | MIT | Claude Code, 2026-11-17 |
+| vite, @vitejs/plugin-react | Web and admin build/dev server | MIT | Claude Code, 2026-11-17 |
+| tailwindcss, @tailwindcss/vite | Styling over design tokens (v4, CSS-first) | MIT | Claude Code, 2026-11-17 |
