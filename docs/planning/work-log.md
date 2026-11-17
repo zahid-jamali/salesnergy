@@ -12,6 +12,17 @@ Blockers / questions: ...
 
 ---
 
+## 2026-11-17 | Antigravity | goal 6
+Done:
+- 10-step company setup wizard: data-driven definitions and Zod validation in `@salesnergy/shared` covering all onboarding stages (Company basics, Contact & addresses, Regional & tax, Branding, Document templates, CRM settings, Hierarchy & roles, User invitations, Package selection, and Review & finish).
+- Database migration & security: created `tenant_onboarding` and `company_profiles` tables with Row Level Security (RLS) and `tenant_activate_onboarding` SECURITY DEFINER function to atomically initialize company settings and transition the tenant from `draft` to `active`.
+- REST API: mounted `/api/v1/onboarding` routes with verified owner access guards, step progress saving, draft persistence, step validation, and atomic activation.
+- React web wizard: created `OnboardingPage.jsx` at `/onboarding` with step indicator, auto-restore from backend, draft saving, jump-to-step on review, and automatic dashboard redirection upon activation. Protected routes ensure draft tenants are directed to onboarding.
+- Testing & quality: 249 monorepo tests passing across all workspaces (including 7 new API integration tests and 35 cross-tenant isolation tests on Postgres 14). Prettier and ESLint pass with 0 errors.
+Next: goal 7 (packages, limits, and entitlement enforcement).
+Blockers / questions:
+- None. Ready for goal 7.
+
 ## 2026-11-17 | Antigravity | goal 5
 Done:
 - Public owner signup: creates draft tenant and initial owner user atomically with a unique 4-character company code and owner role (`auth_signup_owner` SECURITY DEFINER).

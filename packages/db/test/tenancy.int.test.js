@@ -410,4 +410,61 @@ describe.skipIf(!hasAdminUrl)('tenant isolation (Postgres RLS)', () => {
       expect(updatedByB).toBe(0);
     });
   });
+
+  describe('onboarding wizard & company profile (goal 6)', () => {
+    it('enforces tenant isolation on tenant_onboarding and company_profiles', async () => {
+      // Tenant A saves onboarding progress
+      await asTenant(tenantA.id, (trx) =>
+        trx('tenant_onboarding').insert({
+          tenant_id: tenantA.id,
+          current_step: 3,
+          completed_steps: [1, 2],
+          step_data: { 1: { legalName: 'Alpha Legal' } },
+        }),
+      );
+
+      // Tenant B sees nothing of Tenant A's onboarding
+      const seenByB = await asTenant(tenantB.id, (trx) =>
+        trx('tenant_onboarding').where({ tenant_id: tenantA.id }),
+      );
+      expect(seenByB.length).toBe(0);
+
+      // Tenant A activates company profile
+      const ok = await asTenant(tenantA.id, (trx) =>
+        trx
+          .raw('select tenant_activate_onboarding(?, ?, ?, ?) as ok', [
+            'Alpha Legal Corp',
+            'Alpha Brand',
+            JSON.stringify({
+              businessType: 'Private Limited (Pvt Ltd)',
+              industry: 'IT & System Integration',
+              headOfficeAddress: '123 Main St',
+              city: 'Karachi',
+              baseCurrency: 'PKR',
+            }),
+            JSON.stringify({ headerTitle: 'Alpha Header' }),
+          ])
+          .then((r) => r.rows[0].ok),
+      );
+      expect(ok).toBe(true);
+
+      // Verify profile is visible to Tenant A but not Tenant B
+      const profileA = await asTenant(tenantA.id, (trx) =>
+        trx('company_profiles').where({ tenant_id: tenantA.id }).first(),
+      );
+      expect(profileA.legal_name).toBe('Alpha Legal Corp');
+
+      const profileSeenByB = await asTenant(tenantB.id, (trx) =>
+        trx('company_profiles').where({ tenant_id: tenantA.id }),
+      );
+      expect(profileSeenByB.length).toBe(0);
+
+      // Verify tenant status is active and name updated
+      const tenantRow = await asTenant(tenantA.id, (trx) =>
+        trx('tenants').where({ id: tenantA.id }).first(),
+      );
+      expect(tenantRow.status).toBe('active');
+      expect(tenantRow.name).toBe('Alpha Brand');
+    });
+  });
 });

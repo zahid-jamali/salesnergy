@@ -139,4 +139,30 @@ describe('api client', () => {
     expect(calls[2].url).toBe('/api/v1/auth/verify/phone');
     expect(calls[2].headers.authorization).toBe('Bearer AT_SIGNUP');
   });
+
+  it('handles onboarding endpoints (get, save step, finish)', async () => {
+    const { fn, calls } = fakeFetch([
+      [200, { twoFactorRequired: false, accessToken: 'AT_ONBOARDING', user }],
+      [200, { currentStep: 1, maxCompletedStep: 0, steps: {} }],
+      [200, { currentStep: 2, maxCompletedStep: 1, steps: { 1: { legalName: 'Acme Corp' } } }],
+      [200, { status: 'active', message: 'Company setup complete.' }],
+    ]);
+    const api = createApiClient({ fetch: fn });
+    await api.login({ companyCode: 'AAAA', identifier: 'a@b.c', password: 'x' });
+
+    const progress = await api.getOnboardingProgress();
+    expect(progress.currentStep).toBe(1);
+    expect(calls[1].url).toBe('/api/v1/onboarding');
+    expect(calls[1].headers.authorization).toBe('Bearer AT_ONBOARDING');
+
+    const stepRes = await api.saveOnboardingStep(1, { legalName: 'Acme Corp' });
+    expect(stepRes.currentStep).toBe(2);
+    expect(calls[2].url).toBe('/api/v1/onboarding/step/1');
+    expect(calls[2].method).toBe('PUT');
+
+    const finishRes = await api.finishOnboarding();
+    expect(finishRes.status).toBe('active');
+    expect(calls[3].url).toBe('/api/v1/onboarding/finish');
+    expect(calls[3].method).toBe('POST');
+  });
 });

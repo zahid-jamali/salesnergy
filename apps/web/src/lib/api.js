@@ -165,6 +165,10 @@ export function createApiClient({
     enableTwoFactor: (input) => authed('POST', '/auth/2fa/enable', input),
     /** @param {{ password: string, code: string }} input */
     disableTwoFactor: (input) => authed('POST', '/auth/2fa/disable', input),
+    getOnboardingProgress: () => authed('GET', '/onboarding'),
+    /** @param {number} stepNumber @param {unknown} data */
+    saveOnboardingStep: (stepNumber, data) => authed('PUT', `/onboarding/step/${stepNumber}`, data),
+    finishOnboarding: () => authed('POST', '/onboarding/finish'),
     /** For tests. */
     hasAccessToken: () => accessToken !== null,
   };

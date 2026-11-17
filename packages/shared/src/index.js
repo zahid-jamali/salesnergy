@@ -5,3 +5,4 @@
 export const DEFAULT_TIMEZONE = 'Asia/Karachi';
 
 export * from './auth.js';
+export * from './onboarding.js';

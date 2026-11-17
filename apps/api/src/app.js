@@ -13,6 +13,8 @@ import { createTokenService } from './modules/auth/tokens.js';
 import { createRequirePermission } from './middleware/require-permission.js';
 import { accessRoutes } from './modules/access/routes.js';
 import { createAccessService } from './modules/access/service.js';
+import { onboardingRoutes } from './modules/onboarding/routes.js';
+import { createOnboardingService } from './modules/onboarding/service.js';
 import { createSmsProvider } from './lib/sms.js';
 
 /**
@@ -54,6 +56,9 @@ export function createApp({ config, logger, db, mailer, sms = createSmsProvider(
   const accessService = createAccessService({ db });
   const requirePermission = createRequirePermission(accessService);
   app.use('/api/v1', accessRoutes({ accessService, authenticate: requireAuth, requirePermission }));
+
+  const onboardingService = createOnboardingService({ db });
+  app.use('/api/v1/onboarding', onboardingRoutes({ onboardingService, authenticate: requireAuth }));
 
   app.use(notFound);
   app.use(errorHandler(logger));

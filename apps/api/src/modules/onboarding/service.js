@@ -1,0 +1,147 @@
+// @ts-check
+import { runInTenantContext, withTenant } from '@salesnergy/db';
+import { AppError } from '../../lib/errors.js';
+import { recordAudit } from '../audit/service.js';
+import * as repo from './repository.js';
+import { getStepSchema } from './schema.js';
+
+/** @typedef {{ userId: string, tenantId: string, sessionId?: string }} AuthContext */
+/** @typedef {{ ip?: string, userAgent?: string, requestId?: string }} RequestMeta */
+
+/**
+ * Creates the onboarding service.
+ * @param {{ db: import('knex').Knex }} deps
+ */
+export function createOnboardingService({ db }) {
+  /**
+   * @template T
+   * @param {string} tenantId
+   * @param {string | undefined} userId
+   * @param {(trx: import('knex').Knex.Transaction) => Promise<T>} fn
+   */
+  const inTenant = (tenantId, userId, fn) =>
+    runInTenantContext({ tenantId, userId }, () => withTenant(db, fn));
+
+  return {
+    /**
+     * Gets the onboarding progress for the current tenant.
+     * @param {AuthContext} auth
+     */
+    async getProgress(auth) {
+      return inTenant(auth.tenantId, auth.userId, async (trx) => {
+        const progress = await repo.getOnboardingProgress(trx, auth.tenantId);
+        const profile = await repo.getCompanyProfile(trx, auth.tenantId);
+        return {
+          currentStep: progress?.current_step ?? 1,
+          completedSteps: progress?.completed_steps ?? [],
+          data: progress?.step_data ?? {},
+          profile: profile ?? null,
+        };
+      });
+    },
+
+    /**
+     * Saves data for a specific wizard step.
+     * @param {AuthContext} auth
+     * @param {number} stepNumber
+     * @param {unknown} rawData
+     * @param {RequestMeta} _meta
+     */
+    async saveStep(auth, stepNumber, rawData, _meta) {
+      const schema = getStepSchema(stepNumber);
+      const validatedData = schema.parse(rawData);
+
+      return inTenant(auth.tenantId, auth.userId, async (trx) => {
+        const existing = await repo.getOnboardingProgress(trx, auth.tenantId);
+        const nextStep =
+          stepNumber >= 10 ? 10 : Math.max(existing?.current_step ?? 1, stepNumber + 1);
+
+        const saved = await repo.saveStepProgress(
+          trx,
+          auth.tenantId,
+          stepNumber,
+          validatedData,
+          [stepNumber],
+          nextStep,
+        );
+
+        return {
+          currentStep: saved.current_step,
+          completedSteps: saved.completed_steps,
+          data: saved.step_data,
+        };
+      });
+    },
+
+    /**
+     * Finalizes the onboarding wizard and activates the company account.
+     * @param {AuthContext} auth
+     * @param {RequestMeta} meta
+     */
+    async finish(auth, meta) {
+      return inTenant(auth.tenantId, auth.userId, async (trx) => {
+        const progress = await repo.getOnboardingProgress(trx, auth.tenantId);
+        const data = progress?.step_data ?? {};
+
+        const step1 = data['1'] ?? {};
+        const step2 = data['2'] ?? {};
+        const step3 = data['3'] ?? {};
+        const step4 = data['4'] ?? {};
+        const step5 = data['5'] ?? {};
+        const step6 = data['6'] ?? {};
+        const step7 = data['7'] ?? {};
+        const step8 = data['8'] ?? {};
+        const step9 = data['9'] ?? {};
+
+        if (!step1.legalName) {
+          throw new AppError(
+            'VALIDATION_FAILED',
+            400,
+            'Company basics (Step 1) must be completed before activating.',
+          );
+        }
+
+        const profile = {
+          ...step1,
+          ...step2,
+          ...step3,
+        };
+
+        const settings = {
+          branding: step4,
+          documentTemplates: step5,
+          crm: step6,
+          hierarchy: step7,
+          invitedUsers: step8,
+          package: step9,
+        };
+
+        const ok = await repo.activateTenant(trx, {
+          legalName: step1.legalName,
+          brandName: step1.brandName,
+          profile,
+          settings,
+        });
+
+        if (!ok) {
+          throw new AppError('INTERNAL_ERROR', 500, 'Could not activate company account.');
+        }
+
+        await recordAudit(trx, auth.tenantId, {
+          action: 'tenant.onboarding_completed',
+          actorUserId: auth.userId,
+          entityType: 'tenant',
+          entityId: auth.tenantId,
+          meta,
+        });
+
+        return {
+          success: true,
+          message: 'Company setup complete. Your account is now active.',
+        };
+      });
+    },
+  };
+}
+
+/** @typedef {ReturnType<typeof createOnboardingService>} OnboardingService */

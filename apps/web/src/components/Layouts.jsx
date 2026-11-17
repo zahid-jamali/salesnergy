@@ -73,6 +73,12 @@ export function RequireAuth() {
   ) {
     return <Navigate to="/verify" replace />;
   }
+  if (user && user.tenantStatus === 'draft' && !location.pathname.startsWith('/onboarding')) {
+    return <Navigate to="/onboarding" replace />;
+  }
+  if (user && user.tenantStatus === 'active' && location.pathname.startsWith('/onboarding')) {
+    return <Navigate to="/" replace />;
+  }
   return <AppLayout />;
 }
 
@@ -83,6 +89,9 @@ export function PublicOnly() {
   if (status === 'signedIn') {
     if (user && (!user.emailVerified || !user.phoneVerified)) {
       return <Navigate to="/verify" replace />;
+    }
+    if (user && user.tenantStatus === 'draft') {
+      return <Navigate to="/onboarding" replace />;
     }
     return <Navigate to="/" replace />;
   }
