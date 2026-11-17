@@ -12,6 +12,18 @@ Blockers / questions: ...
 
 ---
 
+## 2026-11-17 | Claude Code | goal 4
+Done:
+- Who can do what: roles made of permissions, each with a data scope (own records, direct reports, whole team, department, or whole company). A person can have several roles; a "block" in any role always wins. Owner always has everything.
+- Company structure: each company has its own levels (renamable, reorderable) and departments (starts with Sales, Operations, Finance). Everyone can have one manager; the system refuses loops and moves whole teams when a manager moves.
+- New companies get 10 starting roles (Owner, Company Manager, Sales Director/Manager/Executive, Operations Manager/Executive, Finance Manager, Accountant, Auditor) that they can copy and change.
+- Safety: nobody can give out more access than they have, change their own roles, or widen their own reach by moving people under themselves; only owners manage owners; there is always an active owner.
+- API for roles, levels, departments, reporting lines and "what may I do" (for the web app). 216 tests pass; security review done and its 7 findings fixed (with a test that proves the concurrency fix).
+Next: goal 5 (signup and verification).
+Blockers / questions:
+- This computer serves PostgreSQL 14 on port 5432 (not 15 as noted earlier); migrations are kept compatible with 14. Production should use 16.
+- The owner's local development database still needs new users in `.env` (see goal 2 entry).
+
 ## 2026-11-17 | Claude Code | goal 3
 Done:
 - Login API for company users: company code + email or phone + password. Wrong details always get the same answer, so nobody can find out which accounts exist.

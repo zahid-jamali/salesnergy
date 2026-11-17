@@ -47,6 +47,23 @@ Key format: `module.resource.action` (example `sales.quotation.approve`). Roles 
 | Finance Manager / Accountant | Invoices, payments, bills, ledger, reports (period lock for manager only) |
 | Auditor | Read-only reports and audit log |
 
+## How it is built (goal 4)
+- **Keys and templates:** `packages/permissions` (`keys.js`, `templates.js`). The owner role has every permission implicitly and cannot be changed or deleted.
+- **Tables:** `roles`, `role_permissions` (effect allow/deny + scope), `user_roles`, `hierarchy_levels` (rank 1 = top), `departments`, and on `users`: `level_id`, `department_id`, `reports_to`. `user_hierarchy` is the closure table, kept correct by a database trigger; it refuses loops and moves whole teams.
+- **New company:** `accessService.seedCompanyAccess(trx, tenantId)` creates the template roles, default levels and departments (goal 6 calls it).
+- **Route guard:** `authenticate`, then `requirePermission('module.resource.action')`. The guard puts the user's scopes in `res.locals.scope`. List queries use `accessService.visibleUserIds(trx, auth, scopes)` (null = whole company); `:id` routes return 404 when the record is outside the scope.
+- **Field-level:** `visibleFields(record, permissions, { cost: 'sales.quotation.cost.view' })` from `@salesnergy/permissions`.
+- **Safety rules (non-owners):**
+  - Nobody can give out more than they hold themselves, whether in a role or by assigning a role.
+  - Nobody can take away a role that covers more than they hold.
+  - A block (deny) can only be lifted by someone who has that permission company-wide.
+  - Nobody can change their own roles or a role they hold.
+  - Roles can only be changed for people inside your `company.user.manage` scope, and never for an owner.
+  - Reporting lines and departments can only be changed by someone whose every scoped permission is company-wide (so nobody can widen their own team), and never for an owner.
+  - Only an owner gives or removes the owner role. The company always keeps one active owner. People on the top level do not report to anyone.
+- **Concurrency:** access changes are serialised per company (advisory lock), and the closure trigger takes its own lock. Role edits need the `version` the user started from (409 if someone else changed it).
+- **API:** `GET /api/v1/access/me`, `GET /users`, `GET /users/:id`, `PUT /users/:id/roles`, `PATCH /users/:id/position`, `GET/POST /roles`, `PATCH/DELETE /roles/:id`, `GET /hierarchy`, `PUT /hierarchy/levels`, `POST /departments`, `PATCH/DELETE /departments/:id`.
+
 ## Rules for agents
 - Never hardcode role names in business logic. Check permissions and scopes.
 - Never assume a fixed depth of the hierarchy.

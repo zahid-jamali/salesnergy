@@ -4,7 +4,7 @@ This file is the single progress tracker. Agents update it with the `update-prog
 
 Status values: `Not started`, `In progress`, `Completed`, `On hold`. Effort: Medium or Large (relative size, not time).
 
-**Phase 1 progress: 2 of 26 goals completed.**
+**Phase 1 progress: 3 of 26 goals completed.**
 
 | No. | Goal | Covers | Effort | Status | Notes |
 |---|---|---|---|---|---|
@@ -12,7 +12,7 @@ Status values: `Not started`, `In progress`, `Completed`, `On hold`. Effort: Med
 | 1 | Project setup and foundation | Monorepo, environments (Postgres, Redis, Mailpit), automatic checks, database setup, base application structure | Medium | In progress | Code, lint and 22 tests done. No Docker (owner's choice). Pending: create the local database and `.env`, run `pnpm db:migrate`, add new keys to `.env.example`, first commit |
 | 2 | Company data separation | Tenant design with Row Level Security, tenant context, isolation test harness | Large | Completed | RLS on tenants and users, owner/app database roles, `withTenant`, login lookup, safe password change. 56 db tests pass on real Postgres (35 cross-company isolation tests). Security review done |
 | 3 | Login and account security | Login (email or phone), password rules, reset, 2FA, sessions, lockout, audit log | Large | Completed | API and web screens done: sign in with company code, 2FA step, forgot and reset password, account security (change password, 2FA with QR code and recovery codes, signed-in devices). Tested on real Postgres and in the browser at desktop and phone width. Security review done and fixed |
-| 4 | Roles, permissions and hierarchy | Permission engine, data scopes, field-level access, flexible company hierarchy and visibility | Large | Not started | |
+| 4 | Roles, permissions and hierarchy | Permission engine, data scopes, field-level access, flexible company hierarchy and visibility | Large | Completed | Permission engine (union of roles, deny wins, 5 data scopes, field-level helper), template roles, company-defined levels and departments, reporting lines with loop protection, anti-escalation rules, API. 44 access and hierarchy tests on real Postgres. Security review done and fixed. Screens come in goals 6 and 12 (owner decision) |
 | | **B. Signup, company setup and billing** | | | | |
 | 5 | Signup and verification | Owner signup, email and mobile verification codes, abuse protection | Medium | Not started | |
 | 6 | Company setup wizard | Multi-step wizard with saved progress (10 steps, see company-onboarding.md) | Large | Not started | |

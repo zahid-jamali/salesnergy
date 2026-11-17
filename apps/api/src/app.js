@@ -10,6 +10,9 @@ import { healthRoutes } from './modules/health/routes.js';
 import { authRoutes } from './modules/auth/routes.js';
 import { createAuthService } from './modules/auth/service.js';
 import { createTokenService } from './modules/auth/tokens.js';
+import { createRequirePermission } from './middleware/require-permission.js';
+import { accessRoutes } from './modules/access/routes.js';
+import { createAccessService } from './modules/access/service.js';
 
 /**
  * Builds the Express app without starting a server, so tests can use it directly.
@@ -45,6 +48,10 @@ export function createApp({ config, logger, db, mailer }) {
 
   app.use(healthRoutes());
   app.use('/api/v1/auth', authRoutes({ authService, authenticate: requireAuth }));
+
+  const accessService = createAccessService({ db });
+  const requirePermission = createRequirePermission(accessService);
+  app.use('/api/v1', accessRoutes({ accessService, authenticate: requireAuth, requirePermission }));
 
   app.use(notFound);
   app.use(errorHandler(logger));
