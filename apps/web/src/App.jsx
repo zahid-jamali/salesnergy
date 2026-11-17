@@ -1,19 +1,27 @@
-// Placeholder screen until the first real screens arrive. Uses only token-based classes from @salesnergy/ui.
-import logo from '@salesnergy/ui/assets/logo.png';
-import logoMark from '@salesnergy/ui/assets/logo-mark.png';
+import { Navigate, Route, Routes } from 'react-router';
+import { PublicOnly, RequireAuth } from './components/Layouts.jsx';
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage.jsx';
+import { HomePage } from './pages/HomePage.jsx';
+import { LoginPage } from './pages/LoginPage.jsx';
+import { ResetPasswordPage } from './pages/ResetPasswordPage.jsx';
+import { SecurityPage } from './pages/SecurityPage.jsx';
+import { TwoFactorPage } from './pages/TwoFactorPage.jsx';
 
 export function App() {
   return (
-    <div className="min-h-screen bg-page text-ink">
-      <header className="flex items-center gap-3 border-b border-line px-6 py-3">
-        <img src={logoMark} alt="" className="h-8 w-auto" />
-        <span className="font-heading text-lg font-bold">Salesnergy</span>
-        <span className="ms-auto text-ink-secondary">Company portal</span>
-      </header>
-      <main className="flex flex-col items-center px-6 py-16 text-center">
-        <img src={logo} alt="Salesnergy" className="h-40 w-auto" />
-        <p className="mt-6 text-ink-secondary">Company portal</p>
-      </main>
-    </div>
+    <Routes>
+      <Route element={<PublicOnly />}>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/login/code" element={<TwoFactorPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      </Route>
+      {/* Reachable signed in or out: the link in the email must always work. */}
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
+      <Route element={<RequireAuth />}>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/account/security" element={<SecurityPage />} />
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   );
 }

@@ -12,6 +12,19 @@ Blockers / questions: ...
 
 ---
 
+## 2026-11-17 | Claude Code | goal 3
+Done:
+- Login API for company users: company code + email or phone + password. Wrong details always get the same answer, so nobody can find out which accounts exist.
+- Account protection: 5 wrong tries lock that login for 15 minutes (also against many tries at the same moment), limits per IP address, passwords stored with argon2id, simple password rules (10+ characters, not common, not your name/email/company code).
+- Sessions: 15-minute access token plus a safe cookie that renews it; a stolen old cookie is detected and ends that login. Sign out, sign out everywhere, see and end your own sessions.
+- Forgotten password by email link (30 minutes, one use) and password change; both end other logins. Two-step sign-in (authenticator app) with 10 recovery codes; turning it on needs the password.
+- Audit log of every sign-in and security change. 146 tests pass (84 API, 57 database, 5 worker), including 29 end-to-end login tests on real Postgres. Security review done and its findings fixed.
+- Web screens (company portal): Sign in, sign-in code (2FA), Forgot password, Choose a new password, and Account security (change password, turn two-step sign-in on/off with a QR code and downloadable recovery codes, list and sign out devices). The company code is remembered on the device. Shared components added to `packages/ui` (Button, TextField, Fieldset, MessageBar, PageHeader); form rules shared with the API in `packages/shared`.
+- Checked in the browser against a temporary database: wrong password, sign in by email and by mobile, staying signed in after reload, 2FA setup and sign-in with an app code and a recovery code, forgot/reset password, at desktop and phone width. 154 tests pass.
+Next: goal 4 (roles, permissions and hierarchy).
+Blockers / questions:
+- The owner's local development database still needs new users in `.env` (see goal 2 entry) before the app can be used in the browser with real data.
+
 ## 2026-11-17 | Claude Code | goal 2
 Done:
 - Company data separation built in the database: `tenants` and `users` tables with Row Level Security (forced), so one company can never read or change another company's data, even by mistake in code.

@@ -1,0 +1,114 @@
+import { describe, expect, it, vi } from 'vitest';
+import { ApiError, createApiClient } from './api.js';
+
+/** Builds a fake fetch from a list of [status, body] responses, recording each request. */
+function fakeFetch(responses) {
+  const calls = [];
+  const fn = vi.fn(async (url, init) => {
+    calls.push({ url, ...init, headers: { ...init.headers } });
+    const [status, body] = responses.shift();
+    return {
+      ok: status >= 200 && status < 300,
+      status,
+      json: async () => body,
+    };
+  });
+  return { fn, calls };
+}
+
+const user = { id: 'u1', fullName: 'Ali' };
+
+describe('api client', () => {
+  it('keeps the access token in memory after login and sends it as a bearer token', async () => {
+    const { fn, calls } = fakeFetch([
+      [200, { twoFactorRequired: false, accessToken: 'AT1', user }],
+      [200, { user }],
+    ]);
+    const api = createApiClient({ fetch: fn });
+    await api.login({ companyCode: 'AAAA', identifier: 'a@b.c', password: 'x' });
+    await api.me();
+    expect(calls[1].headers.authorization).toBe('Bearer AT1');
+    expect(calls[1].credentials).toBe('same-origin');
+  });
+
+  it('does not keep a token when a 2FA code is still needed', async () => {
+    const { fn } = fakeFetch([[200, { twoFactorRequired: true, challengeToken: 'C' }]]);
+    const api = createApiClient({ fetch: fn });
+    const r = await api.login({ companyCode: 'AAAA', identifier: 'a@b.c', password: 'x' });
+    expect(r.twoFactorRequired).toBe(true);
+    expect(api.hasAccessToken()).toBe(false);
+  });
+
+  it('refreshes once on 401 and repeats the request', async () => {
+    const { fn, calls } = fakeFetch([
+      [401, { error: { code: 'UNAUTHENTICATED', message: 'Please sign in.' } }],
+      [200, { accessToken: 'AT2', user }],
+      [200, { user }],
+    ]);
+    const api = createApiClient({ fetch: fn });
+    expect(await api.me()).toEqual({ user });
+    expect(calls[1].url).toBe('/api/v1/auth/refresh');
+    expect(calls[1].headers['x-requested-with']).toBe('salesnergy');
+    expect(calls[2].headers.authorization).toBe('Bearer AT2');
+  });
+
+  it('signs out when the refresh is refused', async () => {
+    const onSignedOut = vi.fn();
+    const { fn } = fakeFetch([
+      [401, { error: { code: 'UNAUTHENTICATED' } }],
+      [401, { error: { code: 'SESSION_EXPIRED' } }],
+    ]);
+    const api = createApiClient({ fetch: fn, onSignedOut });
+    await expect(api.me()).rejects.toBeInstanceOf(ApiError);
+    expect(onSignedOut).toHaveBeenCalledOnce();
+  });
+
+  it('shares one refresh between parallel requests', async () => {
+    const { fn, calls } = fakeFetch([
+      [401, {}],
+      [401, {}],
+      [200, { accessToken: 'AT3', user }],
+      [200, { a: 1 }],
+      [200, { b: 2 }],
+    ]);
+    const api = createApiClient({ fetch: fn });
+    await Promise.all([api.me(), api.sessions()]);
+    expect(calls.filter((c) => c.url.endsWith('/auth/refresh'))).toHaveLength(1);
+  });
+
+  it('retries the refresh once when another tab refreshed at the same time', async () => {
+    const { fn } = fakeFetch([
+      [409, { error: { code: 'REFRESH_RACE' } }],
+      [200, { accessToken: 'AT4', user }],
+    ]);
+    const api = createApiClient({ fetch: fn, wait: async () => {} });
+    expect(await api.refresh()).toEqual(user);
+    expect(api.hasAccessToken()).toBe(true);
+  });
+
+  it('turns server errors into plain messages and network failures into a friendly one', async () => {
+    const { fn } = fakeFetch([
+      [400, { error: { code: 'WEAK_PASSWORD', message: 'Use at least 10 characters.' } }],
+    ]);
+    const api = createApiClient({ fetch: fn });
+    await expect(api.resetPassword({ token: 't', newPassword: 'x' })).rejects.toMatchObject({
+      code: 'WEAK_PASSWORD',
+      message: 'Use at least 10 characters.',
+    });
+    const offline = createApiClient({
+      fetch: async () => Promise.reject(new TypeError('Failed to fetch')),
+    });
+    await expect(offline.me()).rejects.toMatchObject({ code: 'NETWORK' });
+  });
+
+  it('forgets the access token on logout even if the request fails', async () => {
+    const { fn } = fakeFetch([
+      [200, { twoFactorRequired: false, accessToken: 'AT5', user }],
+      [500, {}],
+    ]);
+    const api = createApiClient({ fetch: fn });
+    await api.login({ companyCode: 'AAAA', identifier: 'a@b.c', password: 'x' });
+    await api.logout().catch(() => {});
+    expect(api.hasAccessToken()).toBe(false);
+  });
+});

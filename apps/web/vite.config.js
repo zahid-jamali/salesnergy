@@ -4,6 +4,8 @@ import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // Shared components in packages/ui must use this app's single copy of React.
+  resolve: { dedupe: ['react', 'react-dom'] },
   server: {
     port: 5173,
     strictPort: true,

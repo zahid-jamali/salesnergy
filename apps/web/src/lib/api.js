@@ -1,0 +1,159 @@
+// Small API client for the company portal.
+// - The access token lives only in memory (never localStorage), so a script injected into the page cannot
+//   read it from storage. The refresh token is an httpOnly cookie the browser sends to /api/v1/auth only.
+// - On a 401 the client refreshes once and repeats the request. Parallel 401s share one refresh.
+
+export class ApiError extends Error {
+  /**
+   * @param {number} status
+   * @param {{ code?: string, message?: string, details?: unknown }} [body]
+   */
+  constructor(status, body = {}) {
+    super(body.message ?? 'Something went wrong. Please try again.');
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = body.code ?? (status === 0 ? 'NETWORK' : 'UNKNOWN');
+    this.details = body.details;
+  }
+}
+
+const CSRF_HEADER = { 'x-requested-with': 'salesnergy' };
+
+/**
+ * @param {{ fetch?: typeof fetch, baseUrl?: string, onSignedOut?: () => void, wait?: (ms: number) => Promise<void> }} [options]
+ */
+export function createApiClient({
+  fetch: fetchFn = (...args) => globalThis.fetch(...args),
+  baseUrl = '/api/v1',
+  onSignedOut = () => {},
+  wait = (ms) => new Promise((r) => setTimeout(r, ms)),
+} = {}) {
+  /** @type {string | null} */
+  let accessToken = null;
+  /** @type {Promise<any> | null} */
+  let refreshing = null;
+
+  /**
+   * @param {string} method
+   * @param {string} path
+   * @param {unknown} [body]
+   * @param {Record<string, string>} [extraHeaders]
+   */
+  async function send(method, path, body, extraHeaders = {}) {
+    /** @type {Record<string, string>} */
+    const headers = { accept: 'application/json', ...extraHeaders };
+    if (body !== undefined) headers['content-type'] = 'application/json';
+    if (accessToken) headers.authorization = `Bearer ${accessToken}`;
+    let res;
+    try {
+      res = await fetchFn(`${baseUrl}${path}`, {
+        method,
+        headers,
+        body: body === undefined ? undefined : JSON.stringify(body),
+        credentials: 'same-origin',
+      });
+    } catch {
+      throw new ApiError(0, {
+        message: 'Cannot reach Salesnergy. Check your internet connection and try again.',
+      });
+    }
+    if (res.status === 204) return null;
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new ApiError(res.status, data.error);
+    return data;
+  }
+
+  /** Uses the cookie to get a new access token. Resolves with the user, or null when signed out. */
+  function refresh() {
+    refreshing ??= (async () => {
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        try {
+          const data = await send('POST', '/auth/refresh', undefined, CSRF_HEADER);
+          accessToken = data.accessToken;
+          return data.user;
+        } catch (err) {
+          // Another tab refreshed at the same moment and the browser now has the new cookie: try again.
+          if (err instanceof ApiError && err.code === 'REFRESH_RACE' && attempt === 0) {
+            await wait(300);
+            continue;
+          }
+          accessToken = null;
+          if (err instanceof ApiError && err.status === 401) return null;
+          throw err;
+        }
+      }
+      return null;
+    })().finally(() => {
+      refreshing = null;
+    });
+    return refreshing;
+  }
+
+  /**
+   * Request that needs a signed-in user.
+   * @param {string} method @param {string} path @param {unknown} [body]
+   */
+  async function authed(method, path, body) {
+    try {
+      return await send(method, path, body);
+    } catch (err) {
+      if (!(err instanceof ApiError) || err.status !== 401) throw err;
+      const user = await refresh();
+      if (!user) {
+        onSignedOut();
+        throw err;
+      }
+      return send(method, path, body);
+    }
+  }
+
+  return {
+    refresh,
+    /** @param {{ companyCode: string, identifier: string, password: string }} input */
+    async login(input) {
+      const data = await send('POST', '/auth/login', input);
+      if (!data.twoFactorRequired) accessToken = data.accessToken;
+      return data;
+    },
+    /** @param {{ challengeToken: string, code: string }} input */
+    async completeTwoFactor(input) {
+      const data = await send('POST', '/auth/login/2fa', input);
+      accessToken = data.accessToken;
+      return data;
+    },
+    async logout() {
+      try {
+        await send('POST', '/auth/logout', undefined, CSRF_HEADER);
+      } finally {
+        accessToken = null;
+      }
+    },
+    async logoutAll() {
+      try {
+        await authed('POST', '/auth/logout-all');
+      } finally {
+        accessToken = null;
+      }
+    },
+    /** @param {{ companyCode: string, email: string }} input */
+    forgotPassword: (input) => send('POST', '/auth/password/forgot', input),
+    /** @param {{ token: string, newPassword: string }} input */
+    resetPassword: (input) => send('POST', '/auth/password/reset', input),
+    me: () => authed('GET', '/auth/me'),
+    sessions: () => authed('GET', '/auth/sessions'),
+    /** @param {string} id */
+    endSession: (id) => authed('DELETE', `/auth/sessions/${encodeURIComponent(id)}`),
+    /** @param {{ currentPassword: string, newPassword: string }} input */
+    changePassword: (input) => authed('POST', '/auth/password/change', input),
+    /** @param {{ password: string }} input */
+    startTwoFactor: (input) => authed('POST', '/auth/2fa/setup', input),
+    /** @param {{ code: string }} input */
+    enableTwoFactor: (input) => authed('POST', '/auth/2fa/enable', input),
+    /** @param {{ password: string, code: string }} input */
+    disableTwoFactor: (input) => authed('POST', '/auth/2fa/disable', input),
+    /** For tests. */
+    hasAccessToken: () => accessToken !== null,
+  };
+}
+
+/** @typedef {ReturnType<typeof createApiClient>} ApiClient */

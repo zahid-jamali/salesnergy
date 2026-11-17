@@ -4,11 +4,15 @@
   "private": true,
   "type": "module",
   "exports": {
+    ".": "./src/index.js",
     "./tokens.css": "./src/tokens.css",
     "./theme.css": "./src/theme.css",
     "./assets/*": "./src/assets/*"
   },
   "scripts": {
     "test": "vitest run --passWithNoTests"
+  },
+  "peerDependencies": {
+    "react": ">=19"
   }
 }

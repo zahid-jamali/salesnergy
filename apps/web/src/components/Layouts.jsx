@@ -1,0 +1,78 @@
+import { Link, Navigate, Outlet, useLocation } from 'react-router';
+import { Button } from '@salesnergy/ui';
+import logo from '@salesnergy/ui/assets/logo.png';
+import logoMark from '@salesnergy/ui/assets/logo-mark.png';
+import { useAuth } from '../auth/AuthContext.jsx';
+
+/** Full-page "Loading…" while we check whether the user is still signed in. */
+export function LoadingScreen() {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-page text-ink" role="status">
+      Loading…
+    </div>
+  );
+}
+
+/**
+ * Narrow centred page with the logo, for sign-in and password screens.
+ * @param {{ title: string, intro?: import('react').ReactNode, children: import('react').ReactNode }} props
+ */
+export function AuthLayout({ title, intro, children }) {
+  return (
+    <div className="min-h-screen bg-page px-4 py-10 text-ink">
+      <main className="mx-auto w-full max-w-md">
+        <img src={logo} alt="Salesnergy" className="mx-auto mb-8 h-24 w-auto" />
+        <div className="border border-line p-6">
+          <h1 className="mb-2 text-2xl font-bold">{title}</h1>
+          {intro && <p className="mb-5 text-ink-secondary">{intro}</p>}
+          {children}
+        </div>
+      </main>
+    </div>
+  );
+}
+
+/** Pages for signed-in users: top bar with logo, company name and the user's menu. */
+export function AppLayout() {
+  const { user, signOut } = useAuth();
+  return (
+    <div className="min-h-screen bg-page text-ink">
+      <header className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-2 sm:px-6">
+        <Link to="/" className="flex items-center gap-2 no-underline">
+          <img src={logoMark} alt="" className="h-8 w-auto" />
+          <span className="font-heading text-lg font-bold">
+            {user?.companyName ?? 'Salesnergy'}
+          </span>
+        </Link>
+        <nav aria-label="Your account" className="ms-auto flex flex-wrap items-center gap-4">
+          <span className="text-ink-secondary">{user?.fullName}</span>
+          <Link to="/account/security">Account security</Link>
+          <Button variant="secondary" onClick={() => signOut()}>
+            Sign out
+          </Button>
+        </nav>
+      </header>
+      <main className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6">
+        <Outlet />
+      </main>
+    </div>
+  );
+}
+
+/** Sends signed-out visitors to the sign-in page, then back to where they were going. */
+export function RequireAuth() {
+  const { status } = useAuth();
+  const location = useLocation();
+  if (status === 'loading') return <LoadingScreen />;
+  if (status === 'signedOut')
+    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  return <AppLayout />;
+}
+
+/** Sign-in pages are not needed once signed in. */
+export function PublicOnly() {
+  const { status } = useAuth();
+  if (status === 'loading') return <LoadingScreen />;
+  if (status === 'signedIn') return <Navigate to="/" replace />;
+  return <Outlet />;
+}

@@ -32,4 +32,17 @@
   h3 {
     font-family: var(--sn-font-heading);
   }
+
+  a {
+    text-decoration: underline;
+  }
+
+  /* Always-visible keyboard focus (ui-guidelines: 2px solid black). */
+  :focus-visible {
+    outline: 2px solid var(--sn-color-text);
+    outline-offset: 2px;
+  }
 }
+
+/* Let Tailwind find the classes used by the shared components. */
+@source './';
