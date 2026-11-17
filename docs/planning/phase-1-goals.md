@@ -4,13 +4,13 @@ This file is the single progress tracker. Agents update it with the `update-prog
 
 Status values: `Not started`, `In progress`, `Completed`, `On hold`. Effort: Medium or Large (relative size, not time).
 
-**Phase 1 progress: 0 of 26 goals completed.**
+**Phase 1 progress: 1 of 26 goals completed.**
 
 | No. | Goal | Covers | Effort | Status | Notes |
 |---|---|---|---|---|---|
 | | **A. Foundation** | | | | |
 | 1 | Project setup and foundation | Monorepo, environments (Postgres, Redis, Mailpit), automatic checks, database setup, base application structure | Medium | In progress | Code, lint and 22 tests done. No Docker (owner's choice). Pending: create the local database and `.env`, run `pnpm db:migrate`, add new keys to `.env.example`, first commit |
-| 2 | Company data separation | Tenant design with Row Level Security, tenant context, isolation test harness | Large | Not started | |
+| 2 | Company data separation | Tenant design with Row Level Security, tenant context, isolation test harness | Large | Completed | RLS on tenants and users, owner/app database roles, `withTenant`, login lookup, safe password change. 56 db tests pass on real Postgres (35 cross-company isolation tests). Security review done |
 | 3 | Login and account security | Login (email or phone), password rules, reset, 2FA, sessions, lockout, audit log | Large | Not started | |
 | 4 | Roles, permissions and hierarchy | Permission engine, data scopes, field-level access, flexible company hierarchy and visibility | Large | Not started | |
 | | **B. Signup, company setup and billing** | | | | |

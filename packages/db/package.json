@@ -7,6 +7,7 @@
     ".": "./src/index.js"
   },
   "scripts": {
+    "setup": "node --env-file-if-exists=../../.env src/cli.js setup",
     "migrate": "node --env-file-if-exists=../../.env src/cli.js migrate",
     "seed": "node --env-file-if-exists=../../.env src/cli.js seed",
     "test": "vitest run"

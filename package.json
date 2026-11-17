@@ -13,8 +13,9 @@
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "test": "turbo run test",
-    "db:migrate": "pnpm --filter @salesnergy/db migrate",
-    "db:seed": "pnpm --filter @salesnergy/db seed",
+    "db:setup": "pnpm --filter @salesnergy/db run setup",
+    "db:migrate": "pnpm --filter @salesnergy/db run migrate",
+    "db:seed": "pnpm --filter @salesnergy/db run seed",
     "agents:sync": "node scripts/sync-agent-files.mjs"
   },
   "prettier": "@salesnergy/config/prettier",

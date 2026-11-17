@@ -40,7 +40,8 @@ Local setup has no Docker: PostgreSQL runs as a normal Windows install (port 543
 - `pnpm dev:worker`: run the background worker (needs `REDIS_URL`; not used yet)
 - `pnpm lint`: ESLint + Prettier check · `pnpm format`: apply Prettier
 - `pnpm test`: Vitest in every workspace (through Turborepo)
-- `pnpm db:migrate` / `pnpm db:seed`: Knex migrations and seeds from `packages/db` (needs `DATABASE_URL`)
+- `pnpm db:setup`: one-time (safe to repeat) creation of the database, owner role and app role. Needs `DATABASE_ADMIN_URL`, `DATABASE_MIGRATION_URL`, `DATABASE_URL`
+- `pnpm db:migrate` / `pnpm db:seed`: Knex migrations and seeds from `packages/db`, run as the owner role (`DATABASE_MIGRATION_URL`)
 - `pnpm agents:sync`: copy `.agents/skills` to `.claude/skills`
 
 ## Where to look (read before working on that area)

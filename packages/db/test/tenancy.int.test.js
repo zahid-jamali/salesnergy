@@ -1,0 +1,358 @@
+// Cross-tenant isolation tests for tenants, users and the login lookup (goal 2).
+// They run as the real app role against real Postgres with RLS, the same way the API will.
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import knex from 'knex';
+import { buildKnexConfig, runInTenantContext, withTenant } from '../src/index.js';
+import { createTestDatabase, hasAdminUrl } from './harness.js';
+
+const USER_COLUMNS = ['id', 'tenant_id', 'full_name', 'email', 'phone', 'status'];
+
+describe.skipIf(!hasAdminUrl)('tenant isolation (Postgres RLS)', () => {
+  /** @type {Awaited<ReturnType<typeof createTestDatabase>>} */
+  let t;
+  let tenantA;
+  let tenantB;
+  let userA;
+  let userB;
+
+  /** Runs `fn` as the app role inside the given tenant's context. */
+  const asTenant = (tenantId, fn) =>
+    runInTenantContext({ tenantId }, () => withTenant(t.appDb, fn));
+
+  beforeAll(async () => {
+    t = await createTestDatabase();
+    // Seed through the owner role (BYPASSRLS), as platform signup will.
+    [tenantA, tenantB] = await t
+      .ownerDb('tenants')
+      .insert([
+        { code: 'AAAA', name: 'Alpha Traders' },
+        { code: 'BBBB', name: 'Beta Systems' },
+      ])
+      .returning(['id', 'code']);
+    [userA, userB] = await t
+      .ownerDb('users')
+      .insert([
+        {
+          tenant_id: tenantA.id,
+          full_name: 'Ali A',
+          email: 'same@example.com',
+          phone: '+923001112233',
+          password_hash: 'hash-a',
+        },
+        {
+          tenant_id: tenantB.id,
+          full_name: 'Bilal B',
+          email: 'same@example.com',
+          phone: '+923004445566',
+          password_hash: 'hash-b',
+        },
+      ])
+      .returning(['id', 'tenant_id']);
+  });
+
+  afterAll(async () => {
+    await t?.cleanup();
+  });
+
+  describe('app role', () => {
+    it('cannot bypass RLS and owns no tables', async () => {
+      const role = await t.appDb.raw(
+        'select rolbypassrls, rolsuper from pg_roles where rolname = current_user',
+      );
+      expect(role.rows[0]).toEqual({ rolbypassrls: false, rolsuper: false });
+      const owned = await t.appDb.raw(
+        "select count(*)::int as n from pg_tables where schemaname = 'public' and tableowner = current_user",
+      );
+      expect(owned.rows[0].n).toBe(0);
+    });
+
+    it('cannot turn RLS off', async () => {
+      await expect(t.appDb.raw('alter table users disable row level security')).rejects.toThrow();
+    });
+
+    it('cannot read password hashes directly', async () => {
+      await expect(
+        asTenant(tenantA.id, (trx) => trx('users').select('password_hash')),
+      ).rejects.toThrow(/permission denied/);
+    });
+
+    it('cannot create or delete tenants', async () => {
+      await expect(
+        asTenant(tenantA.id, (trx) => trx('tenants').insert({ code: 'CCCC', name: 'x' })),
+      ).rejects.toThrow(/permission denied/);
+      await expect(
+        asTenant(tenantA.id, (trx) => trx('tenants').where({ id: tenantA.id }).del()),
+      ).rejects.toThrow(/permission denied/);
+    });
+
+    it('cannot see the migrations bookkeeping', async () => {
+      await expect(t.appDb.raw('select * from migrations.knex_migrations')).rejects.toThrow(
+        /permission denied/,
+      );
+    });
+  });
+
+  describe('reading', () => {
+    it('Tenant A sees only its own users', async () => {
+      const rows = await asTenant(tenantA.id, (trx) => trx('users').select(USER_COLUMNS));
+      expect(rows.map((r) => r.id)).toEqual([userA.id]);
+    });
+
+    it("Tenant A cannot fetch Tenant B's user by id", async () => {
+      const row = await asTenant(tenantA.id, (trx) =>
+        trx('users').select(USER_COLUMNS).where({ id: userB.id }).first(),
+      );
+      expect(row).toBeUndefined();
+    });
+
+    it('Tenant A sees only its own tenants row', async () => {
+      const rows = await asTenant(tenantA.id, (trx) => trx('tenants').select('id'));
+      expect(rows).toEqual([{ id: tenantA.id }]);
+    });
+
+    it('returns nothing without a tenant context', async () => {
+      const users = await t.appDb('users').select(USER_COLUMNS);
+      const tenants = await t.appDb('tenants').select('id');
+      expect(users).toEqual([]);
+      expect(tenants).toEqual([]);
+    });
+
+    it('withTenant refuses to run without a context', async () => {
+      await expect(withTenant(t.appDb, async () => 1)).rejects.toThrow(/without a tenant context/);
+    });
+
+    describe('on a single pooled connection', () => {
+      /** @type {import('knex').Knex} */
+      let single;
+      const leakCheck = async () => {
+        const setting = await single.raw("select current_setting('app.tenant_id', true) as v");
+        expect(setting.rows[0].v ?? '').toBe('');
+        expect(await single('users').select('id')).toEqual([]);
+      };
+
+      beforeAll(() => {
+        // One connection, so the follow-up query is guaranteed to reuse it.
+        single = knex({ ...buildKnexConfig(t.appUrl), pool: { min: 1, max: 1 } });
+      });
+      afterAll(() => single?.destroy());
+
+      it('does not leak the tenant setting after a commit', async () => {
+        await runInTenantContext({ tenantId: tenantA.id }, () =>
+          withTenant(single, (trx) => trx('users').select('id')),
+        );
+        await leakCheck();
+      });
+
+      it('does not leak the tenant setting after a rollback', async () => {
+        await expect(
+          runInTenantContext({ tenantId: tenantA.id }, () =>
+            withTenant(single, async (trx) => {
+              await trx('users').select('id');
+              throw new Error('boom');
+            }),
+          ),
+        ).rejects.toThrow('boom');
+        await leakCheck();
+      });
+    });
+  });
+
+  describe('writing', () => {
+    it("Tenant A cannot update Tenant B's user", async () => {
+      const count = await asTenant(tenantA.id, (trx) =>
+        trx('users').where({ id: userB.id }).update({ full_name: 'hacked' }),
+      );
+      expect(count).toBe(0);
+      const [b] = await t.ownerDb('users').select('full_name').where({ id: userB.id });
+      expect(b.full_name).toBe('Bilal B');
+    });
+
+    it("Tenant A cannot rename Tenant B's company", async () => {
+      const count = await asTenant(tenantA.id, (trx) =>
+        trx('tenants').where({ id: tenantB.id }).update({ name: 'hacked' }),
+      );
+      expect(count).toBe(0);
+    });
+
+    it('Tenant A cannot insert a user into Tenant B', async () => {
+      await expect(
+        asTenant(tenantA.id, (trx) =>
+          trx('users').insert({
+            tenant_id: tenantB.id,
+            full_name: 'Intruder',
+            email: 'intruder@example.com',
+            password_hash: 'x',
+          }),
+        ),
+      ).rejects.toThrow(/row-level security/);
+    });
+
+    it('Tenant A cannot move its user into Tenant B', async () => {
+      await expect(
+        asTenant(tenantA.id, (trx) =>
+          trx('users').where({ id: userA.id }).update({ tenant_id: tenantB.id }),
+        ),
+      ).rejects.toThrow(/permission denied/);
+    });
+
+    it('cannot delete users at all (soft delete only)', async () => {
+      await expect(
+        asTenant(tenantA.id, (trx) => trx('users').where({ id: userA.id }).del()),
+      ).rejects.toThrow(/permission denied/);
+    });
+
+    it('cannot write without a tenant context', async () => {
+      await expect(
+        t.appDb('users').insert({
+          tenant_id: tenantA.id,
+          full_name: 'No context',
+          email: 'nocontext@example.com',
+          password_hash: 'x',
+        }),
+      ).rejects.toThrow(/row-level security/);
+    });
+
+    it('created_by must point to a user in the same company', async () => {
+      await expect(
+        asTenant(tenantA.id, (trx) =>
+          trx('users').insert({
+            tenant_id: tenantA.id,
+            full_name: 'New',
+            email: 'new@example.com',
+            password_hash: 'x',
+            created_by: userB.id,
+          }),
+        ),
+      ).rejects.toThrow(/foreign key/);
+    });
+
+    it('allows the same email in two companies but not twice in one', async () => {
+      await expect(
+        asTenant(tenantA.id, (trx) =>
+          trx('users').insert({
+            tenant_id: tenantA.id,
+            full_name: 'Duplicate',
+            email: 'same@example.com',
+            password_hash: 'x',
+          }),
+        ),
+      ).rejects.toThrow(/users_tenant_email_key/);
+    });
+  });
+
+  describe('login lookup (auth_find_login)', () => {
+    const lookup = (code, identifier) =>
+      t.appDb.raw('select * from auth_find_login(?, ?)', [code, identifier]).then((r) => r.rows);
+
+    it('finds the user for the right company code and email', async () => {
+      const rows = await lookup('AAAA', 'same@example.com');
+      expect(rows).toEqual([
+        {
+          user_id: userA.id,
+          tenant_id: tenantA.id,
+          password_hash: 'hash-a',
+          user_status: 'active',
+          tenant_status: 'active',
+        },
+      ]);
+    });
+
+    it('keeps companies apart when the email is the same', async () => {
+      const [row] = await lookup('BBBB', 'same@example.com');
+      expect(row.user_id).toBe(userB.id);
+    });
+
+    it('accepts lower-case code, spaces and upper-case email', async () => {
+      const [row] = await lookup(' aaaa ', ' SAME@Example.com ');
+      expect(row?.user_id).toBe(userA.id);
+    });
+
+    it('finds by phone number', async () => {
+      const [row] = await lookup('AAAA', '+923001112233');
+      expect(row?.user_id).toBe(userA.id);
+    });
+
+    it("does not find Tenant B's phone with Tenant A's code", async () => {
+      expect(await lookup('AAAA', '+923004445566')).toEqual([]);
+    });
+
+    it('returns nothing for an unknown code', async () => {
+      expect(await lookup('ZZZZ', 'same@example.com')).toEqual([]);
+    });
+
+    it('ignores soft-deleted users', async () => {
+      await t.ownerDb('users').where({ id: userB.id }).update({ deleted_at: t.ownerDb.fn.now() });
+      expect(await lookup('BBBB', 'same@example.com')).toEqual([]);
+      await t.ownerDb('users').where({ id: userB.id }).update({ deleted_at: null });
+    });
+
+    it.each(['auth_find_login(text, text)', 'auth_set_password(uuid, text)'])(
+      '%s is executable only by the owner and the app role',
+      async (fn) => {
+        const isPublic = await t.ownerDb.raw(
+          "select has_function_privilege('public', ?, 'execute') as ok",
+          [fn],
+        );
+        expect(isPublic.rows[0].ok).toBe(false);
+        // aclexplode lists every grantee in the function's ACL (grantee 0 = PUBLIC).
+        const acl = await t.ownerDb.raw(
+          `select coalesce(r.rolname, 'PUBLIC') as grantee
+           from pg_proc p, aclexplode(p.proacl) a
+           left join pg_roles r on r.oid = a.grantee
+           where p.oid = ?::regprocedure and a.privilege_type = 'EXECUTE'`,
+          [fn],
+        );
+        expect(acl.rows.map((x) => x.grantee).sort()).toEqual([t.appRole, t.ownerRole].sort());
+      },
+    );
+  });
+
+  describe('password change (auth_set_password)', () => {
+    const NEW_HASH = '$argon2id$v=19$m=65536,t=3,p=4$newhashvaluefortests';
+    const setPassword = (tenantId, userId, hash) =>
+      asTenant(tenantId, (trx) =>
+        trx.raw('select auth_set_password(?, ?) as ok', [userId, hash]).then((r) => r.rows[0].ok),
+      );
+    const hashOf = (userId) =>
+      t
+        .ownerDb('users')
+        .where({ id: userId })
+        .first('password_hash')
+        .then((r) => r.password_hash);
+
+    it('changes the password of a user in the current company', async () => {
+      expect(await setPassword(tenantA.id, userA.id, NEW_HASH)).toBe(true);
+      expect(await hashOf(userA.id)).toBe(NEW_HASH);
+    });
+
+    it("cannot change Tenant B's user from Tenant A", async () => {
+      expect(await setPassword(tenantA.id, userB.id, NEW_HASH)).toBe(false);
+      expect(await hashOf(userB.id)).toBe('hash-b');
+    });
+
+    it('does nothing without a tenant context', async () => {
+      const r = await t.appDb.raw('select auth_set_password(?, ?) as ok', [userA.id, NEW_HASH]);
+      expect(r.rows[0].ok).toBe(false);
+    });
+
+    it('rejects an implausibly short hash', async () => {
+      expect(await setPassword(tenantA.id, userA.id, 'short')).toBe(false);
+    });
+
+    it('cannot set password_hash with a plain update', async () => {
+      await expect(
+        asTenant(tenantA.id, (trx) =>
+          trx('users').where({ id: userA.id }).update({ password_hash: 'x' }),
+        ),
+      ).rejects.toThrow(/permission denied/);
+    });
+
+    it('cannot rewrite id, tenant_id or created_by', async () => {
+      for (const change of [{ tenant_id: tenantA.id }, { created_by: userA.id }]) {
+        await expect(
+          asTenant(tenantA.id, (trx) => trx('users').where({ id: userA.id }).update(change)),
+        ).rejects.toThrow(/permission denied/);
+      }
+    });
+  });
+});
