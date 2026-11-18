@@ -35,6 +35,24 @@ export function grantToApp(knex, privileges, target) {
 }
 
 /**
+ * Takes privileges away from the app role (same input checks as grantToApp).
+ * @param {import('knex').Knex} knex
+ * @param {string} privileges
+ * @param {string} target
+ */
+export function revokeFromApp(knex, privileges, target) {
+  check(PRIVILEGES, privileges, 'privileges');
+  check(TARGET, target, 'target');
+  return knex.raw(`
+    do $$
+    begin
+      execute format('revoke ${privileges} on ${target} from %I', current_setting('salesnergy.app_role'));
+    end
+    $$;
+  `);
+}
+
+/**
  * Enables and forces Row Level Security with the standard tenant policy.
  * Missing tenant context yields NULL, which matches no rows.
  * @param {import('knex').Knex} knex

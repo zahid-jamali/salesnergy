@@ -12,6 +12,18 @@ Blockers / questions: ...
 
 ---
 
+## 2026-11-18 | Claude Code | review of goals 5-8 (security fixes)
+Done:
+- Built a code knowledge graph with graphify (`graphify-out/`, code only, no token cost) and reviewed the work done in goals 5-8.
+- Fixed a serious billing hole: any company owner could give themselves the Salesnergy "approve payments" permission, then approve their own (or any company's) bank transfer and see every company's payment details. Platform permissions are now a separate list no company role can hold, the platform review routes are removed until the platform login exists (goal 9), and the company database user can no longer run the platform payment functions.
+- A company could pick a paid package in the setup wizard and get it active without paying. Now every company starts on Free; the chosen package is saved as a request and becomes active only when Salesnergy approves a payment (docs: "Until approved, the company stays on Free limits").
+- The company database user can no longer change its own subscription, and can only move an invoice from "pending" to "submitted" (never "paid").
+- Money is no longer converted to JavaScript floats in billing (prices and amounts stay exact text); invoices for the free package are refused.
+- Two tests had been written to expect the faulty behaviour; they now test the correct rules, plus new tests for each fix. 282 tests pass.
+Next: goal 9 (Salesnergy admin portal), which brings back payment review behind the platform login.
+Blockers / questions:
+- None for the fixes. Goal 9 needs a decision on how the first super user is created.
+
 ## 2026-11-17 | Antigravity | goal 8
 Done:
 - Platform bank accounts: created `platform_bank_accounts` table seeded with official Salesnergy bank accounts (Meezan Bank, Habib Bank Limited) with IBAN, account numbers, and transfer instructions for Pakistani SMEs.

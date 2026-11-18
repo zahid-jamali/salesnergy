@@ -87,8 +87,8 @@ export function createEntitlementsService({ db }) {
             description: row.package_description,
             limits: row.package_limits || {},
             features: row.package_features || {},
-            priceMonthly: Number(row.price_monthly),
-            priceYearly: Number(row.price_yearly),
+            priceMonthly: String(row.price_monthly),
+            priceYearly: String(row.price_yearly),
           };
         } else {
           // Fallback to default 'free' package if not yet subscribed
@@ -114,8 +114,8 @@ export function createEntitlementsService({ db }) {
               companyUiSettings: true,
               advancedReports: false,
             },
-            priceMonthly: 0,
-            priceYearly: 0,
+            priceMonthly: '0.00',
+            priceYearly: '0.00',
           };
         }
 
@@ -277,8 +277,17 @@ export function createEntitlementsService({ db }) {
           throw new AppError('PACKAGE_NOT_FOUND', 404, 'Selected package was not found.');
         }
 
-        const price =
-          input.billingCycle === 'yearly' ? Number(pkg.price_yearly) : Number(pkg.price_monthly);
+        // Money stays an exact decimal string from PostgreSQL numeric, never a JavaScript float.
+        const price = String(
+          input.billingCycle === 'yearly' ? pkg.price_yearly : pkg.price_monthly,
+        );
+        if (!/[1-9]/.test(price)) {
+          throw new AppError(
+            'NOTHING_TO_PAY',
+            400,
+            'This package is free. There is nothing to pay.',
+          );
+        }
 
         const now = new Date();
         const periodStartsAt = now;

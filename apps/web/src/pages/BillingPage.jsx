@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Button, MessageBar, PageHeader, TextField } from '@salesnergy/ui';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { errorMessage } from '../lib/forms.js';
+import { formatAmount } from '../lib/money.js';
 
 export function BillingPage() {
   const { api } = useAuth();
@@ -88,7 +89,7 @@ export function BillingPage() {
     setSubmittingPayment(true);
     try {
       await api.submitPaymentProof(selectedInvoice.id, {
-        amount: parseFloat(paymentForm.amount) || parseFloat(selectedInvoice.amount),
+        amount: String(paymentForm.amount || selectedInvoice.amount).trim(),
         bankName: paymentForm.bankName,
         transactionReference: paymentForm.transactionReference,
         paymentDate: paymentForm.paymentDate,
@@ -238,9 +239,7 @@ export function BillingPage() {
                     <td className="py-2 px-3 font-mono font-bold">{inv.invoice_number}</td>
                     <td className="py-2 px-3">{inv.package_name}</td>
                     <td className="py-2 px-3 font-mono font-bold">{inv.payment_reference}</td>
-                    <td className="py-2 px-3 font-bold">
-                      PKR {parseFloat(inv.amount).toLocaleString()}
-                    </td>
+                    <td className="py-2 px-3 font-bold">PKR {formatAmount(inv.amount)}</td>
                     <td className="py-2 px-3">{new Date(inv.due_date).toLocaleDateString()}</td>
                     <td className="py-2 px-3">
                       <span
@@ -294,7 +293,7 @@ export function BillingPage() {
           <p className="text-sm text-ink-secondary">
             Payment Reference:{' '}
             <strong className="font-mono">{selectedInvoice.payment_reference}</strong> | Amount Due:{' '}
-            <strong>PKR {parseFloat(selectedInvoice.amount).toLocaleString()}</strong>
+            <strong>PKR {formatAmount(selectedInvoice.amount)}</strong>
           </p>
 
           <form onSubmit={handleSubmitPayment} className="space-y-4 max-w-xl">

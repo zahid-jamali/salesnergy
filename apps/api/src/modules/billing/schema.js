@@ -11,7 +11,14 @@ export const createInvoiceSchema = z.object({
 });
 
 export const submitPaymentSchema = z.object({
-  amount: z.number().positive('Amount must be greater than zero.'),
+  // Exact decimal as text, e.g. '4999.00' (never a float).
+  amount: z
+    .union([z.string(), z.number()])
+    .transform((v) => String(v).trim())
+    .refine(
+      (v) => /^\d{1,10}(\.\d{1,2})?$/.test(v) && /[1-9]/.test(v),
+      'Enter the amount you paid, for example 4999.00.',
+    ),
   bankName: z.string().trim().min(2, 'Enter bank name.').max(100),
   transactionReference: z.string().trim().min(3, 'Enter transaction reference.').max(100),
   paymentDate: z

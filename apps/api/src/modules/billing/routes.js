@@ -193,43 +193,8 @@ export function createBillingRoutes({ service, authenticate, requirePermission }
     },
   );
 
-  /**
-   * GET /api/v1/platform/billing/queue
-   * Platform verification queue for billing staff / managers.
-   */
-  router.get(
-    '/platform/billing/queue',
-    authenticate,
-    requirePermission('platform.payment.verify'),
-    async (_req, res, next) => {
-      try {
-        const queue = await service.listVerificationQueue();
-        res.json({ queue });
-      } catch (err) {
-        next(err);
-      }
-    },
-  );
-
-  /**
-   * POST /api/v1/platform/billing/queue/:id/review
-   * Review (approve or reject) a payment submission.
-   */
-  router.post(
-    '/platform/billing/queue/:id/review',
-    authenticate,
-    requirePermission('platform.payment.verify'),
-    async (req, res, next) => {
-      try {
-        const auth = res.locals.auth;
-        const parsed = s.reviewPaymentSchema.parse(req.body);
-        const result = await service.reviewPayment(auth, req.params.id, parsed, metaOf(req));
-        res.json(result);
-      } catch (err) {
-        next(err);
-      }
-    },
-  );
+  // Platform review routes (verification queue, approve/reject) come back in goal 9 behind the
+  // platform login. They must never be reachable with a company token.
 
   return router;
 }

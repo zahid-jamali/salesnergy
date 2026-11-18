@@ -1,6 +1,7 @@
 // @ts-check
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
+import { runInTenantContext, withTenant } from '@salesnergy/db';
 import { createTestDatabase, hasAdminUrl } from '@salesnergy/db/testing';
 import { createApp } from '../../app.js';
 import { loadConfig } from '../../lib/config.js';
@@ -13,7 +14,6 @@ describe.skipIf(!hasAdminUrl)('bank transfer billing API (real Postgres)', () =>
   let t;
   let app;
   let ownerToken;
-  let adminToken;
   let ownerTenantId;
 
   const bearer = (token) => ({ authorization: `Bearer ${token}` });
@@ -53,45 +53,6 @@ describe.skipIf(!hasAdminUrl)('bank transfer billing API (real Postgres)', () =>
       .set(bearer(ownerToken))
       .send({ legalName: 'Falcon Technologies Pvt Ltd' });
     await request(app).post('/api/v1/onboarding/finish').set(bearer(ownerToken));
-
-    // 3. Create a platform superuser / admin user with platform.payment.verify permission
-    // For test purposes, sign up another tenant whose user will hold a role with platform.payment.verify
-    const adminSignup = await request(app).post('/api/v1/auth/signup').send({
-      fullName: 'Platform Auditor',
-      email: 'auditor@salesnergy.test',
-      phone: '0300 9988776',
-      password: 'SafeMasterKey2026!',
-      acceptTerms: true,
-    });
-    expect(adminSignup.status).toBe(201);
-    adminToken = adminSignup.body.accessToken;
-
-    const adminMe = await request(app).get('/api/v1/auth/me').set(bearer(adminToken));
-    const adminUserRow = await t.ownerDb('users').where({ id: adminMe.body.user.id }).first();
-
-    // Create a custom role with platform.payment.verify and grant to admin user
-    const [verifierRole] = await t
-      .ownerDb('roles')
-      .insert({
-        tenant_id: adminUserRow.tenant_id,
-        name: 'Platform Billing Verifier',
-        description: 'Verify payment submissions',
-      })
-      .returning('*');
-
-    await t.ownerDb('role_permissions').insert({
-      tenant_id: adminUserRow.tenant_id,
-      role_id: verifierRole.id,
-      permission_key: 'platform.payment.verify',
-      effect: 'allow',
-      scope: null,
-    });
-
-    await t.ownerDb('user_roles').insert({
-      tenant_id: adminUserRow.tenant_id,
-      user_id: adminUserRow.id,
-      role_id: verifierRole.id,
-    });
   });
 
   afterAll(async () => {
@@ -172,95 +133,137 @@ describe.skipIf(!hasAdminUrl)('bank transfer billing API (real Postgres)', () =>
     expect(dupRes.body.error.code).toBe('DUPLICATE_TRANSACTION_REFERENCE');
   });
 
-  it('non-privileged user cannot access verification queue or review payments', async () => {
-    // Owner doesn't have platform.payment.verify
-    const queueRes = await request(app)
-      .get('/api/v1/platform/billing/queue')
-      .set(bearer(ownerToken));
-    expect(queueRes.status).toBe(403);
-    expect(queueRes.body.error.code).toBe('FORBIDDEN');
+  // ---- Security fixes (2026-11-18): a company can never approve payments or upgrade itself ---------
+
+  it('has no platform review routes reachable with a company token', async () => {
+    for (const [method, path] of [
+      ['get', '/api/v1/platform/billing/queue'],
+      ['post', '/api/v1/platform/billing/queue/00000000-0000-4000-8000-000000000000/review'],
+    ]) {
+      const res = await request(app)
+        [method](path)
+        .set(bearer(ownerToken))
+        .send({ action: 'approve' });
+      expect(res.status).toBe(404);
+    }
   });
 
-  it('billing verifier can view verification queue and approve payment', async () => {
-    // Verifier views queue
-    const queueRes = await request(app)
-      .get('/api/v1/platform/billing/queue')
-      .set(bearer(adminToken));
-    expect(queueRes.status).toBe(200);
-    expect(Array.isArray(queueRes.body.queue)).toBe(true);
-    expect(queueRes.body.queue.length).toBeGreaterThanOrEqual(1);
+  it('a company owner cannot put the platform permission in a company role', async () => {
+    const res = await request(app)
+      .post('/api/v1/roles')
+      .set(bearer(ownerToken))
+      .send({ name: 'Sneaky verifier', grants: [{ key: 'platform.payment.verify' }] });
+    expect(res.status).toBe(400);
+  });
 
-    const submission = queueRes.body.queue.find(
-      (q) => q.transaction_reference === 'TXN-ABC-999888',
-    );
+  it('the company database user cannot run platform functions or mark itself paid', async () => {
+    const asCompany = (fn) =>
+      runInTenantContext({ tenantId: ownerTenantId }, () => withTenant(t.appDb, fn));
+    const invoice = await t.ownerDb('billing_invoices').where({ tenant_id: ownerTenantId }).first();
+    await expect(
+      asCompany((trx) => trx.raw('select * from platform_list_verification_queue()')),
+    ).rejects.toThrow(/permission denied/);
+    await expect(
+      asCompany((trx) =>
+        trx.raw('select platform_approve_payment_submission(?, ?)', [invoice.id, invoice.id]),
+      ),
+    ).rejects.toThrow(/permission denied/);
+    await expect(
+      asCompany((trx) =>
+        trx('billing_invoices').where({ id: invoice.id }).update({ status: 'paid' }),
+      ),
+    ).rejects.toThrow(/billing staff/);
+    await expect(
+      asCompany((trx) =>
+        trx('tenant_subscriptions')
+          .where({ tenant_id: ownerTenantId })
+          .update({ status: 'active' }),
+      ),
+    ).rejects.toThrow(/permission denied/);
+  });
+
+  it('choosing a paid package in the wizard does not activate it before payment', async () => {
+    const signup = await request(app).post('/api/v1/auth/signup').send({
+      fullName: 'Wizard Owner',
+      email: 'wizard@greedy.test',
+      phone: '0300 5544332',
+      password: 'MeadowLantern2026Gold!',
+      acceptTerms: true,
+    });
+    const token = signup.body.accessToken;
+    await request(app)
+      .put('/api/v1/onboarding/step/1')
+      .set(bearer(token))
+      .send({ legalName: 'Greedy Traders' });
+    await request(app)
+      .put('/api/v1/onboarding/step/9')
+      .set(bearer(token))
+      .send({ packageCode: 'enterprise', billingCycle: 'yearly' });
+    await request(app).post('/api/v1/onboarding/finish').set(bearer(token));
+    const ent = await request(app).get('/api/v1/billing/entitlements').set(bearer(token));
+    expect(ent.body.package.code).toBe('free');
+  });
+
+  it('refuses an invoice for a free package and keeps amounts exact', async () => {
+    const free = await request(app)
+      .post('/api/v1/billing/invoices')
+      .set(bearer(ownerToken))
+      .send({ packageCode: 'free', billingCycle: 'monthly' });
+    expect(free.status).toBe(400);
+    const bad = await request(app)
+      .post(`/api/v1/billing/invoices/${(await t.ownerDb('billing_invoices').first()).id}/payments`)
+      .set(bearer(ownerToken))
+      .send({
+        amount: '12.345',
+        bankName: 'HBL',
+        transactionReference: 'TXN-FLOAT-1',
+        paymentDate: '2026-11-17',
+        payerName: 'Kamran Akmal',
+      });
+    expect(bad.status).toBe(400);
+  });
+
+  // ---- Platform approval (goal 9 will expose this behind the platform login) ---------------------
+  // Until then the functions run as the database owner, the way the platform side will run them.
+
+  it('approval by Salesnergy marks the invoice paid and activates the package', async () => {
+    const queue = (await t.ownerDb.raw('select * from platform_list_verification_queue()')).rows;
+    const submission = queue.find((q) => q.transaction_reference === 'TXN-ABC-999888');
     expect(submission).toBeDefined();
+    await t.ownerDb.raw('select platform_approve_payment_submission(?, null)', [submission.id]);
 
-    // Verifier approves payment
-    const approveRes = await request(app)
-      .post(`/api/v1/platform/billing/queue/${submission.id}/review`)
-      .set(bearer(adminToken))
-      .send({ action: 'approve' });
-
-    expect(approveRes.status).toBe(200);
-    expect(approveRes.body.status).toBe('approved');
-
-    // Verify invoice is marked paid
     const invRes = await request(app)
       .get(`/api/v1/billing/invoices/${submission.invoice_id}`)
       .set(bearer(ownerToken));
     expect(invRes.body.invoice.status).toBe('paid');
-    expect(invRes.body.invoice.paid_at).toBeDefined();
-
-    // Verify tenant subscription is updated to active starter plan
     const entRes = await request(app).get('/api/v1/billing/entitlements').set(bearer(ownerToken));
     expect(entRes.body.package.code).toBe('starter');
     expect(entRes.body.subscription.status).toBe('active');
   });
 
-  it('billing verifier can reject payment with reason, reverting invoice to pending', async () => {
-    // 1. Create a second invoice
-    const invRes = await request(app)
+  it('rejection by Salesnergy puts the invoice back to pending', async () => {
+    const inv = await request(app)
       .post('/api/v1/billing/invoices')
       .set(bearer(ownerToken))
       .send({ packageCode: 'growth', billingCycle: 'monthly' });
-    const invoice2 = invRes.body.invoice;
-
-    // 2. Submit payment proof
-    const submitRes = await request(app)
-      .post(`/api/v1/billing/invoices/${invoice2.id}/payments`)
+    const sub = await request(app)
+      .post(`/api/v1/billing/invoices/${inv.body.invoice.id}/payments`)
       .set(bearer(ownerToken))
       .send({
-        amount: 15000,
+        amount: '15000.00',
         bankName: 'HBL',
         transactionReference: 'TXN-REJECT-12345',
         paymentDate: '2026-11-17',
         payerName: 'Kamran Akmal',
       });
-    const sub2 = submitRes.body.submission;
-
-    // 3. Verifier rejects payment without reason: should fail
-    const noReasonRes = await request(app)
-      .post(`/api/v1/platform/billing/queue/${sub2.id}/review`)
-      .set(bearer(adminToken))
-      .send({ action: 'reject' });
-    expect(noReasonRes.status).toBe(400);
-    expect(noReasonRes.body.error.code).toBe('REASON_REQUIRED');
-
-    // 4. Verifier rejects with valid reason
-    const rejectRes = await request(app)
-      .post(`/api/v1/platform/billing/queue/${sub2.id}/review`)
-      .set(bearer(adminToken))
-      .send({
-        action: 'reject',
-        reason: 'Payment reference not found on bank statement.',
-      });
-    expect(rejectRes.status).toBe(200);
-    expect(rejectRes.body.status).toBe('rejected');
-
-    // 5. Verify invoice status reverted to 'pending'
-    const inv2Refreshed = await request(app)
-      .get(`/api/v1/billing/invoices/${invoice2.id}`)
+    expect(sub.status).toBe(201);
+    await t.ownerDb.raw('select platform_reject_payment_submission(?, null, ?)', [
+      sub.body.submission.id,
+      'Payment reference not found on bank statement.',
+    ]);
+    const refreshed = await request(app)
+      .get(`/api/v1/billing/invoices/${inv.body.invoice.id}`)
       .set(bearer(ownerToken));
-    expect(inv2Refreshed.body.invoice.status).toBe('pending');
+    expect(refreshed.body.invoice.status).toBe('pending');
   });
 });

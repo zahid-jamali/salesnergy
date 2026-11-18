@@ -483,15 +483,23 @@ describe.skipIf(!hasAdminUrl)('tenant isolation (Postgres RLS)', () => {
 
     it('Tenant A cannot see Tenant B subscription', async () => {
       const freePkg = await t.ownerDb('packages').where({ code: 'free' }).first();
-      // Insert subscription for Tenant B
-      await asTenant(tenantB.id, (trx) =>
-        trx('tenant_subscriptions').insert({
-          tenant_id: tenantB.id,
-          package_id: freePkg.id,
-          status: 'active',
-          billing_cycle: 'monthly',
-        }),
-      );
+      // Subscriptions are created by platform functions (owner role), never by the company app role.
+      await t.ownerDb('tenant_subscriptions').insert({
+        tenant_id: tenantB.id,
+        package_id: freePkg.id,
+        status: 'active',
+        billing_cycle: 'monthly',
+      });
+      await expect(
+        asTenant(tenantB.id, (trx) =>
+          trx('tenant_subscriptions').insert({
+            tenant_id: tenantB.id,
+            package_id: freePkg.id,
+            status: 'active',
+            billing_cycle: 'monthly',
+          }),
+        ),
+      ).rejects.toThrow(/permission denied/);
 
       // Tenant A queries subscriptions: should see only Tenant A's records, never Tenant B's
       const seenByA = await asTenant(tenantA.id, (trx) => trx('tenant_subscriptions').select('*'));
@@ -504,13 +512,19 @@ describe.skipIf(!hasAdminUrl)('tenant isolation (Postgres RLS)', () => {
       expect(seenByB.some((s) => s.tenant_id === tenantA.id)).toBe(false);
     });
 
-    it('Tenant A cannot update Tenant B subscription', async () => {
-      const count = await asTenant(tenantA.id, (trx) =>
-        trx('tenant_subscriptions')
-          .where({ tenant_id: tenantB.id })
-          .update({ status: 'cancelled' }),
-      );
-      expect(count).toBe(0);
+    it('no company can change any subscription, its own or another', async () => {
+      for (const [actor, target] of [
+        [tenantA.id, tenantB.id],
+        [tenantB.id, tenantB.id],
+      ]) {
+        await expect(
+          asTenant(actor, (trx) =>
+            trx('tenant_subscriptions')
+              .where({ tenant_id: target })
+              .update({ status: 'cancelled' }),
+          ),
+        ).rejects.toThrow(/permission denied/);
+      }
     });
 
     it('Tenant cannot update custom_limits (platform override column)', async () => {
@@ -587,9 +601,20 @@ describe.skipIf(!hasAdminUrl)('tenant isolation (Postgres RLS)', () => {
         ),
       ).rejects.toThrow(/permission denied/);
 
-      // Platform approves payment submission
-      const approved = await t.appDb
-        .raw('select platform_approve_payment_submission(?, ?) as ok', [subB.id, userA.id])
+      // A company (even another one) cannot run the platform approval.
+      await expect(
+        t.appDb.raw('select platform_approve_payment_submission(?, ?) as ok', [subB.id, userA.id]),
+      ).rejects.toThrow(/permission denied/);
+      // Nor mark its own invoice paid.
+      await expect(
+        asTenant(tenantB.id, (trx) =>
+          trx('billing_invoices').where({ id: invB.id }).update({ status: 'paid' }),
+        ),
+      ).rejects.toThrow(/billing staff/);
+
+      // Salesnergy approves (platform side runs as the owner role until goal 9 adds its own role).
+      const approved = await t.ownerDb
+        .raw('select platform_approve_payment_submission(?, null) as ok', [subB.id])
         .then((r) => r.rows[0].ok);
       expect(approved).toBe(true);
 

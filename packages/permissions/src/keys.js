@@ -41,7 +41,13 @@ export const PERMISSIONS = Object.freeze({
     label: 'Request plan upgrade or update billing contact',
     scoped: false,
   },
+});
 
+// Salesnergy team (platform) permissions. They are NOT part of the company catalog above, so no company
+// role can ever hold them (isPermissionKey rejects them). Platform users get them in goal 9 through
+// their own login (token audience 'platform'), never through a company token.
+/** @type {Readonly<Record<string, PermissionInfo>>} */
+export const PLATFORM_PERMISSIONS = Object.freeze({
   'platform.payment.verify': {
     label: 'Review and approve bank transfer proofs in billing queue',
     scoped: false,

@@ -119,7 +119,16 @@ describe.skipIf(!hasAdminUrl)('billing & entitlements API (real Postgres)', () =
     const finishRes = await request(app).post('/api/v1/onboarding/finish').set(bearer(ownerToken));
     expect(finishRes.status).toBe(200);
 
-    // Verify entitlements now match starter package
+    // The company stays on Free until Salesnergy approves a payment (packages-and-billing.md, rule 7).
+    const before = await request(app).get('/api/v1/billing/entitlements').set(bearer(ownerToken));
+    expect(before.body.package.code).toBe('free');
+    const onboarding = await t.ownerDb('company_profiles').first('settings');
+    expect(onboarding.settings.requestedPackage).toMatchObject({ packageCode: 'starter' });
+
+    // Salesnergy approves the payment (platform side, goal 9): the starter package becomes active.
+    const starter = await t.ownerDb('packages').where({ code: 'starter' }).first('id');
+    await t.ownerDb('tenant_subscriptions').update({ package_id: starter.id, status: 'active' });
+
     const entRes = await request(app).get('/api/v1/billing/entitlements').set(bearer(ownerToken));
     expect(entRes.status).toBe(200);
     expect(entRes.body.package.code).toBe('starter');

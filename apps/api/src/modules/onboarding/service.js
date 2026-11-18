@@ -113,7 +113,10 @@ export function createOnboardingService({ db }) {
           crm: step6,
           hierarchy: step7,
           invitedUsers: step8,
-          package: step9,
+          // Kept as a request only. The company starts on Free; a paid package becomes active only after
+          // Salesnergy approves its bank transfer (docs/product/packages-and-billing.md, rule 7). The
+          // activation function reads settings.package, so it must not be set here.
+          requestedPackage: step9,
         };
 
         const ok = await repo.activateTenant(trx, {
