@@ -12,6 +12,16 @@ Blockers / questions: ...
 
 ---
 
+## 2026-11-18 | Claude Code | goal 9 (slice 1 of 7)
+Done:
+- Salesnergy team accounts: separate login for the admin portal, with its own tokens that never work on company pages (and company logins never work on admin pages).
+- Two-step sign-in is required for every Salesnergy team member and is set up on the server when the account is created, so a stolen password alone can never get in or enroll someone else's phone.
+- `pnpm platform:create-superuser` creates the first super user (name, email, password, authenticator code, 10 recovery codes).
+- Lockouts, sign-in history and every sign-in event are recorded. Security review done; its findings fixed (2FA moved into the server command, database access narrowed, more audit events).
+- 300 tests pass.
+Next: slice 2 and 3 (platform database access, platform managers with Support/Billing/Product presets and invite-based 2FA).
+Blockers / questions: none.
+
 ## 2026-11-18 | Claude Code | review of goals 5-8 (security fixes)
 Done:
 - Built a code knowledge graph with graphify (`graphify-out/`, code only, no token cost) and reviewed the work done in goals 5-8.

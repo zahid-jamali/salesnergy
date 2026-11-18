@@ -2,7 +2,7 @@
 // Login, sessions, password reset/change and 2FA for company users.
 // Rules: never reveal whether a company code, email or phone exists; count and lock repeated failures;
 // every tenant read/write runs inside withTenant; every security event is audited.
-import { hkdfSync, randomBytes, randomInt, randomUUID } from 'node:crypto';
+import { randomBytes, randomInt, randomUUID } from 'node:crypto';
 import {
   generateCompanyCode,
   normalizeCompanyCode,
@@ -15,6 +15,7 @@ import { recordAudit } from '../audit/service.js';
 import { hashPassword, passwordProblem, verifyDummyPassword, verifyPassword } from './password.js';
 import { LIMITS, createRateLimiter, rateKey } from './rate-limit.js';
 import * as repo from './repository.js';
+import { twoFactorKey } from './two-factor-key.js';
 import { createSecretBox } from './secret-box.js';
 import { newOpaqueToken, parseOpaqueToken, sameHash, sha256 } from './tokens.js';
 import { generateTotpSecret, otpauthUrl, verifyTotp } from './totp.js';
@@ -44,14 +45,6 @@ const tooMany = (seconds) =>
     `Too many attempts. Please try again in ${Math.max(1, Math.ceil(seconds / 60))} minute(s).`,
     { retryAfterSeconds: seconds },
   );
-
-/** @param {import('../../lib/config.js').Config} config */
-function twoFactorKey(config) {
-  if (config.TWO_FACTOR_ENCRYPTION_KEY)
-    return Buffer.from(config.TWO_FACTOR_ENCRYPTION_KEY, 'base64');
-  // Development only (production config requires the key).
-  return Buffer.from(hkdfSync('sha256', config.JWT_ACCESS_SECRET, 'salesnergy', '2fa-dev-key', 32));
-}
 
 /** @param {string} raw */
 const normalizeIdentifier = (raw) => {

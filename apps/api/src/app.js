@@ -18,6 +18,10 @@ import { createOnboardingService } from './modules/onboarding/service.js';
 import { createBillingRoutes } from './modules/billing/routes.js';
 import { createEntitlementsService } from './modules/billing/service.js';
 import { createSmsProvider } from './lib/sms.js';
+import { authenticatePlatform } from './middleware/authenticate-platform.js';
+import { platformAuthRoutes } from './modules/platform-auth/routes.js';
+import { createPlatformAuthService } from './modules/platform-auth/service.js';
+import { createPlatformTokenService } from './modules/platform-auth/tokens.js';
 
 /**
  * Builds the Express app without starting a server, so tests can use it directly.
@@ -54,6 +58,24 @@ export function createApp({ config, logger, db, mailer, sms = createSmsProvider(
 
   app.use(healthRoutes());
   app.use('/api/v1/auth', authRoutes({ authService, authenticate: requireAuth }));
+
+  // Salesnergy team (admin portal). Own tokens; company tokens never work here. Mounted before the
+  // company /api/v1 routers, which require a company login for everything under them.
+  const platformTokens = createPlatformTokenService(config);
+  const platformAuthService = createPlatformAuthService({
+    db,
+    config,
+    logger,
+    tokens: platformTokens,
+  });
+  const requirePlatformAuth = authenticatePlatform({
+    tokens: platformTokens,
+    service: platformAuthService,
+  });
+  app.use(
+    '/api/v1/platform/auth',
+    platformAuthRoutes({ service: platformAuthService, authenticatePlatform: requirePlatformAuth }),
+  );
 
   const entitlementsService = createEntitlementsService({ db });
   app.use(

@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "node --env-file-if-exists=../../.env --watch src/server.js",
     "start": "node src/server.js",
-    "test": "vitest run"
+    "test": "vitest run",
+    "platform:create-superuser": "node --env-file-if-exists=../../.env src/cli/create-superuser.js"
   },
   "dependencies": {
     "@salesnergy/db": "workspace:*",

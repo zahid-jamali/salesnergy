@@ -16,7 +16,8 @@
     "db:setup": "pnpm --filter @salesnergy/db run setup",
     "db:migrate": "pnpm --filter @salesnergy/db run migrate",
     "db:seed": "pnpm --filter @salesnergy/db run seed",
-    "agents:sync": "node scripts/sync-agent-files.mjs"
+    "agents:sync": "node scripts/sync-agent-files.mjs",
+    "platform:create-superuser": "pnpm --filter @salesnergy/api run platform:create-superuser"
   },
   "prettier": "@salesnergy/config/prettier",
   "devDependencies": {

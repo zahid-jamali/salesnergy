@@ -27,6 +27,17 @@ Stored in PostgreSQL (`auth_rate_limits`, keys are hashed). See `LIMITS` in `rat
 ## Web screens (apps/web)
 `/login`, `/login/code` (2FA step), `/forgot-password`, `/reset-password` (reads `#token=` and removes it from the address bar), `/account/security`. The API client (`apps/web/src/lib/api.js`) keeps the access token in memory only and refreshes it once on a 401. Sign-in screens come before any company is known, so they do not use the company UI config.
 
+## Salesnergy team (platform) login (goal 9)
+Code: `apps/api/src/modules/platform-auth/`, middleware `authenticate-platform.js`, tables in `packages/db/migrations/20261118000009_platform_users.js`.
+- Routes under `/api/v1/platform/auth`: `login` (email + password), `login/2fa`, `refresh`, `logout`, `me`, `logout-all`.
+- 2FA is mandatory and is enrolled on the server, never over the network: `pnpm platform:create-superuser` shows the authenticator key, checks a code and prints 10 recovery codes. A platform user without 2FA is refused at sign-in (`TWO_FACTOR_NOT_SET_UP`). Platform managers will get 2FA through a one-time invite (goal 9, slice 3).
+- The password step returns only a short `challengeToken`; a session is issued only after a code. A correct password is audited (`platform.password_ok`) so a leaked password is noticed.
+- The company database user can read platform users (no password hash) but cannot change them; TOTP steps and recovery codes are used through `platform_claim_totp_step` and `platform_use_recovery_code`.
+- Tokens are signed with a key derived separately from the company key and use audience `platform`. Company tokens are refused on platform routes and the other way round (tested).
+- Shorter logins than companies: 1 day without use, 7 days max. Refresh cookie `sn_prt`, path `/api/v1/platform/auth`.
+- Events go to `platform_audit_log`. The first super user is created on the server with `pnpm platform:create-superuser` (owner database role).
+- Platform route guards: `authenticatePlatform`, then `requirePlatformPermission('platform.…')`. super_user has all platform permissions; platform managers get them from presets (`PLATFORM_PRESETS`).
+
 ## For later goals
 - Platform users (goal 9) get audience `platform`; company tokens never work there.
 - Signup (goal 5) creates users with `hashPassword` and the same password policy (`passwordProblem`).

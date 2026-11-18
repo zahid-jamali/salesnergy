@@ -100,3 +100,23 @@ describe('visibleFields', () => {
     expect(visibleFields(record, { 'sales.quotation.cost.view': null }, rules)).toEqual(record);
   });
 });
+
+describe('platform permissions', () => {
+  it('super user has all, managers only their presets, unknown roles nothing', async () => {
+    const { resolvePlatformPermissions, PLATFORM_PERMISSIONS } = await import('./index.js');
+    expect(resolvePlatformPermissions({ role: 'super_user' })).toEqual(
+      Object.keys(PLATFORM_PERMISSIONS),
+    );
+    expect(resolvePlatformPermissions({ role: 'platform_manager', presets: ['billing'] })).toEqual([
+      'platform.payment.verify',
+    ]);
+    expect(
+      resolvePlatformPermissions({ role: 'platform_manager', presets: ['support', 'nope'] }),
+    ).toEqual([]);
+    expect(resolvePlatformPermissions({ role: 'owner', presets: ['billing'] })).toEqual([]);
+  });
+
+  it('company roles can never hold platform keys', () => {
+    expect(isPermissionKey('platform.payment.verify')).toBe(false);
+  });
+});
