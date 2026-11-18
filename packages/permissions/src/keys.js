@@ -41,6 +41,10 @@ export const PERMISSIONS = Object.freeze({
     label: 'Request plan upgrade or update billing contact',
     scoped: false,
   },
+
+  'company.file.view': { label: 'See and download files', scoped: true },
+  'company.file.upload': { label: 'Upload files within company limits', scoped: false },
+  'company.file.delete': { label: 'Delete files to free storage quota', scoped: true },
 });
 
 // Salesnergy team (platform) permissions. They are NOT part of the company catalog above, so no company

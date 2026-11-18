@@ -12,6 +12,20 @@ Blockers / questions: ...
 
 ---
 
+## 2026-11-18 | Antigravity | goal 10 (completed)
+Done:
+- Built the central, secure file storage engine for Salesnergy (`StorageService`) with parallel subagents:
+  - `LocalDiskDriver`: atomic temp-and-rename writes, stream/buffer reading and deletion, and strict path traversal protection preventing directory escape outside `STORAGE_PATH`.
+  - File Validation Engine: verifies magic byte signatures for whitelisted types (PNG, JPEG, WebP, PDF, DOCX, XLSX, TXT, CSV), calculates SHA-256 hashes, and strictly rejects executable extensions and SVGs to prevent stored XSS attacks.
+  - Database schema: migration `20261118000012_tenant_files.js` adding `tenant_files` table with Row Level Security (RLS) and `tenant_storage_usage` function.
+  - Quota & Limit Enforcement: automatically enforces subscription tier limits (`maxFileMb`: 5-50MB, `storageGb`: 1-100GB).
+  - API Routes: `/api/v1/files/upload` (busboy streaming multipart parser), `/api/v1/files/:id`, `/api/v1/files/:id/download` (authorized streaming with `nosniff`, attachment disposition, CSP headers), `/api/v1/files/usage`, `/api/v1/files` (listing), and `DELETE /api/v1/files/:id` (reclaiming storage quota).
+  - Permissions: added `company.file.view`, `company.file.upload`, `company.file.delete` with appropriate scopes across role templates.
+- 100% test pass rate across monorepo: 246/246 tests in `@salesnergy/api` (including 49 storage unit tests and 10 multi-tenant isolation tests), 76/76 in `@salesnergy/db`, 21/21 in `@salesnergy/permissions`, and 100% in all frontends.
+- Fully clean ESLint and Prettier formatting.
+Next: Goal 11 (Company settings, UI settings and document formats).
+Blockers / questions: None.
+
 ## 2026-11-18 | Antigravity | goal 9 (slices 3, 5, 6, 7 - completed)
 Done:
 - Completed remaining slices of Goal 9 (Salesnergy admin portal):

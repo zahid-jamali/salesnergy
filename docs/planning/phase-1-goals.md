@@ -4,7 +4,7 @@ This file is the single progress tracker. Agents update it with the `update-prog
 
 Status values: `Not started`, `In progress`, `Completed`, `On hold`. Effort: Medium or Large (relative size, not time).
 
-**Phase 1 progress: 8 of 26 goals completed.**
+**Phase 1 progress: 9 of 26 goals completed.**
 
 | No. | Goal | Covers | Effort | Status | Notes |
 |---|---|---|---|---|---|
@@ -19,7 +19,7 @@ Status values: `Not started`, `In progress`, `Completed`, `On hold`. Effort: Med
 | 7 | Packages and limits | Packages, limits, feature flags, entitlement enforcement | Large | Completed | Platform packages catalog with seeded tiers (free, starter, growth, enterprise), tenant_subscriptions with RLS and per-tenant overrides, EntitlementsService engine, requireFeature route guard middleware, /api/v1/packages & /api/v1/billing/entitlements, 263 tests passing |
 | 8 | Subscriptions and bank transfer billing | Invoices, payment proof, verification queue, renewals, reminders, grace and suspension | Large | Completed | Platform bank accounts (Meezan, HBL) for manual transfer, tenant-scoped billing invoices (SN-XXXXXX) with exact numeric amounts, payment proof submission with duplicate tx check, platform verification queue (SECURITY DEFINER), approve/reject functions updating subscriptions, BillingPage UI screen, 276 tests passing |
 | 9 | Salesnergy admin portal | Super user and platform managers, tenants, packages, payments, support tools | Large | Completed | All 7 slices completed: platform login with mandatory 2FA, platform managers with role presets, super user CLI, separate platform database user with SECURITY DEFINER functions, payment review queue, cross-tenant management & overrides, package catalog management, consented time-limited support diagnostic access, and React admin frontend (apps/admin on port 5174). 100% tests passing across monorepo |
-| 10 | File storage | StorageService, local driver, validation, quotas, secure download | Medium | Not started | |
+| 10 | File storage | StorageService, local driver, validation, quotas, secure download | Medium | Completed | StorageService with LocalDiskDriver (atomic writes, path traversal prevention), magic byte validator (PNG, JPEG, WebP, PDF, DOCX, XLSX, TXT, CSV; SVG & executables strictly rejected), tenant_files table with RLS, tenant_storage_usage function, quota enforcement against package storageGb & maxFileMb, authorized streaming download routes with security headers, cross-tenant isolation verified with real Postgres tests (246 API tests passing, 394+ monorepo tests passing) |
 | 11 | Company settings, UI settings and document formats | Company profile, numbering, tax, currencies, company UI config, quotation/invoice/delivery/PO templates and PDFs | Large | Not started | |
 | 12 | Users and teams | Invite and manage users, assign roles, set reports-to, seat limits | Medium | Not started | |
 | | **C. Sales** | | | | |

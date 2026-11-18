@@ -7,7 +7,8 @@ coverage/
 .env.*
 !.env.example
 .mcp.json
-storage/
+/storage/
+/uploads/
 *.log
 graphify-out/
 .DS_Store

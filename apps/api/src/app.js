@@ -32,6 +32,9 @@ import { platformPackagesRoutes } from './modules/platform-packages/routes.js';
 import { createPlatformPackagesService } from './modules/platform-packages/service.js';
 import { platformSupportRoutes, companySupportRoutes } from './modules/platform-support/routes.js';
 import { createPlatformSupportService } from './modules/platform-support/service.js';
+import { LocalDiskDriver } from './lib/storage/index.js';
+import { createFilesService } from './modules/files/service.js';
+import { createFilesRoutes } from './modules/files/routes.js';
 
 /**
  * Builds the Express app without starting a server, so tests can use it directly.
@@ -164,6 +167,21 @@ export function createApp({
 
   const onboardingService = createOnboardingService({ db });
   app.use('/api/v1/onboarding', onboardingRoutes({ onboardingService, authenticate: requireAuth }));
+
+  const storageDriver = new LocalDiskDriver({ storagePath: config.STORAGE_PATH });
+  const filesService = createFilesService({
+    db,
+    driver: storageDriver,
+    entitlementsService,
+  });
+  app.use(
+    '/api/v1',
+    createFilesRoutes({
+      service: filesService,
+      authenticate: requireAuth,
+      requirePermission,
+    }),
+  );
 
   app.use(notFound);
   app.use(errorHandler(logger));

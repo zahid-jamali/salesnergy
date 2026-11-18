@@ -125,7 +125,12 @@ describe.skipIf(!hasAdminUrl)('access control API (real Postgres)', () => {
   describe('what each person may do', () => {
     it('reports effective permissions for the web app', async () => {
       const exec = await get('exec1', '/access/me');
-      expect(exec.body.permissions).toEqual({ 'company.user.view': ['own'] });
+      expect(exec.body.permissions).toEqual({
+        'company.user.view': ['own'],
+        'company.file.view': ['own'],
+        'company.file.upload': null,
+        'company.file.delete': ['own'],
+      });
       expect(exec.body.isOwner).toBe(false);
       const owner = await get('owner', '/access/me');
       expect(owner.body.isOwner).toBe(true);

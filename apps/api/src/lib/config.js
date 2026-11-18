@@ -1,5 +1,6 @@
 // @ts-check
 // The only place that reads process.env. Everything else receives the parsed config object.
+import path from 'node:path';
 import { z } from 'zod';
 
 const MIN_SECRET_LENGTH = 32;
@@ -29,6 +30,8 @@ const configSchema = z
     MAIL_FROM: z.string().optional(),
     // Public address of the company portal, used in email links (password reset).
     WEB_APP_URL: z.string().url().default('http://localhost:5173'),
+    // Local storage root directory for tenant uploaded files.
+    STORAGE_PATH: z.string().default(() => path.resolve(process.cwd(), 'uploads')),
     // 32 random bytes, base64. Encrypts 2FA secrets at rest. Required in production; in development a
     // key is derived from JWT_ACCESS_SECRET so local setup stays simple.
     TWO_FACTOR_ENCRYPTION_KEY: z
