@@ -5,9 +5,18 @@ import { PLATFORM_PERMISSIONS } from './keys.js';
 
 /** Preset -> platform permission keys. Billing and Product never see company business data. */
 export const PLATFORM_PRESETS = Object.freeze({
-  support: Object.freeze([]),
-  billing: Object.freeze(['platform.payment.verify']),
-  product: Object.freeze([]),
+  support: Object.freeze([
+    'platform.tenant.view',
+    'platform.tenant.manage',
+    'platform.support.access',
+  ]),
+  billing: Object.freeze([
+    'platform.payment.verify',
+    'platform.tenant.view',
+    'platform.tenant.manage',
+    'platform.package.manage',
+  ]),
+  product: Object.freeze(['platform.tenant.view', 'platform.package.manage']),
 });
 
 /**

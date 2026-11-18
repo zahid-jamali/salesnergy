@@ -24,6 +24,14 @@ import { platformBillingRoutes } from './modules/platform-billing/routes.js';
 import { createPlatformBillingService } from './modules/platform-billing/service.js';
 import { createPlatformAuthService } from './modules/platform-auth/service.js';
 import { createPlatformTokenService } from './modules/platform-auth/tokens.js';
+import { platformUsersRoutes } from './modules/platform-users/routes.js';
+import { createPlatformUsersService } from './modules/platform-users/service.js';
+import { platformTenantsRoutes } from './modules/platform-tenants/routes.js';
+import { createPlatformTenantsService } from './modules/platform-tenants/service.js';
+import { platformPackagesRoutes } from './modules/platform-packages/routes.js';
+import { createPlatformPackagesService } from './modules/platform-packages/service.js';
+import { platformSupportRoutes, companySupportRoutes } from './modules/platform-support/routes.js';
+import { createPlatformSupportService } from './modules/platform-support/service.js';
 
 /**
  * Builds the Express app without starting a server, so tests can use it directly.
@@ -92,6 +100,51 @@ export function createApp({
     platformBillingRoutes({
       service: createPlatformBillingService({ platformDb }),
       authenticatePlatform: requirePlatformAuth,
+    }),
+  );
+
+  // Platform users management (Slice 3).
+  app.use(
+    '/api/v1/platform/users',
+    platformUsersRoutes({
+      service: createPlatformUsersService({ platformDb: platformDb ?? db, config }),
+      authenticatePlatform: requirePlatformAuth,
+    }),
+  );
+
+  // Platform tenants management (Slice 5).
+  app.use(
+    '/api/v1/platform/tenants',
+    platformTenantsRoutes({
+      service: createPlatformTenantsService({ platformDb: platformDb ?? db }),
+      authenticatePlatform: requirePlatformAuth,
+    }),
+  );
+
+  // Platform packages management (Slice 5).
+  app.use(
+    '/api/v1/platform/packages',
+    platformPackagesRoutes({
+      service: createPlatformPackagesService({ platformDb: platformDb ?? db }),
+      authenticatePlatform: requirePlatformAuth,
+    }),
+  );
+
+  // Platform support & diagnostics (Slice 7).
+  const supportService = createPlatformSupportService({ platformDb: platformDb ?? db, db });
+  app.use(
+    '/api/v1/platform/support',
+    platformSupportRoutes({
+      service: supportService,
+      authenticatePlatform: requirePlatformAuth,
+    }),
+  );
+  app.use(
+    '/api/v1/company/support',
+    companySupportRoutes({
+      service: supportService,
+      authenticate: requireAuth,
+      requirePermission: (key) => createRequirePermission(createAccessService({ db }))(key),
     }),
   );
 

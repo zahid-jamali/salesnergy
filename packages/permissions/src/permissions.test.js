@@ -109,10 +109,13 @@ describe('platform permissions', () => {
     );
     expect(resolvePlatformPermissions({ role: 'platform_manager', presets: ['billing'] })).toEqual([
       'platform.payment.verify',
+      'platform.tenant.view',
+      'platform.tenant.manage',
+      'platform.package.manage',
     ]);
     expect(
       resolvePlatformPermissions({ role: 'platform_manager', presets: ['support', 'nope'] }),
-    ).toEqual([]);
+    ).toEqual(['platform.tenant.view', 'platform.tenant.manage', 'platform.support.access']);
     expect(resolvePlatformPermissions({ role: 'owner', presets: ['billing'] })).toEqual([]);
   });
 

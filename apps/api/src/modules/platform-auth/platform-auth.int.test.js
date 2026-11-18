@@ -222,8 +222,8 @@ describe.skipIf(!hasAdminUrl)('platform login (real Postgres)', () => {
       expect(s.status).toBe(200);
       expect(s.body.user).toMatchObject({
         role: 'super_user',
-        permissions: ['platform.payment.verify'],
       });
+      expect(s.body.user.permissions).toContain('platform.payment.verify');
       const c = cookieOf(s);
       expect(c.raw).toMatch(/HttpOnly/i);
       expect(c.raw).toMatch(/SameSite=Strict/i);

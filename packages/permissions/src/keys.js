@@ -52,6 +52,30 @@ export const PLATFORM_PERMISSIONS = Object.freeze({
     label: 'Review and approve bank transfer proofs in billing queue',
     scoped: false,
   },
+  'platform.tenant.view': {
+    label: 'View company list and details',
+    scoped: false,
+  },
+  'platform.tenant.manage': {
+    label: 'Suspend or reactivate companies, manage company overrides',
+    scoped: false,
+  },
+  'platform.package.manage': {
+    label: 'Create and edit packages',
+    scoped: false,
+  },
+  'platform.user.manage': {
+    label: 'Invite and manage platform managers and their presets',
+    scoped: false,
+  },
+  'platform.support.access': {
+    label: 'Access consented company diagnostics',
+    scoped: false,
+  },
+  'platform.audit.view': {
+    label: 'View platform audit log',
+    scoped: false,
+  },
 });
 
 /** @param {string} key */

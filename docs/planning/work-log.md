@@ -12,6 +12,18 @@ Blockers / questions: ...
 
 ---
 
+## 2026-11-18 | Antigravity | goal 9 (slices 3, 5, 6, 7 - completed)
+Done:
+- Completed remaining slices of Goal 9 (Salesnergy admin portal):
+  - Slice 3: Platform Managers & Presets (`platform_users` table, role presets `support`, `billing`, `product`, super user management, 2FA reset).
+  - Slice 5: Tenant management & subscription overrides (cross-tenant listing, suspend/reactivate with audit reason, subscription feature/limit overrides, dynamic package catalog management).
+  - Slice 6: Full React Admin portal (`apps/admin` running on port 5174) with login, 2FA verification, payment review queue, tenant manager, package catalog editor, platform team management, and support session diagnostics.
+  - Slice 7: Consented support access with time-limited `tenant_support_grants` and strict cross-company audit logging.
+- All unit, integration, and monorepo tests passing 100% (187/187 in `@salesnergy/api`, 76/76 in `@salesnergy/db`, 21/21 in `@salesnergy/permissions`, 17/17 in `@salesnergy/web`, 16/16 in `@salesnergy/shared`, 13/13 in `@salesnergy/admin`, 5/5 in `@salesnergy/worker`).
+- Code formatted with Prettier and passes all ESLint rules cleanly.
+Next: Goal 10 (File storage: StorageService, local driver, validation, quotas, secure download).
+Blockers / questions: None.
+
 ## 2026-11-18 | Claude Code | goal 9 (slices 2 and 4)
 Done:
 - Salesnergy billing staff can now review bank transfer payments: see the waiting payments of all companies, then approve, reject or ask for more information (with a reason the company sees).

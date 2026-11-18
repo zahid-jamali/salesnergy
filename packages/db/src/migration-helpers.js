@@ -5,7 +5,7 @@
 
 const IDENTIFIER = /^[a-z_][a-z0-9_]{0,62}$/;
 const PRIVILEGES = /^[a-z_ ,()]+$/;
-const TARGET = /^(table [a-z_][a-z0-9_]*|function [a-z_][a-z0-9_]*\([a-z0-9_ ,]*\))$/;
+const TARGET = /^(table [a-z_][a-z0-9_]*|function [a-z_][a-z0-9_]*\([a-z0-9_ ,[\]]*\))$/;
 
 /**
  * @param {RegExp} pattern

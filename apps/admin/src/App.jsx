@@ -1,19 +1,34 @@
-// Placeholder screen until the first real screens arrive. Uses only token-based classes from @salesnergy/ui.
-import logo from '@salesnergy/ui/assets/logo.png';
-import logoMark from '@salesnergy/ui/assets/logo-mark.png';
+// @ts-check
+import { Navigate, Route, Routes } from 'react-router';
+import { PublicOnly, RequirePlatformAuth } from './components/Layouts.jsx';
+import { LoginPage } from './pages/LoginPage.jsx';
+import { DashboardPage } from './pages/DashboardPage.jsx';
+import { PaymentsPage } from './pages/PaymentsPage.jsx';
+import { TenantsPage } from './pages/TenantsPage.jsx';
+import { PackagesPage } from './pages/PackagesPage.jsx';
+import { TeamPage } from './pages/TeamPage.jsx';
+import { SupportPage } from './pages/SupportPage.jsx';
 
 export function App() {
   return (
-    <div className="min-h-screen bg-page text-ink">
-      <header className="flex items-center gap-3 border-b border-line px-6 py-3">
-        <img src={logoMark} alt="" className="h-8 w-auto" />
-        <span className="font-heading text-lg font-bold">Salesnergy</span>
-        <span className="ms-auto text-ink-secondary">Platform admin</span>
-      </header>
-      <main className="flex flex-col items-center px-6 py-16 text-center">
-        <img src={logo} alt="Salesnergy" className="h-40 w-auto" />
-        <p className="mt-6 text-ink-secondary">Platform admin</p>
-      </main>
-    </div>
+    <Routes>
+      {/* Public routes (login screen, redirects if already authenticated) */}
+      <Route element={<PublicOnly />}>
+        <Route path="/login" element={<LoginPage />} />
+      </Route>
+
+      {/* Protected routes (requires platform authentication) */}
+      <Route element={<RequirePlatformAuth />}>
+        <Route path="/" element={<DashboardPage />} />
+        <Route path="/payments" element={<PaymentsPage />} />
+        <Route path="/tenants" element={<TenantsPage />} />
+        <Route path="/packages" element={<PackagesPage />} />
+        <Route path="/team" element={<TeamPage />} />
+        <Route path="/support" element={<SupportPage />} />
+      </Route>
+
+      {/* Catch-all redirect */}
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   );
 }
