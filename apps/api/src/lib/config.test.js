@@ -75,20 +75,24 @@ describe('loadConfig', () => {
     SMTP_PASSWORD: 'app-password',
     MAIL_FROM: 'Salesnergy <mailer@example.com>',
     WEB_APP_URL: 'https://app.salesnergy.example',
+    DATABASE_PLATFORM_URL: 'postgres://p:p@localhost:5432/db',
   };
 
   it('accepts a complete production config', () => {
     expect(loadConfig(productionReady).NODE_ENV).toBe('production');
   });
 
-  it.each(['TWO_FACTOR_ENCRYPTION_KEY', 'SMTP_USER', 'SMTP_PASSWORD', 'MAIL_FROM'])(
-    'requires %s in production',
-    (key) => {
-      expect(() => loadConfig({ ...productionReady, [key]: undefined })).toThrow(
-        new RegExp(`${key}: is required in production`),
-      );
-    },
-  );
+  it.each([
+    'TWO_FACTOR_ENCRYPTION_KEY',
+    'SMTP_USER',
+    'SMTP_PASSWORD',
+    'MAIL_FROM',
+    'DATABASE_PLATFORM_URL',
+  ])('requires %s in production', (key) => {
+    expect(() => loadConfig({ ...productionReady, [key]: undefined })).toThrow(
+      new RegExp(`${key}: is required in production`),
+    );
+  });
 
   it('requires https for the web app in production', () => {
     expect(() =>

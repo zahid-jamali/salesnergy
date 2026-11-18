@@ -198,43 +198,4 @@ export const billingRepo = {
     }
     return query;
   },
-
-  /**
-   * Get platform verification queue (submissions awaiting review).
-   * @param {import('knex').Knex} db
-   */
-  async listVerificationQueue(db) {
-    const r = await db.raw('select * from platform_list_verification_queue()');
-    return r.rows;
-  },
-
-  /**
-   * Approve a payment submission using SECURITY DEFINER function.
-   * @param {import('knex').Knex} db
-   * @param {string} submissionId
-   * @param {string} reviewerId
-   */
-  async approvePaymentSubmission(db, submissionId, reviewerId) {
-    const r = await db.raw('select platform_approve_payment_submission(?, ?) as ok', [
-      submissionId,
-      reviewerId,
-    ]);
-    return r.rows[0].ok === true;
-  },
-
-  /**
-   * Reject a payment submission using SECURITY DEFINER function.
-   * @param {import('knex').Knex} db
-   * @param {string} submissionId
-   * @param {string} reviewerId
-   * @param {string} reason
-   */
-  async rejectPaymentSubmission(db, submissionId, reviewerId, reason) {
-    const r = await db.raw('select platform_reject_payment_submission(?, ?, ?) as ok', [
-      submissionId,
-      reviewerId,
-      reason,
-    ]);
-    return r.rows[0].ok === true;
-  },
 };

@@ -52,13 +52,24 @@ function adminClientFor(adminUrl, database) {
 }
 
 /**
- * @param {{ adminUrl: string, ownerUrl: string, appUrl: string, strict?: boolean }} urls
+ * @param {{ adminUrl: string, ownerUrl: string, appUrl: string, platformUrl: string, strict?: boolean }} urls
+ *   platformUrl: role for Salesnergy team (admin portal) work across companies; it gets only the
+ *   platform functions migrations grant to it.
  *   strict: enforce production password rules (default true).
- * @returns {Promise<{ database: string, owner: string, app: string }>}
+ * @returns {Promise<{ database: string, owner: string, app: string, platform: string }>}
  */
-export async function setupDatabase({ adminUrl, ownerUrl, appUrl, strict = true }) {
+export async function setupDatabase({ adminUrl, ownerUrl, appUrl, platformUrl, strict = true }) {
   const owner = parseConnectionUrl(ownerUrl, 'DATABASE_MIGRATION_URL', { strict });
   const app = parseConnectionUrl(appUrl, 'DATABASE_URL', { strict });
+  const platform = parseConnectionUrl(platformUrl, 'DATABASE_PLATFORM_URL', { strict });
+  if (platform.database !== owner.database) {
+    throw new Error(
+      'DATABASE_PLATFORM_URL must point to the same database as DATABASE_MIGRATION_URL',
+    );
+  }
+  if (platform.user === owner.user || platform.user === app.user) {
+    throw new Error('DATABASE_PLATFORM_URL needs its own user (for example salesnergy_platform)');
+  }
   if (owner.database !== app.database) {
     throw new Error(
       `DATABASE_URL and DATABASE_MIGRATION_URL must point to the same database ` +
@@ -81,6 +92,8 @@ export async function setupDatabase({ adminUrl, ownerUrl, appUrl, strict = true 
     const roleAttrs = {
       [owner.user]: 'LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION BYPASSRLS',
       [app.user]: 'LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT',
+      [platform.user]:
+        'LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT',
     };
     // Keep role passwords out of the server log, whatever log_statement is set to.
     await admin.query("SET log_statement = 'none'");
@@ -88,16 +101,16 @@ export async function setupDatabase({ adminUrl, ownerUrl, appUrl, strict = true 
     await admin.query("SET log_min_error_statement = 'panic'");
     // Never touch the admin's own role or any existing superuser: altering it would strip its rights.
     const adminUser = (await admin.query('select current_user as u')).rows[0].u;
-    for (const role of [owner, app]) {
+    for (const role of [owner, app, platform]) {
       const su = await admin.query('select rolsuper from pg_roles where rolname = $1', [role.user]);
       if (role.user === adminUser || su.rows[0]?.rolsuper) {
         throw new Error(
-          `"${role.user}" is a superuser. DATABASE_URL and DATABASE_MIGRATION_URL need their own new users ` +
-            '(for example salesnergy_app and salesnergy_owner); setup creates them.',
+          `"${role.user}" is a superuser. DATABASE_URL, DATABASE_MIGRATION_URL and DATABASE_PLATFORM_URL need their own new users ` +
+            '(for example salesnergy_app, salesnergy_owner and salesnergy_platform); setup creates them.',
         );
       }
     }
-    for (const role of [owner, app]) {
+    for (const role of [owner, app, platform]) {
       const exists = await admin.query('select 1 from pg_roles where rolname = $1', [role.user]);
       const verb = exists.rowCount ? 'ALTER' : 'CREATE';
       await admin.query(
@@ -111,10 +124,13 @@ export async function setupDatabase({ adminUrl, ownerUrl, appUrl, strict = true 
     }
     await admin.query(`REVOKE ALL ON DATABASE ${id(database)} FROM PUBLIC`);
     await admin.query(
-      `GRANT CONNECT ON DATABASE ${id(database)} TO ${id(owner.user)}, ${id(app.user)}`,
+      `GRANT CONNECT ON DATABASE ${id(database)} TO ${id(owner.user)}, ${id(app.user)}, ${id(platform.user)}`,
     );
     // Migrations read this to grant table and function access to the app role without hard-coding its name.
     await admin.query(`ALTER DATABASE ${id(database)} SET salesnergy.app_role = ${lit(app.user)}`);
+    await admin.query(
+      `ALTER DATABASE ${id(database)} SET salesnergy.platform_role = ${lit(platform.user)}`,
+    );
   } finally {
     await admin.end();
   }
@@ -125,7 +141,7 @@ export async function setupDatabase({ adminUrl, ownerUrl, appUrl, strict = true 
     const id = (/** @type {string} */ s) => inDb.escapeIdentifier(s);
     await inDb.query(`ALTER SCHEMA public OWNER TO ${id(owner.user)}`);
     await inDb.query('REVOKE ALL ON SCHEMA public FROM PUBLIC');
-    await inDb.query(`GRANT USAGE ON SCHEMA public TO ${id(app.user)}`);
+    await inDb.query(`GRANT USAGE ON SCHEMA public TO ${id(app.user)}, ${id(platform.user)}`);
     await inDb.query(
       `CREATE SCHEMA IF NOT EXISTS ${id(MIGRATIONS_SCHEMA)} AUTHORIZATION ${id(owner.user)}`,
     );
@@ -137,7 +153,7 @@ export async function setupDatabase({ adminUrl, ownerUrl, appUrl, strict = true 
     await inDb.end();
   }
 
-  return { database, owner: owner.user, app: app.user };
+  return { database, owner: owner.user, app: app.user, platform: platform.user };
 }
 
 /**

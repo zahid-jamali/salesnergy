@@ -25,11 +25,12 @@ if (command === 'setup') {
       adminUrl: requireEnv('DATABASE_ADMIN_URL'),
       ownerUrl: requireEnv('DATABASE_MIGRATION_URL'),
       appUrl: requireEnv('DATABASE_URL'),
+      platformUrl: requireEnv('DATABASE_PLATFORM_URL'),
       // Strong passwords are required in production; development only warns.
       strict: process.env.NODE_ENV === 'production',
     });
     console.log(
-      `Database "${result.database}" ready (owner role "${result.owner}", app role "${result.app}")`,
+      `Database "${result.database}" ready (owner "${result.owner}", app "${result.app}", platform "${result.platform}")`,
     );
   } catch (err) {
     console.error(`setup failed: ${err instanceof Error ? err.message : err}`);

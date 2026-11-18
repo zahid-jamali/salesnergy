@@ -40,7 +40,7 @@ Local setup has no Docker: PostgreSQL runs as a normal Windows install (port 543
 - `pnpm dev:worker`: run the background worker (needs `REDIS_URL`; not used yet)
 - `pnpm lint`: ESLint + Prettier check · `pnpm format`: apply Prettier
 - `pnpm test`: Vitest in every workspace (through Turborepo)
-- `pnpm db:setup`: one-time (safe to repeat) creation of the database, owner role and app role. Needs `DATABASE_ADMIN_URL`, `DATABASE_MIGRATION_URL`, `DATABASE_URL`
+- `pnpm db:setup`: one-time (safe to repeat) creation of the database and its three roles: owner (migrations), app (company API) and platform (Salesnergy team work such as payment review). Needs `DATABASE_ADMIN_URL`, `DATABASE_MIGRATION_URL`, `DATABASE_URL`, `DATABASE_PLATFORM_URL`
 - `pnpm db:migrate` / `pnpm db:seed`: Knex migrations and seeds from `packages/db`, run as the owner role (`DATABASE_MIGRATION_URL`)
 - `pnpm platform:create-superuser`: create a Salesnergy super user on the server, with two-step sign-in (asks name, email, password and a code from the authenticator app; needs `DATABASE_MIGRATION_URL` and `JWT_ACCESS_SECRET`, plus `TWO_FACTOR_ENCRYPTION_KEY` in production)
 - `pnpm agents:sync`: copy `.agents/skills` to `.claude/skills`

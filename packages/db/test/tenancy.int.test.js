@@ -601,10 +601,51 @@ describe.skipIf(!hasAdminUrl)('tenant isolation (Postgres RLS)', () => {
         ),
       ).rejects.toThrow(/permission denied/);
 
-      // A company (even another one) cannot run the platform approval.
-      await expect(
-        t.appDb.raw('select platform_approve_payment_submission(?, ?) as ok', [subB.id, userA.id]),
-      ).rejects.toThrow(/permission denied/);
+      // Salesnergy reviewers: a billing manager with 2FA, and a support manager without billing.
+      const [billing, support] = await t
+        .ownerDb('platform_users')
+        .insert([
+          {
+            email: 'billing@salesnergy.test',
+            full_name: 'Billing Staff',
+            password_hash: 'x'.repeat(40),
+            role: 'platform_manager',
+            presets: ['billing'],
+            two_factor_enabled_at: new Date(),
+          },
+          {
+            email: 'support@salesnergy.test',
+            full_name: 'Support Staff',
+            password_hash: 'x'.repeat(40),
+            role: 'platform_manager',
+            presets: ['support'],
+            two_factor_enabled_at: new Date(),
+          },
+        ])
+        .returning('id');
+      const review = (db, reviewerId, decision, reason = null) =>
+        db.raw('select platform_review_payment(?, ?, ?, ?) as status', [
+          subB.id,
+          reviewerId,
+          decision,
+          reason,
+        ]);
+
+      // A company (even another one) cannot run the platform review or see the queue.
+      await expect(review(t.appDb, billing.id, 'approve')).rejects.toThrow(/permission denied/);
+      await expect(t.appDb.raw('select * from platform_list_verification_queue()')).rejects.toThrow(
+        /permission denied/,
+      );
+      // The platform role sees the queue with warnings, but only billing staff may decide.
+      const queue = (await t.platformDb.raw('select * from platform_list_verification_queue()'))
+        .rows;
+      expect(queue.find((q) => q.id === subB.id)).toMatchObject({ amount_mismatch: false });
+      await expect(review(t.platformDb, support.id, 'approve')).rejects.toThrow(/may not verify/);
+      await expect(review(t.platformDb, billing.id, 'reject')).rejects.toThrow(/reason/);
+      // The platform role cannot read company data directly.
+      await expect(t.platformDb('billing_invoices').select('*')).rejects.toThrow(
+        /permission denied/,
+      );
       // Nor mark its own invoice paid.
       await expect(
         asTenant(tenantB.id, (trx) =>
@@ -612,11 +653,12 @@ describe.skipIf(!hasAdminUrl)('tenant isolation (Postgres RLS)', () => {
         ),
       ).rejects.toThrow(/billing staff/);
 
-      // Salesnergy approves (platform side runs as the owner role until goal 9 adds its own role).
-      const approved = await t.ownerDb
-        .raw('select platform_approve_payment_submission(?, null) as ok', [subB.id])
-        .then((r) => r.rows[0].ok);
-      expect(approved).toBe(true);
+      // Billing staff approve through the platform role; a second decision is refused.
+      const approved = await review(t.platformDb, billing.id, 'approve');
+      expect(approved.rows[0].status).toBe('approved');
+      await expect(review(t.platformDb, billing.id, 'reject', 'too late now')).rejects.toThrow(
+        /already reviewed/,
+      );
 
       // Verify invoice is paid and subscription is active
       const refreshedInv = await asTenant(tenantB.id, (trx) =>

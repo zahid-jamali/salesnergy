@@ -20,6 +20,8 @@ import { createEntitlementsService } from './modules/billing/service.js';
 import { createSmsProvider } from './lib/sms.js';
 import { authenticatePlatform } from './middleware/authenticate-platform.js';
 import { platformAuthRoutes } from './modules/platform-auth/routes.js';
+import { platformBillingRoutes } from './modules/platform-billing/routes.js';
+import { createPlatformBillingService } from './modules/platform-billing/service.js';
 import { createPlatformAuthService } from './modules/platform-auth/service.js';
 import { createPlatformTokenService } from './modules/platform-auth/tokens.js';
 
@@ -31,9 +33,17 @@ import { createPlatformTokenService } from './modules/platform-auth/tokens.js';
  *   db: import('knex').Knex,
  *   mailer: import('./lib/mailer.js').Mailer,
  *   sms?: import('./lib/sms.js').SmsProvider,
+ *   platformDb?: import('knex').Knex | null,
  * }} deps
  */
-export function createApp({ config, logger, db, mailer, sms = createSmsProvider(config, logger) }) {
+export function createApp({
+  config,
+  logger,
+  db,
+  mailer,
+  sms = createSmsProvider(config, logger),
+  platformDb = null,
+}) {
   const app = express();
 
   app.disable('x-powered-by');
@@ -75,6 +85,14 @@ export function createApp({ config, logger, db, mailer, sms = createSmsProvider(
   app.use(
     '/api/v1/platform/auth',
     platformAuthRoutes({ service: platformAuthService, authenticatePlatform: requirePlatformAuth }),
+  );
+  // Payment review runs on the separate platform database role (DATABASE_PLATFORM_URL).
+  app.use(
+    '/api/v1/platform/billing',
+    platformBillingRoutes({
+      service: createPlatformBillingService({ platformDb }),
+      authenticatePlatform: requirePlatformAuth,
+    }),
   );
 
   const entitlementsService = createEntitlementsService({ db });

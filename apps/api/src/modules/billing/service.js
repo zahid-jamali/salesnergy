@@ -400,19 +400,32 @@ export function createEntitlementsService({ db }) {
           );
         }
 
-        const submission = await billingRepo.createPaymentSubmission(trx, {
-          tenant_id: auth.tenantId,
-          invoice_id: invoice.id,
-          amount: input.amount,
-          currency: 'PKR',
-          bank_name: input.bankName,
-          transaction_reference: input.transactionReference.trim(),
-          payment_date: input.paymentDate,
-          payer_name: input.payerName.trim(),
-          proof_file_path: input.proofFilePath ?? null,
-          notes: input.notes ?? null,
-          status: 'submitted',
-        });
+        let submission;
+        try {
+          submission = await billingRepo.createPaymentSubmission(trx, {
+            tenant_id: auth.tenantId,
+            invoice_id: invoice.id,
+            amount: input.amount,
+            currency: 'PKR',
+            bank_name: input.bankName,
+            transaction_reference: input.transactionReference.trim(),
+            payment_date: input.paymentDate,
+            payer_name: input.payerName.trim(),
+            proof_file_path: input.proofFilePath ?? null,
+            notes: input.notes ?? null,
+            status: 'submitted',
+          });
+        } catch (err) {
+          // One waiting proof per invoice (database rule).
+          if (/** @type {any} */ (err)?.code === '23505') {
+            throw new AppError(
+              'PAYMENT_ALREADY_WAITING',
+              409,
+              'A payment for this invoice is already waiting for review.',
+            );
+          }
+          throw err;
+        }
 
         // Update invoice status to 'submitted'
         await billingRepo.updateInvoiceStatus(trx, invoice.id, 'submitted');
@@ -444,71 +457,6 @@ export function createEntitlementsService({ db }) {
       return inTenant(auth.tenantId, auth.userId, (trx) =>
         billingRepo.listPaymentSubmissions(trx, auth.tenantId, invoiceId),
       );
-    },
-
-    /**
-     * Lists verification queue for platform administrators.
-     */
-    async listVerificationQueue() {
-      return billingRepo.listVerificationQueue(db);
-    },
-
-    /**
-     * Approves or rejects a payment submission (platform manager only).
-     * @param {AuthContext} reviewerAuth
-     * @param {string} submissionId
-     * @param {{ action: 'approve' | 'reject', reason?: string }} review
-     * @param {RequestMeta} [_meta]
-     */
-    async reviewPayment(reviewerAuth, submissionId, review, _meta) {
-      if (!reviewerAuth.userId) {
-        throw new AppError('UNAUTHENTICATED', 401, 'Reviewer authentication required.');
-      }
-
-      if (review.action === 'approve') {
-        const ok = await billingRepo.approvePaymentSubmission(
-          db,
-          submissionId,
-          reviewerAuth.userId,
-        );
-        if (!ok) {
-          throw new AppError(
-            'PAYMENT_APPROVAL_FAILED',
-            400,
-            'Could not approve payment submission.',
-          );
-        }
-
-        return { success: true, status: 'approved' };
-      }
-
-      if (review.action === 'reject') {
-        if (!review.reason || !review.reason.trim()) {
-          throw new AppError(
-            'REASON_REQUIRED',
-            400,
-            'A reason is required when rejecting a payment.',
-          );
-        }
-
-        const ok = await billingRepo.rejectPaymentSubmission(
-          db,
-          submissionId,
-          reviewerAuth.userId,
-          review.reason.trim(),
-        );
-        if (!ok) {
-          throw new AppError(
-            'PAYMENT_REJECTION_FAILED',
-            400,
-            'Could not reject payment submission.',
-          );
-        }
-
-        return { success: true, status: 'rejected' };
-      }
-
-      throw new AppError('INVALID_ACTION', 400, 'Action must be approve or reject.');
     },
   };
 }

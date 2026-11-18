@@ -12,12 +12,15 @@ describe.skipIf(!hasAdminUrl)('setupDatabase safety', () => {
     const other = new URL(asAdminUser);
     other.username = 'sn_never_created_app';
     other.password = 'whatever-password';
+    const platform = new URL(other);
+    platform.username = 'sn_never_created_platform';
 
     await expect(
       setupDatabase({
         adminUrl: admin.toString(),
         ownerUrl: asAdminUser.toString(),
         appUrl: other.toString(),
+        platformUrl: platform.toString(),
         strict: false,
       }),
     ).rejects.toThrow(/is a superuser/);

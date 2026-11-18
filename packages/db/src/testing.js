@@ -41,27 +41,38 @@ export async function createTestDatabase() {
   const database = `sn_test_${suffix}`;
   const ownerRole = `sn_test_owner_${suffix}`;
   const appRole = `sn_test_app_${suffix}`;
+  const platformRole = `sn_test_platform_${suffix}`;
   const ownerUrl = urlFor(ownerRole, randomBytes(18).toString('hex'), database);
   const appUrl = urlFor(appRole, randomBytes(18).toString('hex'), database);
+  const platformUrl = urlFor(platformRole, randomBytes(18).toString('hex'), database);
 
-  await setupDatabase({ adminUrl: /** @type {string} */ (adminUrl), ownerUrl, appUrl });
+  await setupDatabase({
+    adminUrl: /** @type {string} */ (adminUrl),
+    ownerUrl,
+    appUrl,
+    platformUrl,
+  });
   const ownerDb = createDb(ownerUrl);
   await ownerDb.migrate.latest();
   const appDb = createDb(appUrl);
+  const platformDb = createDb(platformUrl);
 
   return {
     ownerDb,
     appDb,
     appUrl,
+    platformDb,
+    platformRole,
     appRole,
     ownerRole,
     async cleanup() {
       await appDb.destroy();
+      await platformDb.destroy();
       await ownerDb.destroy();
       await dropDatabase({
         adminUrl: /** @type {string} */ (adminUrl),
         database,
-        roles: [ownerRole, appRole],
+        roles: [ownerRole, appRole, platformRole],
       });
     },
   };

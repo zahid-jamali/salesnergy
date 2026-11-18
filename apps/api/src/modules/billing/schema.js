@@ -29,8 +29,3 @@ export const submitPaymentSchema = z.object({
   proofFilePath: z.string().trim().optional(),
   notes: z.string().trim().max(500).optional(),
 });
-
-export const reviewPaymentSchema = z.object({
-  action: z.enum(['approve', 'reject']),
-  reason: z.string().trim().max(500).optional(),
-});

@@ -10,6 +10,8 @@ const configSchema = z
     API_PORT: z.coerce.number().int().min(1).max(65535).default(4000),
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
     DATABASE_URL: z.string().url(),
+    // Separate role for Salesnergy team work across companies (payment review). Required in production.
+    DATABASE_PLATFORM_URL: z.string().url().optional(),
     // Optional until a feature needs Redis (rate limits, caches, queues). Local dev runs without it.
     REDIS_URL: z.string().url().optional(),
     JWT_ACCESS_SECRET: z.string().min(1),
@@ -43,6 +45,7 @@ const configSchema = z
       'SMTP_USER',
       'SMTP_PASSWORD',
       'MAIL_FROM',
+      'DATABASE_PLATFORM_URL',
     ])) {
       if (!cfg[key])
         ctx.addIssue({ code: 'custom', path: [key], message: 'is required in production' });

@@ -35,6 +35,24 @@ export function grantToApp(knex, privileges, target) {
 }
 
 /**
+ * Grants privileges to the platform role (Salesnergy team work across companies, goal 9).
+ * @param {import('knex').Knex} knex
+ * @param {string} privileges
+ * @param {string} target
+ */
+export function grantToPlatform(knex, privileges, target) {
+  check(PRIVILEGES, privileges, 'privileges');
+  check(TARGET, target, 'target');
+  return knex.raw(`
+    do $$
+    begin
+      execute format('grant ${privileges} on ${target} to %I', current_setting('salesnergy.platform_role'));
+    end
+    $$;
+  `);
+}
+
+/**
  * Takes privileges away from the app role (same input checks as grantToApp).
  * @param {import('knex').Knex} knex
  * @param {string} privileges

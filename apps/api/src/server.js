@@ -15,14 +15,18 @@ try {
 const logger = createLogger(config);
 // The API always connects as the app role (DATABASE_URL), never the owner or admin.
 const db = createDb(config.DATABASE_URL);
+// Platform (Salesnergy team) work uses its own least-privilege role.
+const platformDb = config.DATABASE_PLATFORM_URL ? createDb(config.DATABASE_PLATFORM_URL) : null;
 const mailer = createMailer(config, logger);
-const server = createApp({ config, logger, db, mailer }).listen(config.API_PORT, () => {
+const server = createApp({ config, logger, db, mailer, platformDb }).listen(config.API_PORT, () => {
   logger.info({ port: config.API_PORT }, 'api listening');
 });
 
 function shutdown(signal) {
   logger.info({ signal }, 'shutting down');
-  server.close(() => db.destroy().finally(() => process.exit(0)));
+  server.close(() =>
+    Promise.allSettled([db.destroy(), platformDb?.destroy()]).finally(() => process.exit(0)),
+  );
   setTimeout(() => process.exit(1), 10_000).unref();
 }
 process.on('SIGTERM', shutdown);

@@ -12,6 +12,17 @@ Blockers / questions: ...
 
 ---
 
+## 2026-11-18 | Claude Code | goal 9 (slices 2 and 4)
+Done:
+- Salesnergy billing staff can now review bank transfer payments: see the waiting payments of all companies, then approve, reject or ask for more information (with a reason the company sees).
+- This runs on a separate, limited database user (`DATABASE_PLATFORM_URL`); company logins and the company database user can never reach it.
+- Safety rules checked by the database itself: only billing staff with two-step sign-in may decide; a payment is reviewed once; a cancelled invoice or an older invoice (after a newer one is paid) cannot be approved; one waiting payment per invoice; a refused bank reference can be sent again.
+- The reviewer must confirm warnings (wrong amount, reused reference) before approving. On approval the package becomes active for a full period starting now (or after the time already paid). Every decision and every refused attempt is recorded, and the company sees the decision in its own activity log.
+- Security review done; its findings fixed. 306 tests pass.
+Next: slice 3 (platform managers with Support/Billing/Product and invite-based two-step sign-in) and slice 5 (companies and packages).
+Blockers / questions:
+- Owner: `.env` needs a fourth database line, `DATABASE_PLATFORM_URL=postgres://salesnergy_platform:PASSWORD@localhost:5432/salesnergy`, then run `pnpm db:setup` again.
+
 ## 2026-11-18 | Claude Code | goal 9 (slice 1 of 7)
 Done:
 - Salesnergy team accounts: separate login for the admin portal, with its own tokens that never work on company pages (and company logins never work on admin pages).
