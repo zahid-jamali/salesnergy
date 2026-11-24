@@ -4,6 +4,15 @@ Newest entry on top. Every agent session ends with a short entry (use the `updat
 
 Format:
 ```
+## 2026-11-24 | Claude Code | goal 11 (slices 1-2 of 5)
+Done:
+- Company settings after setup: the owner (or anyone with "Change company settings") can view and change company details, contact, currency, financial year, date format and tax rates. Tax rates are kept exact. Two people editing at once cannot overwrite each other; every change is recorded with old and new values.
+- Document numbers: each company gets its own numbers for quotations, sales orders, invoices, delivery notes and purchase orders, for example INV-2026-0001. Prefixes can be changed; numbers restart every financial year, never repeat and leave no gaps (tested with 15 saves at the same moment).
+- Fixed a gap from goal 6: finishing the setup wizard now gives the company its starting roles, levels and departments (before, only the Owner role existed).
+- 417 tests pass.
+Next: slice 3 (company UI settings: text size, density, renamed words, logo) and slice 4 (document templates with preview).
+Blockers / questions: none.
+
 ## 2026-11-24 | Claude Code | goal 9 security fix
 Done:
 - Checked progress: goals 2-10 completed (5-10 by Antigravity), 394 tests passing before this fix.

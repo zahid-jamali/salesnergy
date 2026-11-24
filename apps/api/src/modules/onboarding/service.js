@@ -10,9 +10,12 @@ import { getStepSchema } from './schema.js';
 
 /**
  * Creates the onboarding service.
- * @param {{ db: import('knex').Knex }} deps
+ * @param {{
+ *   db: import('knex').Knex,
+ *   accessService: Pick<import('../access/service.js').AccessService, 'seedCompanyAccess'>,
+ * }} deps
  */
-export function createOnboardingService({ db }) {
+export function createOnboardingService({ db, accessService }) {
   /**
    * @template T
    * @param {string} tenantId
@@ -129,6 +132,8 @@ export function createOnboardingService({ db }) {
         if (!ok) {
           throw new AppError('INTERNAL_ERROR', 500, 'Could not activate company account.');
         }
+        // Starting roles, levels and departments (docs/product/company-onboarding.md, 'On finish').
+        await accessService.seedCompanyAccess(trx, auth.tenantId);
 
         await repo.saveStepProgress(trx, auth.tenantId, 10, { confirmed: true }, [10], 10);
 

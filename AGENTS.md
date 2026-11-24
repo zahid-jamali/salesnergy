@@ -55,6 +55,7 @@ Local setup has no Docker: PostgreSQL runs as a normal Windows install (port 543
 | Packages, billing | `docs/product/packages-and-billing.md` |
 | Sales, quotations, targets | `docs/product/sales-and-quotations.md` |
 | Company UI settings | `docs/product/company-ui-settings.md` |
+| Company settings, document numbers | `docs/planning/goal-11-plan.md` (number series: call `next_document_number(doc_type)` inside the transaction that saves the document) |
 | Folder layout, libraries | `docs/architecture/stack-and-structure.md` |
 | Database, RLS | `docs/architecture/multi-tenancy-and-rls.md` |
 | REST and GraphQL | `docs/architecture/api-rest-graphql.md` |

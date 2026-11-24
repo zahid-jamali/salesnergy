@@ -12,6 +12,8 @@ import { createAuthService } from './modules/auth/service.js';
 import { createTokenService } from './modules/auth/tokens.js';
 import { createRequirePermission } from './middleware/require-permission.js';
 import { accessRoutes } from './modules/access/routes.js';
+import { settingsRoutes } from './modules/settings/routes.js';
+import { createSettingsService } from './modules/settings/service.js';
 import { createAccessService } from './modules/access/service.js';
 import { onboardingRoutes } from './modules/onboarding/routes.js';
 import { createOnboardingService } from './modules/onboarding/service.js';
@@ -164,8 +166,16 @@ export function createApp({
   const accessService = createAccessService({ db });
   const requirePermission = createRequirePermission(accessService);
   app.use('/api/v1', accessRoutes({ accessService, authenticate: requireAuth, requirePermission }));
+  app.use(
+    '/api/v1/settings',
+    settingsRoutes({
+      service: createSettingsService({ db }),
+      authenticate: requireAuth,
+      requirePermission,
+    }),
+  );
 
-  const onboardingService = createOnboardingService({ db });
+  const onboardingService = createOnboardingService({ db, accessService });
   app.use('/api/v1/onboarding', onboardingRoutes({ onboardingService, authenticate: requireAuth }));
 
   const storageDriver = new LocalDiskDriver({ storagePath: config.STORAGE_PATH });
