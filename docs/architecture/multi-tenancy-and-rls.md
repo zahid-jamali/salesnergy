@@ -15,6 +15,7 @@ Tenant = one company. A tenant must never see another tenant's data, files, chat
 - Grant the app role only what it needs, per table. Example: `users` has no DELETE (soft delete) and no SELECT on `password_hash`.
 - Foreign keys to tenant tables are composite, `(tenant_id, x_id) references x (tenant_id, id)`, so a row can never point into another company. Every tenant table needs `unique (tenant_id, id)`.
 - Functions are not executable by PUBLIC. Grant EXECUTE to the app role explicitly.
+- Never grant a company (tenant) table to the platform role: any role can set `app.tenant_id` itself, so the grant would open every company. Give the platform side a SECURITY DEFINER function that checks the platform user (and consent where needed).
 - `withTenant(db, fn)` and `runInTenantContext({ tenantId, userId }, fn)` are exported by `@salesnergy/db`. Isolation tests live in `packages/db/test/` and use the harness in `harness.js`.
 
 ## Request flow

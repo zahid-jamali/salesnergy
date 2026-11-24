@@ -4,6 +4,16 @@ Newest entry on top. Every agent session ends with a short entry (use the `updat
 
 Format:
 ```
+## 2026-11-24 | Claude Code | goal 9 security fix
+Done:
+- Checked progress: goals 2-10 completed (5-10 by Antigravity), 394 tests passing before this fix.
+- Found and fixed a hole in the admin side: the Salesnergy (platform) database user could read any company's users (including password hashes), profiles, subscriptions and file list by setting the company context itself, without the company's consent. It now reaches company data only through checked database functions; support diagnostics still require the company's consent.
+- The company detail shown in the admin portal no longer includes tax numbers, addresses, tax rates or settings (billing and product staff must not see company business data).
+- 8 new tests prove it; 402 tests pass.
+Next: goal 11 (company settings, UI settings and document formats).
+Blockers / questions:
+- Not done: a full security review of the rest of the goal 9 admin work (managers, tenant management, admin screens).
+
 ## YYYY-MM-DD | tool (Claude Code / Antigravity) | goal numbers
 Done: ...
 Next: ...

@@ -53,6 +53,24 @@ export function grantToPlatform(knex, privileges, target) {
 }
 
 /**
+ * Takes privileges away from the platform role.
+ * @param {import('knex').Knex} knex
+ * @param {string} privileges
+ * @param {string} target
+ */
+export function revokeFromPlatform(knex, privileges, target) {
+  check(PRIVILEGES, privileges, 'privileges');
+  check(TARGET, target, 'target');
+  return knex.raw(`
+    do $$
+    begin
+      execute format('revoke ${privileges} on ${target} from %I', current_setting('salesnergy.platform_role'));
+    end
+    $$;
+  `);
+}
+
+/**
  * Takes privileges away from the app role (same input checks as grantToApp).
  * @param {import('knex').Knex} knex
  * @param {string} privileges
