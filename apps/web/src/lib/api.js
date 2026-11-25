@@ -200,10 +200,39 @@ export function createApiClient({
     getPaymentSubmissions: () => authed('GET', '/billing/payments'),
     /** For tests. */
     uiConfig: () => authed('GET', '/ui-config/me'),
+    /** @param {string} docType @param {object} [template] unsaved draft to preview */
+    documentPreview: (docType, template) =>
+      authed(
+        'POST',
+        `/settings/documents/${encodeURIComponent(docType)}/preview`,
+        template ? { template } : {},
+      ),
     /** @param {{ textSize?: 'normal' | 'large', density?: 'comfortable' | 'compact' }} input */
     saveMyUiConfig: (input) => authed('PUT', '/ui-config/me', input),
     /** @param {string} fileId */
     fileBlob: (fileId) => authedBlob(`/files/${encodeURIComponent(fileId)}/download`),
+    getCompanySettings: () => authed('GET', '/settings/company'),
+    /** @param {object} data */
+    updateCompanySettings: (data) => authed('PUT', '/settings/company', data),
+    getNumberSeries: () => authed('GET', '/settings/numbering'),
+    /** @param {Array<{ docType: string, prefix: string, padding: number }>} series */
+    updateNumberSeries: (series) => authed('PUT', '/settings/numbering', { series }),
+    getDocumentTemplates: () => authed('GET', '/settings/documents'),
+    /** @param {string} docType */
+    getDocumentTemplate: (docType) =>
+      authed('GET', `/settings/documents/${encodeURIComponent(docType)}`),
+    /** @param {string} docType @param {object} template @param {number} version */
+    saveDocumentTemplate: (docType, template, version) =>
+      authed('PUT', `/settings/documents/${encodeURIComponent(docType)}`, { template, version }),
+    /** @param {string} docType @param {number} version */
+    resetDocumentTemplate: (docType, version) =>
+      authed('DELETE', `/settings/documents/${encodeURIComponent(docType)}`, { version }),
+    getCompanyUiConfig: () => authed('GET', '/ui-config'),
+    /** @param {object} config @param {number} version */
+    saveCompanyUiConfig: (config, version) =>
+      authed('PUT', '/ui-config/company', { config, version }),
+    /** @param {number} version */
+    resetCompanyUiConfig: (version) => authed('DELETE', '/ui-config/company', { version }),
     hasAccessToken: () => accessToken !== null,
   };
 }

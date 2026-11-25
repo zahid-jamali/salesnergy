@@ -1,12 +1,14 @@
 import { Navigate, Route, Routes } from 'react-router';
 import { PublicOnly, RequireAuth } from './components/Layouts.jsx';
 import { BillingPage } from './pages/BillingPage.jsx';
+import { DocumentPreviewPage } from './pages/DocumentPreviewPage.jsx';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage.jsx';
 import { HomePage } from './pages/HomePage.jsx';
 import { LoginPage } from './pages/LoginPage.jsx';
 import { OnboardingPage } from './pages/OnboardingPage.jsx';
 import { ResetPasswordPage } from './pages/ResetPasswordPage.jsx';
 import { SecurityPage } from './pages/SecurityPage.jsx';
+import { SettingsPage } from './pages/SettingsPage.jsx';
 import { SignupPage } from './pages/SignupPage.jsx';
 import { TwoFactorPage } from './pages/TwoFactorPage.jsx';
 import { VerifyPage } from './pages/VerifyPage.jsx';
@@ -29,6 +31,8 @@ export function App() {
         <Route path="/onboarding" element={<OnboardingPage />} />
         <Route path="/account/security" element={<SecurityPage />} />
         <Route path="/billing" element={<BillingPage />} />
+        <Route path="/settings" element={<SettingsPage />} />
+        <Route path="/settings/documents/:docType/preview" element={<DocumentPreviewPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

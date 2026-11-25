@@ -39,7 +39,7 @@ export function AppLayout() {
   const { logoUrl } = useUiConfig();
   return (
     <div className="min-h-screen bg-page text-ink">
-      <header className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-2 sm:px-6">
+      <header className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-2 sm:px-6 print:hidden">
         <Link to="/" className="flex items-center gap-2 no-underline">
           {/* The company logo when one is set, otherwise the Salesnergy mark. */}
           <img src={logoUrl ?? logoMark} alt="" className="h-8 w-auto max-w-40 object-contain" />
@@ -50,6 +50,7 @@ export function AppLayout() {
         <nav aria-label="Your account" className="ms-auto flex flex-wrap items-center gap-4">
           <span className="text-ink-secondary">{user?.fullName}</span>
           <Link to="/billing">Billing</Link>
+          <Link to="/settings">Settings</Link>
           <Link to="/account/security">Account security</Link>
           <Button variant="secondary" onClick={() => signOut()}>
             Sign out

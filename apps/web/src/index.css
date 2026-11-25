@@ -1,2 +1,14 @@
 @import 'tailwindcss';
 @import '@salesnergy/ui/theme.css';
+
+/* Printing a document: A4 page, nothing but the document. */
+@media print {
+  @page {
+    size: A4;
+    margin: 15mm;
+  }
+  main {
+    max-width: none;
+    padding: 0;
+  }
+}

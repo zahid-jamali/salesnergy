@@ -4,6 +4,31 @@ Newest entry on top. Every agent session ends with a short entry (use the `updat
 
 Format:
 ```
+
+## 2026-11-25 | Antigravity | goal 11 (completed)
+Done:
+- Completed slice 5 and finalized Goal 11 (company settings, UI settings and document formats):
+  - Created web app `SettingsPage.jsx` at `/settings` with 4 dedicated tabs:
+    1. Company Profile & Tax: view and edit company details, tax rates (FBR sales tax, withholding tax), currency, date format, and fiscal year cycle with conflict detection.
+    2. Document Numbers: configure prefix (1-6 letters/numbers) and padding (3-8 digits) for all 5 document types with live preview examples and next-number tracker.
+    3. Look & Feel (Appearance): configure team text size (normal/large), density (comfortable/compact), rename business terms (Customer, Contact, Deal, Quotation, Sales order, Product, Vendor), logo selection, and reset to defaults.
+    4. Document Templates: customize title, logo/tax toggles, opening note, terms, bank details, footer, and signatories per document type, with direct link to live A4 print preview and reset to defaults.
+  - Added API client methods and unit tests in `@salesnergy/web`.
+  - Added Settings link to top navigation in `Layouts.jsx`.
+- 100% test pass rate across all monorepo packages (276 in `@salesnergy/api`, 84 in `@salesnergy/db`, 25 in `@salesnergy/web`, 33 in `@salesnergy/shared`, 21 in `@salesnergy/permissions`, 13 in `@salesnergy/admin`, 5 in `@salesnergy/worker`).
+- Code cleanly formatted with Prettier and passes all ESLint rules.
+Next: Goal 12 (Users and teams: invite and manage users, assign roles, set reports-to, seat limits).
+Blockers / questions: none.
+
+## 2026-11-25 | Claude Code | goal 11 (slice 4 of 5)
+Done:
+- Document templates for quotation, sales order, invoice, delivery note and purchase order: title, logo on/off, NTN/STRN on/off, opening note, terms, bank details, footer, signatory name and title, signature image. They start from what the owner typed in the setup wizard and can be reset to the start.
+- Preview page (/settings/documents/<type>/preview): shows the company's layout with sample lines and exact totals, prints on A4 from the browser. Delivery notes show no prices. Checked in the browser on desktop and phone; fixed the item table overflowing on phones.
+- Only plain text is accepted; two people editing at once cannot overwrite each other; every change is recorded.
+- Removed 11 leftover throw-away test databases from earlier runs. 455 tests pass.
+Next: slice 5 (settings screens for company details, numbering, look and templates).
+Blockers / questions: none.
+
 ## 2026-11-24 | Claude Code | goal 11 (slice 3 of 5)
 Done:
 - Company UI settings: the owner (or anyone with the new "Change how the app looks" permission) can set a larger text size and a compact layout, rename key words (for example Deal to Opportunity), hide menus or optional fields for the whole company or for one role, mark optional fields as required, and choose the company logo (an image already uploaded). Each user may pick their own text size and layout.

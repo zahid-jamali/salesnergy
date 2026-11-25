@@ -16,6 +16,7 @@ import { settingsRoutes } from './modules/settings/routes.js';
 import { uiConfigRoutes } from './modules/ui-config/routes.js';
 import { createUiConfigService } from './modules/ui-config/service.js';
 import { createSettingsService } from './modules/settings/service.js';
+import { createTemplatesService } from './modules/settings/templates-service.js';
 import { createAccessService } from './modules/access/service.js';
 import { onboardingRoutes } from './modules/onboarding/routes.js';
 import { createOnboardingService } from './modules/onboarding/service.js';
@@ -180,6 +181,7 @@ export function createApp({
     '/api/v1/settings',
     settingsRoutes({
       service: createSettingsService({ db }),
+      templates: createTemplatesService({ db }),
       authenticate: requireAuth,
       requirePermission,
     }),

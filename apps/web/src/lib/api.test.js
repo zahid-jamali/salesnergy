@@ -239,6 +239,69 @@ describe('api client', () => {
   });
 });
 
+describe('settings api', () => {
+  it('calls company settings and numbering endpoints', async () => {
+    const { fn, calls } = fakeFetch([
+      [200, { data: { company: { legalName: 'Apex' } } }],
+      [200, { data: { company: { legalName: 'Apex Ltd' } } }],
+      [200, { data: { series: [] } }],
+      [200, { data: { series: [{ docType: 'invoice', prefix: 'INV', padding: 4 }] } }],
+    ]);
+    const api = createApiClient({ fetch: fn });
+    await api.getCompanySettings();
+    expect(calls[0].url).toBe('/api/v1/settings/company');
+    expect(calls[0].method).toBe('GET');
+
+    await api.updateCompanySettings({ legalName: 'Apex Ltd', version: 1 });
+    expect(calls[1].url).toBe('/api/v1/settings/company');
+    expect(calls[1].method).toBe('PUT');
+
+    await api.getNumberSeries();
+    expect(calls[2].url).toBe('/api/v1/settings/numbering');
+
+    await api.updateNumberSeries([{ docType: 'invoice', prefix: 'INV', padding: 4 }]);
+    expect(calls[3].url).toBe('/api/v1/settings/numbering');
+    expect(calls[3].method).toBe('PUT');
+  });
+
+  it('calls document templates and ui config endpoints', async () => {
+    const { fn, calls } = fakeFetch([
+      [200, { data: { templates: [] } }],
+      [200, { data: { template: { headerTitle: 'INV' }, version: 1 } }],
+      [200, { data: { template: { headerTitle: 'INVOICE' }, version: 2 } }],
+      [200, { data: { template: null, version: 3 } }],
+      [200, { data: { company: null, version: 1 } }],
+      [200, { data: { company: { textSize: 'large' }, version: 2 } }],
+      [200, { data: { company: null, version: 3 } }],
+    ]);
+    const api = createApiClient({ fetch: fn });
+    await api.getDocumentTemplates();
+    expect(calls[0].url).toBe('/api/v1/settings/documents');
+
+    await api.getDocumentTemplate('invoice');
+    expect(calls[1].url).toBe('/api/v1/settings/documents/invoice');
+
+    await api.saveDocumentTemplate('invoice', { headerTitle: 'INVOICE' }, 1);
+    expect(calls[2].url).toBe('/api/v1/settings/documents/invoice');
+    expect(calls[2].method).toBe('PUT');
+
+    await api.resetDocumentTemplate('invoice', 2);
+    expect(calls[3].url).toBe('/api/v1/settings/documents/invoice');
+    expect(calls[3].method).toBe('DELETE');
+
+    await api.getCompanyUiConfig();
+    expect(calls[4].url).toBe('/api/v1/ui-config');
+
+    await api.saveCompanyUiConfig({ textSize: 'large' }, 1);
+    expect(calls[5].url).toBe('/api/v1/ui-config/company');
+    expect(calls[5].method).toBe('PUT');
+
+    await api.resetCompanyUiConfig(2);
+    expect(calls[6].url).toBe('/api/v1/ui-config/company');
+    expect(calls[6].method).toBe('DELETE');
+  });
+});
+
 describe('private files', () => {
   it('downloads with the access token and refreshes once when it expired', async () => {
     const { fn, calls } = fakeFetch([

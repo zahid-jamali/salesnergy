@@ -268,4 +268,106 @@ describe.skipIf(!hasAdminUrl)('company settings (real Postgres)', () => {
       ).rejects.toThrow(/permission denied/);
     });
   });
+
+  describe('document templates', () => {
+    const docs = (who, path = '', method = 'get', body) =>
+      request(app)[method](`/api/v1/settings/documents${path}`).set(bearer(token[who])).send(body);
+
+    it('starts every document type from a template built from the wizard', async () => {
+      const res = await docs('a');
+      expect(res.status).toBe(200);
+      expect(res.body.data.map((d) => d.docType)).toEqual([
+        'quotation',
+        'sales_order',
+        'invoice',
+        'delivery_note',
+        'purchase_order',
+      ]);
+      expect(res.body.data.every((d) => d.isDefault && d.version === 0)).toBe(true);
+      expect(res.body.data.find((d) => d.docType === 'invoice').template.headerTitle).toBe(
+        'SALES TAX INVOICE',
+      );
+    });
+
+    it('needs the settings permissions', async () => {
+      expect((await docs('exec')).status).toBe(403);
+      expect(
+        (await docs('exec', '/quotation', 'put', { template: { headerTitle: 'X' }, version: 0 }))
+          .status,
+      ).toBe(403);
+    });
+
+    it('saves a template, refuses unknown fields and old copies, and records the change', async () => {
+      const template = {
+        headerTitle: 'PRICE QUOTATION',
+        terms: 'Valid for 10 days.',
+        signatoryName: 'Ali Khan',
+        signatoryTitle: 'Sales Manager',
+      };
+      const saved = await docs('a', '/quotation', 'put', { template, version: 0 });
+      expect(saved.status).toBe(200);
+      expect(saved.body.data).toMatchObject({
+        version: 1,
+        isDefault: false,
+        template: { headerTitle: 'PRICE QUOTATION', showLogo: true },
+      });
+      expect(
+        (
+          await docs('a', '/quotation', 'put', {
+            template: { ...template, html: '<b>x</b>' },
+            version: 1,
+          })
+        ).status,
+      ).toBe(400);
+      expect((await docs('a', '/quotation', 'put', { template, version: 0 })).status).toBe(409);
+      expect((await docs('a', '/receipt', 'put', { template, version: 0 })).status).toBe(400);
+      const audit = await t
+        .ownerDb('audit_log')
+        .where({ tenant_id: company.a, action: 'settings.document_template_updated' })
+        .first();
+      expect(audit.new_values.template.headerTitle).toBe('PRICE QUOTATION');
+    });
+
+    it('previews with company details and exact sample totals', async () => {
+      const res = await docs('a', '/quotation/preview', 'post', {});
+      expect(res.status).toBe(200);
+      const { template, company: c, sample } = res.body.data;
+      expect(template.headerTitle).toBe('PRICE QUOTATION');
+      expect(c).toMatchObject({
+        name: 'Alpha IT',
+        legalName: 'Alpha Traders Pvt Ltd',
+        city: 'Lahore',
+      });
+      expect(sample.number).toMatch(/^QT-\d{4}-0001$/);
+      // 5 x 285,000 + 1,450,000 + 35,000 = 2,910,000; sales tax at the company rate of 17.50%.
+      expect(sample).toMatchObject({
+        subtotal: '2910000.00',
+        taxRate: '17.50',
+        tax: '509250.00',
+        total: '3419250.00',
+      });
+    });
+
+    it('previews a draft without saving it', async () => {
+      const res = await docs('a', '/quotation/preview', 'post', {
+        template: { headerTitle: 'DRAFT TITLE', showCompanyTaxNumbers: false },
+      });
+      expect(res.body.data.template.headerTitle).toBe('DRAFT TITLE');
+      expect(res.body.data.company.ntn).toBe('');
+      expect((await docs('a', '/quotation')).body.data.template.headerTitle).toBe(
+        'PRICE QUOTATION',
+      );
+    });
+
+    it('resets to the starting template, and other companies are untouched', async () => {
+      const reset = await docs('a', '/quotation', 'delete', { version: 1 });
+      expect(reset.status).toBe(200);
+      expect(reset.body.data).toMatchObject({
+        isDefault: true,
+        version: 0,
+        template: { headerTitle: 'QUOTATION' },
+      });
+      expect((await docs('b', '/quotation')).body.data.isDefault).toBe(true);
+    });
+  });
 });
