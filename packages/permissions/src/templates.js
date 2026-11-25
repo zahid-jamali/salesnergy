@@ -26,6 +26,7 @@ export const ROLE_TEMPLATES = Object.freeze([
     grants: [
       allow('company.settings.view'),
       allow('company.settings.update'),
+      allow('company.ui.manage'),
       allow('company.user.view', 'all'),
       allow('company.user.manage', 'all'),
       allow('company.role.view'),

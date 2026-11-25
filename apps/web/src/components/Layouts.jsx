@@ -3,6 +3,7 @@ import { Button } from '@salesnergy/ui';
 import logo from '@salesnergy/ui/assets/logo.png';
 import logoMark from '@salesnergy/ui/assets/logo-mark.png';
 import { useAuth } from '../auth/AuthContext.jsx';
+import { useUiConfig } from '../ui-config/UiConfigContext.jsx';
 
 /** Full-page "Loading…" while we check whether the user is still signed in. */
 export function LoadingScreen() {
@@ -35,11 +36,13 @@ export function AuthLayout({ title, intro, children }) {
 /** Pages for signed-in users: top bar with logo, company name and the user's menu. */
 export function AppLayout() {
   const { user, signOut } = useAuth();
+  const { logoUrl } = useUiConfig();
   return (
     <div className="min-h-screen bg-page text-ink">
       <header className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-2 sm:px-6">
         <Link to="/" className="flex items-center gap-2 no-underline">
-          <img src={logoMark} alt="" className="h-8 w-auto" />
+          {/* The company logo when one is set, otherwise the Salesnergy mark. */}
+          <img src={logoUrl ?? logoMark} alt="" className="h-8 w-auto max-w-40 object-contain" />
           <span className="font-heading text-lg font-bold">
             {user?.companyName ?? 'Salesnergy'}
           </span>

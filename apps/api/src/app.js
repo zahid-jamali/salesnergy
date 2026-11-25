@@ -13,6 +13,8 @@ import { createTokenService } from './modules/auth/tokens.js';
 import { createRequirePermission } from './middleware/require-permission.js';
 import { accessRoutes } from './modules/access/routes.js';
 import { settingsRoutes } from './modules/settings/routes.js';
+import { uiConfigRoutes } from './modules/ui-config/routes.js';
+import { createUiConfigService } from './modules/ui-config/service.js';
 import { createSettingsService } from './modules/settings/service.js';
 import { createAccessService } from './modules/access/service.js';
 import { onboardingRoutes } from './modules/onboarding/routes.js';
@@ -166,6 +168,14 @@ export function createApp({
   const accessService = createAccessService({ db });
   const requirePermission = createRequirePermission(accessService);
   app.use('/api/v1', accessRoutes({ accessService, authenticate: requireAuth, requirePermission }));
+  app.use(
+    '/api/v1/ui-config',
+    uiConfigRoutes({
+      service: createUiConfigService({ db }),
+      authenticate: requireAuth,
+      requirePermission,
+    }),
+  );
   app.use(
     '/api/v1/settings',
     settingsRoutes({

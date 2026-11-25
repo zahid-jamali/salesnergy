@@ -107,6 +107,22 @@ export function createApiClient({
     }
   }
 
+  /**
+   * Downloads a file the signed-in user may see, as a Blob (for example the company logo).
+   * @param {string} path
+   */
+  async function authedBlob(path) {
+    const get = () =>
+      fetchFn(`${baseUrl}${path}`, {
+        headers: accessToken ? { authorization: `Bearer ${accessToken}` } : {},
+        credentials: 'same-origin',
+      });
+    let res = await get();
+    if (res.status === 401 && (await refresh())) res = await get();
+    if (!res.ok) throw new ApiError(res.status);
+    return res.blob();
+  }
+
   return {
     refresh,
     /** @param {{ companyCode: string, identifier: string, password: string }} input */
@@ -183,6 +199,11 @@ export function createApiClient({
       authed('POST', `/billing/invoices/${encodeURIComponent(invoiceId)}/payments`, data),
     getPaymentSubmissions: () => authed('GET', '/billing/payments'),
     /** For tests. */
+    uiConfig: () => authed('GET', '/ui-config/me'),
+    /** @param {{ textSize?: 'normal' | 'large', density?: 'comfortable' | 'compact' }} input */
+    saveMyUiConfig: (input) => authed('PUT', '/ui-config/me', input),
+    /** @param {string} fileId */
+    fileBlob: (fileId) => authedBlob(`/files/${encodeURIComponent(fileId)}/download`),
     hasAccessToken: () => accessToken !== null,
   };
 }

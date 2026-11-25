@@ -11,6 +11,7 @@ function fakeFetch(responses) {
       ok: status >= 200 && status < 300,
       status,
       json: async () => body,
+      blob: async () => body,
     };
   });
   return { fn, calls };
@@ -235,5 +236,19 @@ describe('api client', () => {
     const subsRes = await api.getPaymentSubmissions();
     expect(subsRes.submissions).toHaveLength(1);
     expect(calls[6].url).toBe('/api/v1/billing/payments');
+  });
+});
+
+describe('private files', () => {
+  it('downloads with the access token and refreshes once when it expired', async () => {
+    const { fn, calls } = fakeFetch([
+      [401, {}],
+      [200, { accessToken: 'AT9', user }],
+      [200, 'LOGO-BYTES'],
+    ]);
+    const api = createApiClient({ fetch: fn });
+    expect(await api.fileBlob('f1')).toBe('LOGO-BYTES');
+    expect(calls[0].url).toBe('/api/v1/files/f1/download');
+    expect(calls[2].headers.authorization).toBe('Bearer AT9');
   });
 });

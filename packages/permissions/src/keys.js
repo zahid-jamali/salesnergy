@@ -12,6 +12,10 @@
 export const PERMISSIONS = Object.freeze({
   'company.settings.view': { label: 'See company settings', scoped: false },
   'company.settings.update': { label: 'Change company settings', scoped: false },
+  'company.ui.manage': {
+    label: 'Change how the app looks for the company (text size, words, menus, logo)',
+    scoped: false,
+  },
 
   'company.user.view': { label: 'See users', scoped: true },
   'company.user.manage': { label: 'Add, change and deactivate users', scoped: true },

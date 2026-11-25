@@ -18,6 +18,16 @@
   --sn-font-body: 'Arimo', Arial, Helvetica, sans-serif;
   --sn-font-size-body: 15px;
   --sn-font-size-input: 16px;
+}
+
+/* Company UI settings (goal 11): set as data attributes on <html> from the effective UI config. */
+:root[data-text-size='large'] {
+  --sn-font-size-body: 17px;
+  --sn-font-size-input: 18px;
+}
+:root[data-density='compact'] {
+  /* Tailwind v4 derives every gap, padding and margin from --spacing. */
+  --spacing: 0.2rem;
 
   --sn-border-width: 1px;
   --sn-radius: 0;

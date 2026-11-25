@@ -4,6 +4,15 @@ Newest entry on top. Every agent session ends with a short entry (use the `updat
 
 Format:
 ```
+## 2026-11-24 | Claude Code | goal 11 (slice 3 of 5)
+Done:
+- Company UI settings: the owner (or anyone with the new "Change how the app looks" permission) can set a larger text size and a compact layout, rename key words (for example Deal to Opportunity), hide menus or optional fields for the whole company or for one role, mark optional fields as required, and choose the company logo (an image already uploaded). Each user may pick their own text size and layout.
+- Only fixed choices and plain words are accepted (no HTML, CSS or script). Two people editing at once cannot overwrite each other, every change is recorded, and "Reset to default" works.
+- The web app now applies the text size, layout and logo after sign-in; cached settings are kept per user so a second person on the same computer never sees another company's settings.
+- 442 tests pass.
+Next: slice 4 (document templates with live preview), then slice 5 (settings screens).
+Blockers / questions: none.
+
 ## 2026-11-24 | Claude Code | goal 11 (slices 1-2 of 5)
 Done:
 - Company settings after setup: the owner (or anyone with "Change company settings") can view and change company details, contact, currency, financial year, date format and tax rates. Tax rates are kept exact. Two people editing at once cannot overwrite each other; every change is recorded with old and new values.
