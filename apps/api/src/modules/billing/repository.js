@@ -88,7 +88,9 @@ export const billingRepo = {
    */
   async getActiveUsersCount(trx, tenantId) {
     const res = await trx('users')
-      .where({ tenant_id: tenantId, status: 'active' })
+      .where({ tenant_id: tenantId })
+      // A seat is taken by active people and by open invitations.
+      .whereIn('status', ['active', 'invited'])
       .whereNull('deleted_at')
       .count('* as count')
       .first();

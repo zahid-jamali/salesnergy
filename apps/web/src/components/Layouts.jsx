@@ -49,6 +49,7 @@ export function AppLayout() {
         </Link>
         <nav aria-label="Your account" className="ms-auto flex flex-wrap items-center gap-4">
           <span className="text-ink-secondary">{user?.fullName}</span>
+          <Link to="/team">Team</Link>
           <Link to="/billing">Billing</Link>
           <Link to="/settings">Settings</Link>
           <Link to="/account/security">Account security</Link>
@@ -73,7 +74,7 @@ export function RequireAuth() {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   if (
     user &&
-    (!user.emailVerified || !user.phoneVerified) &&
+    (!user.emailVerified || (user.phone && !user.phoneVerified)) &&
     !location.pathname.startsWith('/verify')
   ) {
     return <Navigate to="/verify" replace />;
@@ -92,7 +93,7 @@ export function PublicOnly() {
   const { status, user } = useAuth();
   if (status === 'loading') return <LoadingScreen />;
   if (status === 'signedIn') {
-    if (user && (!user.emailVerified || !user.phoneVerified)) {
+    if (user && (!user.emailVerified || (user.phone && !user.phoneVerified))) {
       return <Navigate to="/verify" replace />;
     }
     if (user && user.tenantStatus === 'draft') {

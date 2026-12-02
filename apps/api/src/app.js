@@ -11,7 +11,7 @@ import { authRoutes } from './modules/auth/routes.js';
 import { createAuthService } from './modules/auth/service.js';
 import { createTokenService } from './modules/auth/tokens.js';
 import { createRequirePermission } from './middleware/require-permission.js';
-import { accessRoutes } from './modules/access/routes.js';
+import { accessRoutes, invitationRoutes } from './modules/access/routes.js';
 import { settingsRoutes } from './modules/settings/routes.js';
 import { uiConfigRoutes } from './modules/ui-config/routes.js';
 import { createUiConfigService } from './modules/ui-config/service.js';
@@ -157,17 +157,24 @@ export function createApp({
   );
 
   const entitlementsService = createEntitlementsService({ db });
+  const accessService = createAccessService({
+    db,
+    entitlementsService,
+    mailer,
+    webAppUrl: config.WEB_APP_URL,
+  });
+  // Public step of an invitation; mounted before the /api/v1 routers that require a login.
+  app.use('/api/v1/invitations', invitationRoutes({ accessService }));
+  const requirePermission = createRequirePermission(accessService);
   app.use(
     '/api/v1',
     createBillingRoutes({
       service: entitlementsService,
       authenticate: requireAuth,
-      requirePermission: (key) => createRequirePermission(createAccessService({ db }))(key),
+      requirePermission,
     }),
   );
 
-  const accessService = createAccessService({ db });
-  const requirePermission = createRequirePermission(accessService);
   app.use('/api/v1', accessRoutes({ accessService, authenticate: requireAuth, requirePermission }));
   app.use(
     '/api/v1/ui-config',

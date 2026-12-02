@@ -123,7 +123,7 @@ export function VerifyPage() {
   };
 
   const isEmailVerified = Boolean(user?.emailVerified);
-  const isPhoneVerified = Boolean(user?.phoneVerified);
+  const isPhoneVerified = !user?.phone || Boolean(user?.phoneVerified);
   const allVerified = isEmailVerified && isPhoneVerified;
 
   return (
@@ -200,59 +200,61 @@ export function VerifyPage() {
             )}
           </div>
 
-          {/* SMS Verification Card */}
-          <div className="border border-line p-4">
-            <div className="flex items-center justify-between mb-2">
-              <h2 className="text-base font-bold text-ink">2. Mobile Number</h2>
-              {isPhoneVerified ? (
-                <span className="text-xs bg-black text-white px-2 py-0.5 font-medium">
-                  Verified
-                </span>
-              ) : (
-                <span className="text-xs border border-line px-2 py-0.5 text-ink-secondary">
-                  Pending
-                </span>
+          {/* SMS Verification Card (people invited without a mobile number have none) */}
+          {user?.phone && (
+            <div className="border border-line p-4">
+              <div className="flex items-center justify-between mb-2">
+                <h2 className="text-base font-bold text-ink">2. Mobile Number</h2>
+                {isPhoneVerified ? (
+                  <span className="text-xs bg-black text-white px-2 py-0.5 font-medium">
+                    Verified
+                  </span>
+                ) : (
+                  <span className="text-xs border border-line px-2 py-0.5 text-ink-secondary">
+                    Pending
+                  </span>
+                )}
+              </div>
+              <p className="text-sm text-ink-secondary mb-3">{user?.phone}</p>
+
+              {phoneNotice && (
+                <MessageBar kind="success" className="mb-3">
+                  {phoneNotice}
+                </MessageBar>
+              )}
+              {phoneError && (
+                <MessageBar kind="error" className="mb-3">
+                  {phoneError}
+                </MessageBar>
+              )}
+
+              {!isPhoneVerified && (
+                <form onSubmit={handleVerifyPhone} className="flex flex-col gap-3">
+                  <TextField
+                    label="6-digit SMS code"
+                    placeholder="123456"
+                    maxLength={6}
+                    value={phoneCode}
+                    onChange={(e) => setPhoneCode(e.target.value)}
+                    disabled={phoneBusy}
+                  />
+                  <div className="flex items-center gap-3">
+                    <Button type="submit" busy={phoneBusy} busyText="Verifying…">
+                      Verify mobile
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      disabled={resendPhoneCooldown > 0 || phoneBusy}
+                      onClick={handleResendPhone}
+                    >
+                      {resendPhoneCooldown > 0 ? `Resend (${resendPhoneCooldown}s)` : 'Resend code'}
+                    </Button>
+                  </div>
+                </form>
               )}
             </div>
-            <p className="text-sm text-ink-secondary mb-3">{user?.phone}</p>
-
-            {phoneNotice && (
-              <MessageBar kind="success" className="mb-3">
-                {phoneNotice}
-              </MessageBar>
-            )}
-            {phoneError && (
-              <MessageBar kind="error" className="mb-3">
-                {phoneError}
-              </MessageBar>
-            )}
-
-            {!isPhoneVerified && (
-              <form onSubmit={handleVerifyPhone} className="flex flex-col gap-3">
-                <TextField
-                  label="6-digit SMS code"
-                  placeholder="123456"
-                  maxLength={6}
-                  value={phoneCode}
-                  onChange={(e) => setPhoneCode(e.target.value)}
-                  disabled={phoneBusy}
-                />
-                <div className="flex items-center gap-3">
-                  <Button type="submit" busy={phoneBusy} busyText="Verifying…">
-                    Verify mobile
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    disabled={resendPhoneCooldown > 0 || phoneBusy}
-                    onClick={handleResendPhone}
-                  >
-                    {resendPhoneCooldown > 0 ? `Resend (${resendPhoneCooldown}s)` : 'Resend code'}
-                  </Button>
-                </div>
-              </form>
-            )}
-          </div>
+          )}
         </div>
       )}
     </AuthLayout>

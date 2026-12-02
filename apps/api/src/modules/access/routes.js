@@ -33,9 +33,47 @@ export function accessRoutes({ accessService, authenticate, requirePermission })
     res.json({ data: await accessService.listUsers(res.locals.auth, res.locals.scope) });
   });
 
+  r.get('/users/seats', requirePermission('company.user.view'), async (_req, res) => {
+    res.json({ data: await accessService.getSeatUsage(res.locals.auth) });
+  });
+
+  // Invite: the person receives an email link and chooses their own password.
+  r.post('/users', requirePermission('company.user.manage'), async (req, res) => {
+    const input = s.inviteUserSchema.parse(req.body);
+    res
+      .status(201)
+      .json({ data: await accessService.inviteUser(res.locals.auth, input, metaOf(req)) });
+  });
+
+  r.post('/users/:id/invitation', requirePermission('company.user.manage'), async (req, res) => {
+    const { id } = s.idParam.parse(req.params);
+    await accessService.resendInvitation(res.locals.auth, id, metaOf(req));
+    res.status(204).end();
+  });
+
+  r.delete('/users/:id/invitation', requirePermission('company.user.manage'), async (req, res) => {
+    const { id } = s.idParam.parse(req.params);
+    await accessService.cancelInvitation(res.locals.auth, id, metaOf(req));
+    res.status(204).end();
+  });
+
   r.get('/users/:id', requirePermission('company.user.view'), async (req, res) => {
     const { id } = s.idParam.parse(req.params);
     res.json({ data: await accessService.getUser(res.locals.auth, res.locals.scope, id) });
+  });
+
+  r.patch('/users/:id', requirePermission('company.user.manage'), async (req, res) => {
+    const { id } = s.idParam.parse(req.params);
+    const input = s.updateUserSchema.parse(req.body);
+    res.json({ data: await accessService.updateUser(res.locals.auth, id, input, metaOf(req)) });
+  });
+
+  r.patch('/users/:id/status', requirePermission('company.user.manage'), async (req, res) => {
+    const { id } = s.idParam.parse(req.params);
+    const { status } = s.setUserStatusSchema.parse(req.body);
+    res.json({
+      data: await accessService.setUserStatus(res.locals.auth, id, status, metaOf(req)),
+    });
   });
 
   r.put('/users/:id/roles', requirePermission('company.role.manage'), async (req, res) => {
@@ -109,5 +147,23 @@ export function accessRoutes({ accessService, authenticate, requirePermission })
     res.status(204).end();
   });
 
+  return r;
+}
+
+/**
+ * /api/v1/invitations: public step of an invitation (the person has no login yet).
+ * Mounted before the company routers, which require a login for everything under /api/v1.
+ * @param {{ accessService: import('./service.js').AccessService }} deps
+ */
+export function invitationRoutes({ accessService }) {
+  const r = Router();
+  r.use((_req, res, next) => {
+    res.set('cache-control', 'no-store');
+    next();
+  });
+  r.post('/accept', async (req, res) => {
+    const input = s.acceptInvitationSchema.parse(req.body);
+    res.json({ data: await accessService.acceptInvitation(input, metaOf(req)) });
+  });
   return r;
 }

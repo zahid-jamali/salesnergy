@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router';
 import { PublicOnly, RequireAuth } from './components/Layouts.jsx';
+import { AcceptInvitePage } from './pages/AcceptInvitePage.jsx';
 import { BillingPage } from './pages/BillingPage.jsx';
 import { DocumentPreviewPage } from './pages/DocumentPreviewPage.jsx';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage.jsx';
@@ -10,6 +11,7 @@ import { ResetPasswordPage } from './pages/ResetPasswordPage.jsx';
 import { SecurityPage } from './pages/SecurityPage.jsx';
 import { SettingsPage } from './pages/SettingsPage.jsx';
 import { SignupPage } from './pages/SignupPage.jsx';
+import { TeamPage } from './pages/TeamPage.jsx';
 import { TwoFactorPage } from './pages/TwoFactorPage.jsx';
 import { VerifyPage } from './pages/VerifyPage.jsx';
 
@@ -26,10 +28,12 @@ export function App() {
       <Route path="/verify" element={<VerifyPage />} />
       <Route path="/verify/email" element={<VerifyPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
+      <Route path="/accept-invite" element={<AcceptInvitePage />} />
       <Route element={<RequireAuth />}>
         <Route path="/" element={<HomePage />} />
         <Route path="/onboarding" element={<OnboardingPage />} />
         <Route path="/account/security" element={<SecurityPage />} />
+        <Route path="/team" element={<TeamPage />} />
         <Route path="/billing" element={<BillingPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/settings/documents/:docType/preview" element={<DocumentPreviewPage />} />

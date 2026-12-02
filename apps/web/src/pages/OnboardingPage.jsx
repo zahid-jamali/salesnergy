@@ -680,8 +680,8 @@ export function OnboardingPage() {
                   >
                     <option value="sales_manager">Sales Manager</option>
                     <option value="sales_executive">Sales Executive</option>
-                    <option value="finance">Finance / Accounts</option>
-                    <option value="operations">Operations</option>
+                    <option value="finance_manager">Finance Manager</option>
+                    <option value="operations_manager">Operations Manager</option>
                   </select>
                 </div>
                 <Button

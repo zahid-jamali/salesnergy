@@ -4,7 +4,7 @@ This file is the single progress tracker. Agents update it with the `update-prog
 
 Status values: `Not started`, `In progress`, `Completed`, `On hold`. Effort: Medium or Large (relative size, not time).
 
-**Phase 1 progress: 10 of 26 goals completed.**
+**Phase 1 progress: 11 of 26 goals completed.**
 
 | No. | Goal | Covers | Effort | Status | Notes |
 |---|---|---|---|---|---|
@@ -21,7 +21,7 @@ Status values: `Not started`, `In progress`, `Completed`, `On hold`. Effort: Med
 | 9 | Salesnergy admin portal | Super user and platform managers, tenants, packages, payments, support tools | Large | Completed | All 7 slices completed: platform login with mandatory 2FA, platform managers with role presets, super user CLI, separate platform database user with SECURITY DEFINER functions, payment review queue, cross-tenant management & overrides, package catalog management, consented time-limited support diagnostic access, and React admin frontend (apps/admin on port 5174). 100% tests passing across monorepo |
 | 10 | File storage | StorageService, local driver, validation, quotas, secure download | Medium | Completed | StorageService with LocalDiskDriver (atomic writes, path traversal prevention), magic byte validator (PNG, JPEG, WebP, PDF, DOCX, XLSX, TXT, CSV; SVG & executables strictly rejected), tenant_files table with RLS, tenant_storage_usage function, quota enforcement against package storageGb & maxFileMb, authorized streaming download routes with security headers, cross-tenant isolation verified with real Postgres tests (246 API tests passing, 394+ monorepo tests passing) |
 | 11 | Company settings, UI settings and document formats | Company profile, numbering, tax, currencies, company UI config, quotation/invoice/delivery/PO templates and PDFs | Large | Completed | All 5 slices completed: company profile and tax settings API, gap-free document number series with yearly reset, company UI settings (text size, density, renamed words, menus/fields per role, logo), document templates with live printable A4 preview, and SettingsPage in the web app (/settings) covering profile, numbering, appearance, and templates. 455+ tests pass |
-| 12 | Users and teams | Invite and manage users, assign roles, set reports-to, seat limits | Medium | Not started | |
+| 12 | Users and teams | Invite and manage users, assign roles, set reports-to, seat limits | Medium | Completed | Started by Antigravity, finished by Claude Code. Invite by email (7-day single-use link, person picks own password), resend/cancel, edit, deactivate/reactivate, role, manager and department, seat limit (people + open invitations), wizard step 8 invites sent on finish. Team page (/team) and Accept invitation page (/accept-invite). Security review done and fixed. 476 tests pass |
 | | **C. Sales** | | | | |
 | 13 | Customers, contacts and products | Customers, POCs, brands, products and prices, duplicate checks | Medium | Not started | |
 | 14 | Deals and pipeline | Stages, board view, activities, history, files | Large | Not started | |

@@ -300,6 +300,75 @@ describe('settings api', () => {
     expect(calls[6].url).toBe('/api/v1/ui-config/company');
     expect(calls[6].method).toBe('DELETE');
   });
+
+  it('manages team users, roles, position, and seat usage (goal 12)', async () => {
+    const { fn, calls } = fakeFetch([
+      [200, { data: { usedSeats: 2, maxUsers: 5, availableSeats: 3 } }],
+      [200, { data: [{ id: 'u1', fullName: 'Ali' }] }],
+      [200, { data: { id: 'u2', fullName: 'Bilal' } }],
+      [201, { data: { id: 'u3', fullName: 'Hamza' } }],
+      [200, { data: { id: 'u3', fullName: 'Hamza Tariq' } }],
+      [200, { data: { id: 'u3', status: 'disabled' } }],
+      [200, { data: { id: 'u3', roleIds: ['r1'] } }],
+      [200, { data: { id: 'u3', levelId: 'l1' } }],
+      [200, { data: [{ id: 'r1', name: 'Manager' }] }],
+      [200, { data: { levels: [], departments: [] } }],
+    ]);
+    const api = createApiClient({ fetch: fn });
+
+    await api.getSeatUsage();
+    expect(calls[0].url).toBe('/api/v1/users/seats');
+
+    await api.getUsers();
+    expect(calls[1].url).toBe('/api/v1/users');
+
+    await api.getUser('u2');
+    expect(calls[2].url).toBe('/api/v1/users/u2');
+
+    await api.inviteUser({ fullName: 'Hamza', email: 'hamza@example.test' });
+    expect(calls[3].url).toBe('/api/v1/users');
+    expect(calls[3].method).toBe('POST');
+    expect(JSON.parse(calls[3].body)).not.toHaveProperty('password');
+
+    await api.updateUser('u3', { fullName: 'Hamza Tariq' });
+    expect(calls[4].url).toBe('/api/v1/users/u3');
+    expect(calls[4].method).toBe('PATCH');
+
+    await api.setUserStatus('u3', 'disabled');
+    expect(calls[5].url).toBe('/api/v1/users/u3/status');
+    expect(calls[5].method).toBe('PATCH');
+
+    await api.setUserRoles('u3', ['r1']);
+    expect(calls[6].url).toBe('/api/v1/users/u3/roles');
+    expect(calls[6].method).toBe('PUT');
+
+    await api.setUserPosition('u3', { levelId: 'l1' });
+    expect(calls[7].url).toBe('/api/v1/users/u3/position');
+    expect(calls[7].method).toBe('PATCH');
+
+    await api.getRoles();
+    expect(calls[8].url).toBe('/api/v1/roles');
+
+    await api.getHierarchy();
+    expect(calls[9].url).toBe('/api/v1/hierarchy');
+  });
+
+  it('sends, re-sends and cancels invitations, and accepts one without a login', async () => {
+    const { fn, calls } = fakeFetch([
+      [204, null],
+      [204, null],
+      [200, { data: { companyCode: 'AB12', email: 'sara@example.test' } }],
+    ]);
+    const api = createApiClient({ fetch: fn });
+    await api.resendInvitation('u3');
+    expect(calls[0]).toMatchObject({ url: '/api/v1/users/u3/invitation', method: 'POST' });
+    await api.cancelInvitation('u3');
+    expect(calls[1]).toMatchObject({ url: '/api/v1/users/u3/invitation', method: 'DELETE' });
+    const res = await api.acceptInvitation({ token: 't'.repeat(20), password: 'x' });
+    expect(calls[2]).toMatchObject({ url: '/api/v1/invitations/accept', method: 'POST' });
+    expect(calls[2].headers.authorization).toBeUndefined();
+    expect(res.data.companyCode).toBe('AB12');
+  });
 });
 
 describe('private files', () => {

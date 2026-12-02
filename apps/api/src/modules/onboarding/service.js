@@ -12,7 +12,7 @@ import { getStepSchema } from './schema.js';
  * Creates the onboarding service.
  * @param {{
  *   db: import('knex').Knex,
- *   accessService: Pick<import('../access/service.js').AccessService, 'seedCompanyAccess'>,
+ *   accessService: Pick<import('../access/service.js').AccessService, 'seedCompanyAccess' | 'inviteFromWizard'>,
  * }} deps
  */
 export function createOnboardingService({ db, accessService }) {
@@ -82,7 +82,9 @@ export function createOnboardingService({ db, accessService }) {
      * @param {RequestMeta} meta
      */
     async finish(auth, meta) {
-      return inTenant(auth.tenantId, auth.userId, async (trx) => {
+      /** @type {{ email: string, role?: string }[]} */
+      let wizardInvites = [];
+      const result = await inTenant(auth.tenantId, auth.userId, async (trx) => {
         const progress = await repo.getOnboardingProgress(trx, auth.tenantId);
         const data = progress?.step_data ?? {};
 
@@ -94,6 +96,7 @@ export function createOnboardingService({ db, accessService }) {
         const step6 = data['6'] ?? {};
         const step7 = data['7'] ?? {};
         const step8 = data['8'] ?? {};
+        wizardInvites = Array.isArray(step8.invites) ? step8.invites : [];
         const step9 = data['9'] ?? {};
 
         if (!step1.legalName) {
@@ -150,6 +153,21 @@ export function createOnboardingService({ db, accessService }) {
           message: 'Company setup complete. Your account is now active.',
         };
       });
+
+      // Invitations entered in step 8 go out once the company is active, as far as seats allow.
+      const invites = { sent: [], notSent: [] };
+      for (const inv of wizardInvites) {
+        try {
+          await accessService.inviteFromWizard(auth, inv, meta);
+          invites.sent.push(inv.email);
+        } catch (err) {
+          invites.notSent.push({
+            email: inv.email,
+            reason: err instanceof AppError ? err.message : 'Could not send.',
+          });
+        }
+      }
+      return { ...result, invites };
     },
   };
 }

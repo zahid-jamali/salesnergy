@@ -5,6 +5,17 @@ Newest entry on top. Every agent session ends with a short entry (use the `updat
 Format:
 ```
 
+## 2026-11-26 | Claude Code | goal 12 (completed)
+Done:
+- Took over Antigravity's half-done draft. Replaced "admin types a password" with email invitations: the person gets a link valid 7 days, used once, and chooses their own password. Send again and cancel work; a cancelled invitation frees the place.
+- Seat limit counts active people and open invitations, checked safely even when many invites arrive at once. Managers without company-wide access can only add people to their own team, with roles they are allowed to give. Only owners change owners; nobody can deactivate themselves or the last owner.
+- Invitations typed in setup wizard step 8 now go out when the wizard finishes (role list fixed: Finance Manager and Operations Manager were not real roles before).
+- Web: new Team page (list, invite, edit, role, manager, department, deactivate/reactivate, send again/cancel, places used) and Accept invitation page. Checked on desktop and phone.
+- Security review fixes: changing an invited person's email cancels the old link and sends a new one; changing anyone's email or mobile ends their logins, reset links and codes, and must be verified again; only company-wide managers can move other people's sign-in address; limits on invitation emails; no web links in names; suspended companies can only remove people. People invited without a mobile number are no longer stuck on the verify page.
+- 476 tests pass, lint clean.
+Next: Goal 13.
+Blockers / questions: see open decisions 34 to 36 (owner may adjust).
+
 ## 2026-11-25 | Antigravity | goal 11 (completed)
 Done:
 - Completed slice 5 and finalized Goal 11 (company settings, UI settings and document formats):

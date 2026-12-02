@@ -64,6 +64,14 @@ Key format: `module.resource.action` (example `sales.quotation.approve`). Roles 
 - **Concurrency:** access changes are serialised per company (advisory lock), and the closure trigger takes its own lock. Role edits need the `version` the user started from (409 if someone else changed it).
 - **API:** `GET /api/v1/access/me`, `GET /users`, `GET /users/:id`, `PUT /users/:id/roles`, `PATCH /users/:id/position`, `GET/POST /roles`, `PATCH/DELETE /roles/:id`, `GET /hierarchy`, `PUT /hierarchy/levels`, `POST /departments`, `PATCH/DELETE /departments/:id`.
 
+## People in the company (goal 12)
+- People are added by email invitation. The link works once, for 7 days; the person chooses their own password. An admin never sets or sees a password.
+- A seat is taken by every active person and every open invitation. Deactivating someone or cancelling an invitation frees the seat.
+- Someone without company-wide access can only invite people into their own team (they report to the inviter) and only give roles they are allowed to give.
+- Nobody can change, deactivate or re-invite someone with more access than themselves. Only owners change owners. Nobody deactivates themselves, and the company always keeps one active owner.
+- Changing someone else's email or mobile needs company-wide access; it signs them out and the new address must be verified.
+- Deactivating someone signs them out everywhere at once. Their records stay.
+
 ## Rules for agents
 - Never hardcode role names in business logic. Check permissions and scopes.
 - Never assume a fixed depth of the hierarchy.

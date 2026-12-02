@@ -169,6 +169,8 @@ export function createApiClient({
     forgotPassword: (input) => send('POST', '/auth/password/forgot', input),
     /** @param {{ token: string, newPassword: string }} input */
     resetPassword: (input) => send('POST', '/auth/password/reset', input),
+    /** Public: the invited person sets their password. @param {{ token: string, password: string }} input */
+    acceptInvitation: (input) => send('POST', '/invitations/accept', input),
     me: () => authed('GET', '/auth/me'),
     sessions: () => authed('GET', '/auth/sessions'),
     /** @param {string} id */
@@ -233,6 +235,31 @@ export function createApiClient({
       authed('PUT', '/ui-config/company', { config, version }),
     /** @param {number} version */
     resetCompanyUiConfig: (version) => authed('DELETE', '/ui-config/company', { version }),
+    getUsers: () => authed('GET', '/users'),
+    /** @param {string} id */
+    getUser: (id) => authed('GET', `/users/${encodeURIComponent(id)}`),
+    /** What the signed-in person may do. */
+    getAccess: () => authed('GET', '/access/me'),
+    /** Sends an invitation email; the person chooses their own password. @param {object} data */
+    inviteUser: (data) => authed('POST', '/users', data),
+    /** @param {string} id */
+    resendInvitation: (id) => authed('POST', `/users/${encodeURIComponent(id)}/invitation`),
+    /** @param {string} id */
+    cancelInvitation: (id) => authed('DELETE', `/users/${encodeURIComponent(id)}/invitation`),
+    /** @param {string} id @param {object} data */
+    updateUser: (id, data) => authed('PATCH', `/users/${encodeURIComponent(id)}`, data),
+    /** @param {string} id @param {'active' | 'disabled'} status */
+    setUserStatus: (id, status) =>
+      authed('PATCH', `/users/${encodeURIComponent(id)}/status`, { status }),
+    /** @param {string} id @param {string[]} roleIds */
+    setUserRoles: (id, roleIds) =>
+      authed('PUT', `/users/${encodeURIComponent(id)}/roles`, { roleIds }),
+    /** @param {string} id @param {{ levelId?: string | null, departmentId?: string | null, reportsToId?: string | null }} data */
+    setUserPosition: (id, data) =>
+      authed('PATCH', `/users/${encodeURIComponent(id)}/position`, data),
+    getSeatUsage: () => authed('GET', '/users/seats'),
+    getRoles: () => authed('GET', '/roles'),
+    getHierarchy: () => authed('GET', '/hierarchy'),
     hasAccessToken: () => accessToken !== null,
   };
 }

@@ -151,14 +151,30 @@ export const hierarchyRolesSchema = z.object({
 });
 
 // Step 8: Invite users
+// Starting roles the wizard may give (template keys from @salesnergy/permissions). Never Owner:
+// more owners are added later, on purpose, from the Team page.
+export const WIZARD_INVITE_ROLES = Object.freeze([
+  'company_manager',
+  'sales_director',
+  'sales_manager',
+  'sales_executive',
+  'operations_manager',
+  'operations_executive',
+  'finance_manager',
+  'accountant',
+  'auditor',
+]);
+
 export const inviteUserItemSchema = z.object({
-  email: z.string().trim().email('Enter a valid email.'),
-  role: z.string().trim().min(1, 'Select a role.'),
-  reportsTo: z.string().trim().optional(),
+  email: z.string().trim().toLowerCase().email('Enter a valid email.').max(254),
+  role: z.enum(/** @type {[string, ...string[]]} */ ([...WIZARD_INVITE_ROLES]), {
+    error: 'Select a role.',
+  }),
+  reportsTo: z.string().trim().max(254).optional(),
 });
 
 export const inviteUsersSchema = z.object({
-  invites: z.array(inviteUserItemSchema).default([]),
+  invites: z.array(inviteUserItemSchema).max(50, 'Invite at most 50 people here.').default([]),
 });
 
 // Step 9: Package and billing
