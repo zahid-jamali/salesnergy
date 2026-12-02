@@ -49,6 +49,26 @@ export const PERMISSIONS = Object.freeze({
   'company.file.view': { label: 'See and download files', scoped: true },
   'company.file.upload': { label: 'Upload files within company limits', scoped: false },
   'company.file.delete': { label: 'Delete files to free storage quota', scoped: true },
+
+  // Customers (CRM accounts) and their contact people. Scope follows the customer's owner.
+  'crm.customer.view': { label: 'See customers and their contact people', scoped: true },
+  'crm.customer.manage': {
+    label: 'Add and change customers and their contact people',
+    scoped: true,
+  },
+  'crm.customer.assign': { label: 'Give a customer to another salesperson', scoped: true },
+
+  // Products, brands and prices (company-wide lists, so not scoped).
+  'catalog.product.view': { label: 'See products, brands and sale prices', scoped: false },
+  'catalog.product.manage': {
+    label: 'Add and change products, brands and prices',
+    scoped: false,
+  },
+  'catalog.product.cost': {
+    label: 'See and change cost prices',
+    scoped: false,
+    field: true,
+  },
 });
 
 // Salesnergy team (platform) permissions. They are NOT part of the company catalog above, so no company

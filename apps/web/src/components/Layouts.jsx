@@ -36,7 +36,7 @@ export function AuthLayout({ title, intro, children }) {
 /** Pages for signed-in users: top bar with logo, company name and the user's menu. */
 export function AppLayout() {
   const { user, signOut } = useAuth();
-  const { logoUrl } = useUiConfig();
+  const { logoUrl, config } = useUiConfig();
   return (
     <div className="min-h-screen bg-page text-ink">
       <header className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-2 sm:px-6 print:hidden">
@@ -49,6 +49,8 @@ export function AppLayout() {
         </Link>
         <nav aria-label="Your account" className="ms-auto flex flex-wrap items-center gap-4">
           <span className="text-ink-secondary">{user?.fullName}</span>
+          <Link to="/customers">{config.labels.customer ?? 'Customer'}s</Link>
+          <Link to="/products">{config.labels.product ?? 'Product'}s</Link>
           <Link to="/team">Team</Link>
           <Link to="/billing">Billing</Link>
           <Link to="/settings">Settings</Link>

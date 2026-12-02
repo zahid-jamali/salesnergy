@@ -20,6 +20,19 @@ export class ApiError extends Error {
 const CSRF_HEADER = { 'x-requested-with': 'salesnergy' };
 
 /**
+ * Query string from the set values only (empty ones are left out).
+ * @param {Record<string, string | number | undefined | null>} [query]
+ */
+export function toQuery(query = {}) {
+  const params = new URLSearchParams();
+  for (const [k, v] of Object.entries(query)) {
+    if (v !== undefined && v !== null && v !== '') params.set(k, String(v));
+  }
+  const text = params.toString();
+  return text ? `?${text}` : '';
+}
+
+/**
  * @param {{ fetch?: typeof fetch, baseUrl?: string, onSignedOut?: () => void, wait?: (ms: number) => Promise<void> }} [options]
  */
 export function createApiClient({
@@ -260,6 +273,56 @@ export function createApiClient({
     getSeatUsage: () => authed('GET', '/users/seats'),
     getRoles: () => authed('GET', '/roles'),
     getHierarchy: () => authed('GET', '/hierarchy'),
+    // ---- Goal 13: customers, contact people, brands, products ----
+    /** @param {Record<string, string | number | undefined>} [query] */
+    listCustomers: (query) => authed('GET', `/customers${toQuery(query)}`),
+    /** @param {Record<string, string | undefined>} query */
+    checkCustomerDuplicates: (query) =>
+      authed('GET', `/customers/check-duplicates${toQuery(query)}`),
+    /** @param {string} id */
+    getCustomer: (id) => authed('GET', `/customers/${encodeURIComponent(id)}`),
+    /** @param {object} data */
+    createCustomer: (data) => authed('POST', '/customers', data),
+    /** @param {string} id @param {object} data with version */
+    updateCustomer: (id, data) => authed('PATCH', `/customers/${encodeURIComponent(id)}`, data),
+    /** @param {string} id @param {string} ownerId */
+    setCustomerOwner: (id, ownerId) =>
+      authed('PATCH', `/customers/${encodeURIComponent(id)}/owner`, { ownerId }),
+    /** @param {string} id */
+    archiveCustomer: (id) => authed('POST', `/customers/${encodeURIComponent(id)}/archive`),
+    /** @param {string} id */
+    restoreCustomer: (id) => authed('POST', `/customers/${encodeURIComponent(id)}/restore`),
+    /** @param {string} customerId @param {object} data */
+    addContact: (customerId, data) =>
+      authed('POST', `/customers/${encodeURIComponent(customerId)}/contacts`, data),
+    /** @param {string} customerId @param {string} contactId @param {object} data */
+    updateContact: (customerId, contactId, data) =>
+      authed(
+        'PATCH',
+        `/customers/${encodeURIComponent(customerId)}/contacts/${encodeURIComponent(contactId)}`,
+        data,
+      ),
+    /** @param {string} customerId @param {string} contactId */
+    deleteContact: (customerId, contactId) =>
+      authed(
+        'DELETE',
+        `/customers/${encodeURIComponent(customerId)}/contacts/${encodeURIComponent(contactId)}`,
+      ),
+    listBrands: () => authed('GET', '/brands'),
+    /** @param {string} name */
+    createBrand: (name) => authed('POST', '/brands', { name }),
+    /** @param {string} id @param {{ name?: string, isActive?: boolean }} data */
+    updateBrand: (id, data) => authed('PATCH', `/brands/${encodeURIComponent(id)}`, data),
+    /** @param {string} id */
+    deleteBrand: (id) => authed('DELETE', `/brands/${encodeURIComponent(id)}`),
+    /** @param {Record<string, string | number | undefined>} [query] */
+    listProducts: (query) => authed('GET', `/products${toQuery(query)}`),
+    /** @param {string} id */
+    getProduct: (id) => authed('GET', `/products/${encodeURIComponent(id)}`),
+    /** @param {object} data */
+    createProduct: (data) => authed('POST', '/products', data),
+    /** @param {string} id @param {object} data with version */
+    updateProduct: (id, data) => authed('PATCH', `/products/${encodeURIComponent(id)}`, data),
     hasAccessToken: () => accessToken !== null,
   };
 }

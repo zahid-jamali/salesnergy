@@ -5,6 +5,16 @@ Newest entry on top. Every agent session ends with a short entry (use the `updat
 Format:
 ```
 
+## 2026-12-02 | Claude Code | goal 13 (completed)
+Done:
+- Customers: each customer has an owner (salesperson), and people see customers by their scope (own, team, department, all). Add, edit, change owner, archive and restore. Contact people with one primary contact.
+- Duplicate check: the same NTN is refused; a similar name (ignoring "Pvt Ltd" etc.), phone (0300... = +92300...) or email shows a warning while typing, and the user can still "Save anyway".
+- Brands and products: SKU, brand, unit, sale price, cost price, currency and tax rate. Money is kept exact as text end to end; cost price is only visible to roles allowed to see it.
+- New Customers and Products screens (with a Brands tab), checked in the browser on desktop and phone. A suspended company can look but not change anything here.
+- Built with four agents working in parallel (two API modules, two screens), then a security review; all its findings fixed (money must be sent as text, cost price refused before validation, duplicate check limited, page limit). 529 tests pass, lint clean.
+Next: Goal 14 (Deals and pipeline).
+Blockers / questions: open decisions 37 to 41 (owner may adjust). Companies created before today need the new customer/product permissions added to their roles.
+
 ## 2026-11-26 | Claude Code | goal 12 (completed)
 Done:
 - Took over Antigravity's half-done draft. Replaced "admin types a password" with email invitations: the person gets a link valid 7 days, used once, and chooses their own password. Send again and cancel work; a cancelled invitation frees the place.

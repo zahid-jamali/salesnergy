@@ -130,6 +130,9 @@ describe.skipIf(!hasAdminUrl)('access control API (real Postgres)', () => {
         'company.file.view': ['own'],
         'company.file.upload': null,
         'company.file.delete': ['own'],
+        'crm.customer.view': ['own'],
+        'crm.customer.manage': ['own'],
+        'catalog.product.view': null,
       });
       expect(exec.body.isOwner).toBe(false);
       const owner = await get('owner', '/access/me');

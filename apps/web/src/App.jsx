@@ -2,11 +2,14 @@ import { Navigate, Route, Routes } from 'react-router';
 import { PublicOnly, RequireAuth } from './components/Layouts.jsx';
 import { AcceptInvitePage } from './pages/AcceptInvitePage.jsx';
 import { BillingPage } from './pages/BillingPage.jsx';
+import { CustomerDetailPage } from './pages/CustomerDetailPage.jsx';
+import { CustomersPage } from './pages/CustomersPage.jsx';
 import { DocumentPreviewPage } from './pages/DocumentPreviewPage.jsx';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage.jsx';
 import { HomePage } from './pages/HomePage.jsx';
 import { LoginPage } from './pages/LoginPage.jsx';
 import { OnboardingPage } from './pages/OnboardingPage.jsx';
+import { ProductsPage } from './pages/ProductsPage.jsx';
 import { ResetPasswordPage } from './pages/ResetPasswordPage.jsx';
 import { SecurityPage } from './pages/SecurityPage.jsx';
 import { SettingsPage } from './pages/SettingsPage.jsx';
@@ -33,6 +36,9 @@ export function App() {
         <Route path="/" element={<HomePage />} />
         <Route path="/onboarding" element={<OnboardingPage />} />
         <Route path="/account/security" element={<SecurityPage />} />
+        <Route path="/customers" element={<CustomersPage />} />
+        <Route path="/customers/:id" element={<CustomerDetailPage />} />
+        <Route path="/products" element={<ProductsPage />} />
         <Route path="/team" element={<TeamPage />} />
         <Route path="/billing" element={<BillingPage />} />
         <Route path="/settings" element={<SettingsPage />} />

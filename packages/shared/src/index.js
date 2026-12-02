@@ -9,3 +9,4 @@ export * from './onboarding.js';
 export * from './settings.js';
 export * from './ui-config.js';
 export * from './document-templates.js';
+export * from './crm.js';

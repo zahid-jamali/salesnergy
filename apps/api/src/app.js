@@ -1,4 +1,7 @@
 // @ts-check
+import { createRequireWritable } from './middleware/require-writable.js';
+import { customerRoutes } from './modules/customers/routes.js';
+import { catalogRoutes } from './modules/catalog/routes.js';
 import express from 'express';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
@@ -193,6 +196,18 @@ export function createApp({
       requirePermission,
     }),
   );
+
+  // Goal 13: customers, contact people, brands and products.
+  const requireWritable = createRequireWritable(entitlementsService);
+  const goal13Deps = {
+    db,
+    accessService,
+    authenticate: requireAuth,
+    requirePermission,
+    requireWritable,
+  };
+  app.use('/api/v1', customerRoutes(goal13Deps));
+  app.use('/api/v1', catalogRoutes(goal13Deps));
 
   const onboardingService = createOnboardingService({ db, accessService });
   app.use('/api/v1/onboarding', onboardingRoutes({ onboardingService, authenticate: requireAuth }));
