@@ -136,6 +136,40 @@ export function createApiClient({
     return res.blob();
   }
 
+  /**
+   * Uploads one file (multipart) with the access token, refreshing it once if it expired.
+   * @param {Blob & { name?: string }} file
+   * @param {Record<string, string>} [fields] for example { module: 'deal', recordId }
+   */
+  async function authedUpload(file, fields = {}) {
+    const post = () => {
+      const form = new FormData();
+      for (const [k, v] of Object.entries(fields)) form.append(k, v);
+      form.append('file', file, file.name ?? 'file');
+      return fetchFn(`${baseUrl}/files/upload`, {
+        method: 'POST',
+        headers: {
+          accept: 'application/json',
+          ...(accessToken ? { authorization: `Bearer ${accessToken}` } : {}),
+        },
+        body: form,
+        credentials: 'same-origin',
+      });
+    };
+    let res;
+    try {
+      res = await post();
+      if (res.status === 401 && (await refresh())) res = await post();
+    } catch {
+      throw new ApiError(0, {
+        message: 'Cannot reach Salesnergy. Check your internet connection and try again.',
+      });
+    }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new ApiError(res.status, data.error);
+    return data;
+  }
+
   return {
     refresh,
     /** @param {{ companyCode: string, identifier: string, password: string }} input */
@@ -323,6 +357,49 @@ export function createApiClient({
     createProduct: (data) => authed('POST', '/products', data),
     /** @param {string} id @param {object} data with version */
     updateProduct: (id, data) => authed('PATCH', `/products/${encodeURIComponent(id)}`, data),
+    // ---- Goal 14: deals, pipeline, timeline ----
+    /** @param {boolean} [all] include inactive stages */
+    listStages: (all) => authed('GET', `/pipeline/stages${all ? '?all=1' : ''}`),
+    /** @param {{ id?: string, name: string, kind: string, probability: number }[]} stages */
+    saveStages: (stages) => authed('PUT', '/pipeline/stages', { stages }),
+    /** @param {Record<string, string | number | undefined>} [query] */
+    listDeals: (query) => authed('GET', `/deals${toQuery(query)}`),
+    /** @param {Record<string, string | undefined>} [query] */
+    getDealBoard: (query) => authed('GET', `/deals/board${toQuery(query)}`),
+    /** @param {string} id */
+    getDeal: (id) => authed('GET', `/deals/${encodeURIComponent(id)}`),
+    /** @param {object} data */
+    createDeal: (data) => authed('POST', '/deals', data),
+    /** @param {string} id @param {object} data with version */
+    updateDeal: (id, data) => authed('PATCH', `/deals/${encodeURIComponent(id)}`, data),
+    /** @param {string} id @param {string} ownerId */
+    setDealOwner: (id, ownerId) =>
+      authed('PATCH', `/deals/${encodeURIComponent(id)}/owner`, { ownerId }),
+    /** @param {string} id @param {{ stageId: string, version: number, lostReason?: string }} data */
+    moveDealStage: (id, data) => authed('POST', `/deals/${encodeURIComponent(id)}/stage`, data),
+    /** @param {string} id */
+    listDealActivities: (id) => authed('GET', `/deals/${encodeURIComponent(id)}/activities`),
+    /** @param {string} id @param {{ type: string, body: string, dueAt?: string | null }} data */
+    addDealActivity: (id, data) =>
+      authed('POST', `/deals/${encodeURIComponent(id)}/activities`, data),
+    /** @param {string} id @param {string} activityId @param {boolean} done */
+    setDealTaskDone: (id, activityId, done) =>
+      authed(
+        'PATCH',
+        `/deals/${encodeURIComponent(id)}/activities/${encodeURIComponent(activityId)}`,
+        { done },
+      ),
+    /** @param {string} id @param {string} activityId */
+    deleteDealActivity: (id, activityId) =>
+      authed(
+        'DELETE',
+        `/deals/${encodeURIComponent(id)}/activities/${encodeURIComponent(activityId)}`,
+      ),
+    /** Uploads a file; resolves with { file: { id, originalName, ... } }. */
+    uploadFile: authedUpload,
+    /** @param {string} id @param {string} fileId */
+    linkDealFile: (id, fileId) =>
+      authed('POST', `/deals/${encodeURIComponent(id)}/files`, { fileId }),
     hasAccessToken: () => accessToken !== null,
   };
 }

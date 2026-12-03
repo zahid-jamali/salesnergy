@@ -42,10 +42,17 @@ export const filesRepo = {
   /**
    * List files for a module / record.
    * @param {import('knex').Knex} trx
-   * @param {{ module?: string, recordId?: string, limit?: number, offset?: number }} options
+   * @param {{ module?: string, recordId?: string, limit?: number, offset?: number, privateUploaderIds?: string[] | null }} options
+   *   privateUploaderIds: uploaders whose private files may be listed (null = all)
    */
-  async listFiles(trx, { module, recordId, limit = 50, offset = 0 } = {}) {
+  async listFiles(trx, { module, recordId, limit = 50, offset = 0, privateUploaderIds = [] } = {}) {
     let q = trx('tenant_files').where({ deleted_at: null });
+    if (privateUploaderIds !== null) {
+      q = q.where((w) => {
+        w.where({ visibility: 'company' });
+        if (privateUploaderIds.length) w.orWhereIn('user_id', privateUploaderIds);
+      });
+    }
     if (module) q = q.where({ module });
     if (recordId) q = q.where({ record_id: recordId });
     return q.orderBy('created_at', 'desc').limit(limit).offset(offset);

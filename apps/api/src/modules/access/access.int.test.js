@@ -132,6 +132,8 @@ describe.skipIf(!hasAdminUrl)('access control API (real Postgres)', () => {
         'company.file.delete': ['own'],
         'crm.customer.view': ['own'],
         'crm.customer.manage': ['own'],
+        'crm.deal.view': ['own'],
+        'crm.deal.manage': ['own'],
         'catalog.product.view': null,
       });
       expect(exec.body.isOwner).toBe(false);

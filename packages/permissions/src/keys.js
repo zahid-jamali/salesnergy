@@ -58,6 +58,15 @@ export const PERMISSIONS = Object.freeze({
   },
   'crm.customer.assign': { label: 'Give a customer to another salesperson', scoped: true },
 
+  // Deals and the pipeline. Scope follows the deal's owner.
+  'crm.deal.view': { label: 'See deals and their history', scoped: true },
+  'crm.deal.manage': {
+    label: 'Add and change deals, move stages, add notes, tasks and files',
+    scoped: true,
+  },
+  'crm.deal.assign': { label: 'Give a deal to another salesperson', scoped: true },
+  'crm.pipeline.manage': { label: 'Change the pipeline stages', scoped: false },
+
   // Products, brands and prices (company-wide lists, so not scoped).
   'catalog.product.view': { label: 'See products, brands and sale prices', scoped: false },
   'catalog.product.manage': {

@@ -371,6 +371,22 @@ describe('settings api', () => {
   });
 });
 
+describe('file upload', () => {
+  it('sends multipart with the token and the record it belongs to', async () => {
+    const { fn, calls } = fakeFetch([[201, { file: { id: 'f1' } }]]);
+    const api = createApiClient({ fetch: fn });
+    const res = await api.uploadFile(new File(['hello'], 'quote.pdf'), {
+      module: 'deal',
+      recordId: 'd1',
+    });
+    expect(res.file.id).toBe('f1');
+    expect(calls[0]).toMatchObject({ url: '/api/v1/files/upload', method: 'POST' });
+    expect(calls[0].body.get('module')).toBe('deal');
+    expect(calls[0].body.get('file').name).toBe('quote.pdf');
+    expect(calls[0].headers['content-type']).toBeUndefined();
+  });
+});
+
 describe('private files', () => {
   it('downloads with the access token and refreshes once when it expired', async () => {
     const { fn, calls } = fakeFetch([

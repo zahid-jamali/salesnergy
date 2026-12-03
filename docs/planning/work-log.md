@@ -5,6 +5,17 @@ Newest entry on top. Every agent session ends with a short entry (use the `updat
 Format:
 ```
 
+## 2026-12-03 | Claude Code | goal 14 (completed)
+Done:
+- Pipeline stages per company (New, Qualified, Requirement/Proposal, Quotation Sent, Negotiation, Won, Lost by default, or the names from the setup wizard). Managers can rename, reorder, add and remove stages; a stage with open deals cannot be removed.
+- Deals: customer, contact person, owner, value (exact), currency, expected close date, chance of winning, source, notes. People see deals by their scope (own, team, all). Lost needs a reason.
+- Board view (one column per stage, totals per currency, drag a card or use "Move to"; on a phone one stage at a time) and list view with filters kept in the page address.
+- Deal page with a timeline: deal created, stage moves, owner changes, notes, calls, meetings, tasks (with due time, tick done) and files.
+- Security review fixes: the existing file download/list/delete ignored people's scope, so a salesperson could open any company file. Now private files (including all deal files) open only for people allowed to see them. Also: uploads blocked for suspended companies, a file cannot be moved between deals, stage edits cannot clash with deal moves.
+- Built with four agents in parallel, checked in the browser (board, list, deal page, Lost with reason). 590 tests pass, lint clean.
+Next: Goal 15 (Quotations with multiple brands), which also adds "Won needs a final quotation".
+Blockers / questions: open decisions 42 to 48 (owner may adjust).
+
 ## 2026-12-02 | Claude Code | goal 13 (completed)
 Done:
 - Customers: each customer has an owner (salesperson), and people see customers by their scope (own, team, department, all). Add, edit, change owner, archive and restore. Contact people with one primary contact.

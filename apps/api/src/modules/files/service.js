@@ -13,9 +13,10 @@ import { validateFile } from '../../lib/storage/index.js';
  *   db: import('knex').Knex,
  *   driver: import('../../lib/storage/local-driver.js').LocalDiskDriver,
  *   entitlementsService: ReturnType<typeof import('../billing/service.js').createEntitlementsService>,
+ *   accessService: Pick<import('../access/service.js').AccessService, 'visibleUserIds'>,
  * }} deps
  */
-export function createFilesService({ db, driver, entitlementsService }) {
+export function createFilesService({ db, driver, entitlementsService, accessService }) {
   /**
    * @template T
    * @param {string} tenantId
@@ -24,6 +25,51 @@ export function createFilesService({ db, driver, entitlementsService }) {
    */
   const inTenant = (tenantId, userId, fn) =>
     runInTenantContext({ tenantId, userId }, () => withTenant(db, fn));
+
+  /** @typedef {Record<string, string[] | null>} Permissions */
+
+  /**
+   * Uploader ids the scopes cover: null = whole company, [] = nobody.
+   * @param {import('knex').Knex.Transaction} trx @param {string} tenantId @param {string} userId
+   * @param {string[] | null | undefined} scopes
+   */
+  const coveredUsers = async (trx, tenantId, userId, scopes) =>
+    scopes?.length
+      ? accessService.visibleUserIds(trx, { tenantId, userId }, /** @type {any} */ (scopes))
+      : [];
+
+  /**
+   * Who may see a file: 'company' files (logo, shared documents) everyone with file view; private files
+   * only when the file view scope covers the uploader, or when the file is on a deal the user can see.
+   * @param {import('knex').Knex.Transaction} trx @param {string} tenantId @param {string} userId
+   * @param {Permissions} perms @param {any} file
+   */
+  async function canSee(trx, tenantId, userId, perms, file) {
+    if (file.visibility === 'company') return true;
+    const ids = await coveredUsers(trx, tenantId, userId, perms['company.file.view']);
+    if (ids === null || ids.includes(file.user_id)) return true;
+    if (file.module === 'deal' && file.record_id) {
+      const deal = await trx('deals').where({ id: file.record_id }).first('owner_id');
+      if (deal) {
+        const owners = await coveredUsers(trx, tenantId, userId, perms['crm.deal.view']);
+        return owners === null || owners.includes(deal.owner_id);
+      }
+    }
+    return false;
+  }
+
+  /**
+   * A file the user may see; 404 otherwise (so ids cannot be probed).
+   * @param {string} tenantId @param {string} userId @param {Permissions} perms @param {string} fileId
+   */
+  const visibleFile = (tenantId, userId, perms, fileId) =>
+    inTenant(tenantId, userId, async (trx) => {
+      const file = await filesRepo.getFileById(trx, fileId);
+      if (!file || !(await canSee(trx, tenantId, userId, perms, file))) {
+        throw new AppError('FILE_NOT_FOUND', 404, 'File not found');
+      }
+      return file;
+    });
 
   return {
     /**
@@ -175,12 +221,10 @@ export function createFilesService({ db, driver, entitlementsService }) {
      * @param {string} tenantId
      * @param {string} userId
      * @param {string} fileId
+     * @param {Permissions} perms
      */
-    async getFileMetadata(tenantId, userId, fileId) {
-      const file = await inTenant(tenantId, userId, (trx) => filesRepo.getFileById(trx, fileId));
-      if (!file) {
-        throw new AppError('FILE_NOT_FOUND', 404, 'File not found');
-      }
+    async getFileMetadata(tenantId, userId, fileId, perms) {
+      const file = await visibleFile(tenantId, userId, perms, fileId);
       return {
         id: file.id,
         originalName: file.original_name,
@@ -199,12 +243,10 @@ export function createFilesService({ db, driver, entitlementsService }) {
      * @param {string} tenantId
      * @param {string} userId
      * @param {string} fileId
+     * @param {Permissions} perms
      */
-    async getFileStream(tenantId, userId, fileId) {
-      const file = await inTenant(tenantId, userId, (trx) => filesRepo.getFileById(trx, fileId));
-      if (!file) {
-        throw new AppError('FILE_NOT_FOUND', 404, 'File not found');
-      }
+    async getFileStream(tenantId, userId, fileId, perms) {
+      const file = await visibleFile(tenantId, userId, perms, fileId);
 
       const exists = await driver.exists(file.storage_key);
       if (!exists) {
@@ -230,11 +272,20 @@ export function createFilesService({ db, driver, entitlementsService }) {
      * @param {string} userId
      * @param {string} fileId
      * @param {{ ip?: string, userAgent?: string, requestId?: string }} [meta]
+     * @param {Permissions} [perms]
      */
-    async deleteFile(tenantId, userId, fileId, meta) {
-      const file = await inTenant(tenantId, userId, (trx) => filesRepo.getFileById(trx, fileId));
-      if (!file) {
-        throw new AppError('FILE_NOT_FOUND', 404, 'File not found');
+    async deleteFile(tenantId, userId, fileId, meta, perms = {}) {
+      const file = await visibleFile(tenantId, userId, perms, fileId);
+      // Deleting needs the delete scope to cover whoever uploaded the file.
+      const deletable = await inTenant(tenantId, userId, (trx) =>
+        coveredUsers(trx, tenantId, userId, perms['company.file.delete']),
+      );
+      if (deletable !== null && !deletable.includes(file.user_id)) {
+        throw new AppError(
+          'FORBIDDEN',
+          403,
+          'You can only delete files you are allowed to manage.',
+        );
       }
 
       await inTenant(tenantId, userId, async (trx) => {
@@ -286,9 +337,17 @@ export function createFilesService({ db, driver, entitlementsService }) {
      * @param {string} tenantId
      * @param {string} userId
      * @param {{ module?: string, recordId?: string, limit?: number, offset?: number }} options
+     * @param {Permissions} perms
      */
-    async listFiles(tenantId, userId, options) {
-      const files = await inTenant(tenantId, userId, (trx) => filesRepo.listFiles(trx, options));
+    async listFiles(tenantId, userId, options, perms) {
+      // Company files, plus private files whose uploader the view scope covers (deal files are
+      // listed on the deal's own timeline).
+      const files = await inTenant(tenantId, userId, async (trx) =>
+        filesRepo.listFiles(trx, {
+          ...options,
+          privateUploaderIds: await coveredUsers(trx, tenantId, userId, perms['company.file.view']),
+        }),
+      );
       return files.map((f) => ({
         id: f.id,
         originalName: f.original_name,

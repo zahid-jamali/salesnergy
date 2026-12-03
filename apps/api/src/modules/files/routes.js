@@ -87,9 +87,16 @@ function parseFileUpload(req) {
  *   service: ReturnType<typeof import('./service.js').createFilesService>,
  *   authenticate: import('express').RequestHandler,
  *   requirePermission: (key: string) => import('express').RequestHandler,
+ *   requireWritable?: import('express').RequestHandler,
  * }} deps
  */
-export function createFilesRoutes({ service, authenticate, requirePermission }) {
+export function createFilesRoutes({
+  service,
+  authenticate,
+  requirePermission,
+  // A suspended company is read-only: no uploads or deletes.
+  requireWritable = (_req, _res, next) => next(),
+}) {
   const router = Router();
 
   const metaOf = (/** @type {import('express').Request} */ req) => ({
@@ -106,6 +113,7 @@ export function createFilesRoutes({ service, authenticate, requirePermission }) 
     '/files/upload',
     authenticate,
     requirePermission('company.file.upload'),
+    requireWritable,
     async (req, res, next) => {
       try {
         const { tenantId, userId } = /** @type {{ tenantId: string, userId: string }} */ (
@@ -170,7 +178,12 @@ export function createFilesRoutes({ service, authenticate, requirePermission }) 
           res.locals.auth
         );
         const query = s.listFilesQuerySchema.parse(req.query);
-        const files = await service.listFiles(tenantId, userId, query);
+        const files = await service.listFiles(
+          tenantId,
+          userId,
+          query,
+          res.locals.access.permissions,
+        );
         res.json({ files });
       } catch (err) {
         next(err);
@@ -192,7 +205,12 @@ export function createFilesRoutes({ service, authenticate, requirePermission }) 
           res.locals.auth
         );
         const { id } = s.fileIdParamSchema.parse(req.params);
-        const file = await service.getFileMetadata(tenantId, userId, id);
+        const file = await service.getFileMetadata(
+          tenantId,
+          userId,
+          id,
+          res.locals.access.permissions,
+        );
         res.json({ file });
       } catch (err) {
         next(err);
@@ -214,7 +232,12 @@ export function createFilesRoutes({ service, authenticate, requirePermission }) 
           res.locals.auth
         );
         const { id } = s.fileIdParamSchema.parse(req.params);
-        const { stream, file } = await service.getFileStream(tenantId, userId, id);
+        const { stream, file } = await service.getFileStream(
+          tenantId,
+          userId,
+          id,
+          res.locals.access.permissions,
+        );
 
         const safeFilename = encodeURIComponent(file.originalName);
         res.setHeader('Content-Type', file.mimeType);
@@ -241,13 +264,20 @@ export function createFilesRoutes({ service, authenticate, requirePermission }) 
     '/files/:id',
     authenticate,
     requirePermission('company.file.delete'),
+    requireWritable,
     async (req, res, next) => {
       try {
         const { tenantId, userId } = /** @type {{ tenantId: string, userId: string }} */ (
           res.locals.auth
         );
         const { id } = s.fileIdParamSchema.parse(req.params);
-        const result = await service.deleteFile(tenantId, userId, id, metaOf(req));
+        const result = await service.deleteFile(
+          tenantId,
+          userId,
+          id,
+          metaOf(req),
+          res.locals.access.permissions,
+        );
         res.json(result);
       } catch (err) {
         next(err);

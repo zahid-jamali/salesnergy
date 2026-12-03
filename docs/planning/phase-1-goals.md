@@ -4,7 +4,7 @@ This file is the single progress tracker. Agents update it with the `update-prog
 
 Status values: `Not started`, `In progress`, `Completed`, `On hold`. Effort: Medium or Large (relative size, not time).
 
-**Phase 1 progress: 12 of 26 goals completed.**
+**Phase 1 progress: 13 of 26 goals completed.**
 
 | No. | Goal | Covers | Effort | Status | Notes |
 |---|---|---|---|---|---|
@@ -24,7 +24,7 @@ Status values: `Not started`, `In progress`, `Completed`, `On hold`. Effort: Med
 | 12 | Users and teams | Invite and manage users, assign roles, set reports-to, seat limits | Medium | Completed | Started by Antigravity, finished by Claude Code. Invite by email (7-day single-use link, person picks own password), resend/cancel, edit, deactivate/reactivate, role, manager and department, seat limit (people + open invitations), wizard step 8 invites sent on finish. Team page (/team) and Accept invitation page (/accept-invite). Security review done and fixed. 476 tests pass |
 | | **C. Sales** | | | | |
 | 13 | Customers, contacts and products | Customers, POCs, brands, products and prices, duplicate checks | Medium | Completed | Customers with owner-based visibility, contact people (one primary), archive/restore, duplicate check (same NTN refused; similar name, phone or email warns with "Save anyway"). Brands and products with exact prices; cost price only for permitted roles. Customers and Products screens. Security review done and fixed. 529 tests pass |
-| 14 | Deals and pipeline | Stages, board view, activities, history, files | Large | Not started | |
+| 14 | Deals and pipeline | Stages, board view, activities, history, files | Large | Completed | Pipeline stages per company (editable, one Won and one Lost), deals with owner-based visibility, board (drag or "Move to") and list views with filters in the address, Lost needs a reason, timeline with notes, calls, meetings, tasks and files. "Won needs a final quotation" comes with goal 15. Security review done and fixed, including file privacy. 590 tests pass |
 | 15 | Quotations with multiple brands | Sections, optional items, versions, approvals, PDF, correct totals | Large | Not started | |
 | 16 | Sales orders and targets | Order from final quotation, 3/6/12 month targets down the hierarchy, progress | Large | Not started | |
 | | **D. Operations** | | | | |

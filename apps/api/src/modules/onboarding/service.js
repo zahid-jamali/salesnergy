@@ -2,6 +2,7 @@
 import { runInTenantContext, withTenant } from '@salesnergy/db';
 import { AppError } from '../../lib/errors.js';
 import { recordAudit } from '../audit/service.js';
+import { seedPipelineStages } from '../pipeline/seed.js';
 import * as repo from './repository.js';
 import { getStepSchema } from './schema.js';
 
@@ -137,6 +138,8 @@ export function createOnboardingService({ db, accessService }) {
         }
         // Starting roles, levels and departments (docs/product/company-onboarding.md, 'On finish').
         await accessService.seedCompanyAccess(trx, auth.tenantId);
+        // Pipeline stages from wizard step 6 (or the defaults).
+        await seedPipelineStages(trx, auth.tenantId, step6.pipelineStages);
 
         await repo.saveStepProgress(trx, auth.tenantId, 10, { confirmed: true }, [10], 10);
 
