@@ -13,6 +13,7 @@ import { DealForm } from '../deal-detail/DealForm.jsx';
 import { StageBar } from '../deal-detail/StageBar.jsx';
 import { Timeline } from '../deal-detail/Timeline.jsx';
 import { formatDateTime, statusLabel } from '../deal-detail/words.js';
+import { DealQuotations } from '../quotation-view/DealQuotations.jsx';
 
 /** One deal: details, stage, owner, edit form and timeline (goal 14). */
 export function DealDetailPage() {
@@ -294,6 +295,8 @@ export function DealDetailPage() {
           run(() => api.moveDealStage(d.id, data), `${d.title} moved to ${stageName}.`)
         }
       />
+
+      <DealQuotations deal={d} />
 
       <Timeline deal={d} canManage={canManage} dealWord={dealWord} />
     </>

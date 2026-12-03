@@ -5,6 +5,17 @@ Newest entry on top. Every agent session ends with a short entry (use the `updat
 Format:
 ```
 
+## 2026-12-03 | Claude Code | goal 15 (completed)
+Done:
+- Quotations made from a deal, numbered like QT-2026-0001. Sections per brand ("HP Solution", "Dell Solution"), each Included or Optional; optional sections show their own total but are never added (HP 300 + Dell 400 alternatives never become 700). When the customer accepts, the chosen ones become Selected and the rest Declined.
+- Exact totals engine (decimal.js, a free MIT library): discount, tax and currency conversion with the rate saved on the quotation; 20+ tests for rounding, large amounts and currencies. The server always recalculates; it never trusts totals from the browser.
+- Versions (V1, V2 …): only the latest draft can be edited; Revise makes a new version. Statuses Draft → Pending approval → Approved → Sent → Accepted (final, locked) or Rejected; expired ones cannot be accepted.
+- Approval when a discount is above the company limit or the margin is below the minimum; nobody approves their own quotation. Cost and margin only for permitted roles.
+- Screens: quotations list, editor with live totals, quotation page with actions, print page (browser "Save as PDF") using the company template, quotations panel on the deal page. A deal can now be Won only with an accepted quotation.
+- Built with three agents in parallel, security reviewed (fixed: self-approval through editing, margin gaps, drafts could be printed, no expiry date, database guard for finished versions). Checked in the browser end to end. 582 tests pass, lint clean.
+Next: Goal 16 (Sales orders and targets).
+Blockers / questions: open decisions 49 to 57 (owner and a tax consultant should confirm the rounding).
+
 ## 2026-12-03 | Claude Code | goal 14 (completed)
 Done:
 - Pipeline stages per company (New, Qualified, Requirement/Proposal, Quotation Sent, Negotiation, Won, Lost by default, or the names from the setup wizard). Managers can rename, reorder, add and remove stages; a stage with open deals cannot be removed.

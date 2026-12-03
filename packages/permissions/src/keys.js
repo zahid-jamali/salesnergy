@@ -67,6 +67,19 @@ export const PERMISSIONS = Object.freeze({
   'crm.deal.assign': { label: 'Give a deal to another salesperson', scoped: true },
   'crm.pipeline.manage': { label: 'Change the pipeline stages', scoped: false },
 
+  // Quotations. Scope follows the quotation owner (the deal owner when it was made).
+  'sales.quotation.view': { label: 'See quotations', scoped: true },
+  'sales.quotation.manage': {
+    label: "Make, edit, submit, send, revise quotations and record the customer's answer",
+    scoped: true,
+  },
+  'sales.quotation.approve': { label: 'Approve quotations that need approval', scoped: true },
+  'sales.quotation.cost': {
+    label: 'See cost prices and margin on quotations',
+    scoped: false,
+    field: true,
+  },
+
   // Products, brands and prices (company-wide lists, so not scoped).
   'catalog.product.view': { label: 'See products, brands and sale prices', scoped: false },
   'catalog.product.manage': {

@@ -1,6 +1,7 @@
 import { DOCUMENT_TYPE_LABELS } from '@salesnergy/shared';
 import { formatAmount } from '../lib/money.js';
 import { formatDate } from '../lib/dates.js';
+import { QuotationSections } from './QuotationSections.jsx';
 
 /**
  * One printable business document (quotation, invoice, ...). Everything a company typed is shown as
@@ -12,10 +13,14 @@ import { formatDate } from '../lib/dates.js';
  *   company: any,
  *   doc: { number: string, date: string, party: { name: string, address?: string },
  *          lines: { description: string, quantity: number, unitPrice: string, amount: string }[],
- *          subtotal: string, taxRate: string, tax: string, total: string },
+ *          subtotal: string, taxRate: string, tax: string, total: string }
+ *        | import('./QuotationSections.jsx').QuotationDoc,
  *   logoUrl?: string | null,
  *   signatureUrl?: string | null,
  * }} props
+ *
+ * A quotation (goal 15) passes `doc.sections` instead of `doc.lines`: one table per section, optional
+ * sections marked as not counted, then the grand total. Without `sections` the flat layout is unchanged.
  */
 export function DocumentLayout({
   docType,
@@ -25,8 +30,10 @@ export function DocumentLayout({
   logoUrl = null,
   signatureUrl = null,
 }) {
-  const currency = company.currency ?? 'PKR';
+  const q = /** @type {any} */ (doc);
+  const currency = q.currency ?? company.currency ?? 'PKR';
   const showPrices = docType !== 'delivery_note';
+  const terms = q.terms || template.terms;
   return (
     <article className="sn-document mx-auto w-full max-w-[210mm] border border-line bg-page p-4 text-ink sm:p-8 print:border-0 print:p-0">
       <header className="flex flex-wrap items-start justify-between gap-6 border-b-2 border-line pb-4">
@@ -60,6 +67,12 @@ export function DocumentLayout({
             <span className="text-ink-secondary">Date </span>
             {formatDate(doc.date, company.dateFormat)}
           </p>
+          {q.validUntil && (
+            <p>
+              <span className="text-ink-secondary">Valid until </span>
+              {formatDate(q.validUntil, company.dateFormat)}
+            </p>
+          )}
         </div>
       </header>
 
@@ -73,69 +86,75 @@ export function DocumentLayout({
 
       {template.introNote && <p className="mt-4 whitespace-pre-line">{template.introNote}</p>}
 
-      {/* On a phone the lines scroll sideways inside the document instead of breaking the page. */}
-      <div className="mt-4 overflow-x-auto print:overflow-visible">
-        <table className="w-full border-collapse text-sm">
-          <thead>
-            <tr className="bg-table-header">
-              <th className="border border-line p-2 text-start">#</th>
-              <th className="border border-line p-2 text-start">Description</th>
-              <th className="border border-line p-2 text-end">Qty</th>
-              {showPrices && (
-                <th className="border border-line p-2 text-end">Unit price ({currency})</th>
-              )}
-              {showPrices && (
-                <th className="border border-line p-2 text-end">Amount ({currency})</th>
-              )}
-            </tr>
-          </thead>
-          <tbody>
-            {doc.lines.map((line, i) => (
-              <tr key={i}>
-                <td className="border border-line p-2">{i + 1}</td>
-                <td className="border border-line p-2">{line.description}</td>
-                <td className="border border-line p-2 text-end">{line.quantity}</td>
+      {q.sections ? (
+        <QuotationSections doc={q} currency={currency} />
+      ) : (
+        /* On a phone the lines scroll sideways inside the document instead of breaking the page. */
+        <div className="mt-4 overflow-x-auto print:overflow-visible">
+          <table className="w-full border-collapse text-sm">
+            <thead>
+              <tr className="bg-table-header">
+                <th className="border border-line p-2 text-start">#</th>
+                <th className="border border-line p-2 text-start">Description</th>
+                <th className="border border-line p-2 text-end">Qty</th>
                 {showPrices && (
-                  <td className="border border-line p-2 text-end">
-                    {formatAmount(line.unitPrice)}
+                  <th className="border border-line p-2 text-end">Unit price ({currency})</th>
+                )}
+                {showPrices && (
+                  <th className="border border-line p-2 text-end">Amount ({currency})</th>
+                )}
+              </tr>
+            </thead>
+            <tbody>
+              {doc.lines.map((line, i) => (
+                <tr key={i}>
+                  <td className="border border-line p-2">{i + 1}</td>
+                  <td className="border border-line p-2">{line.description}</td>
+                  <td className="border border-line p-2 text-end">{line.quantity}</td>
+                  {showPrices && (
+                    <td className="border border-line p-2 text-end">
+                      {formatAmount(line.unitPrice)}
+                    </td>
+                  )}
+                  {showPrices && (
+                    <td className="border border-line p-2 text-end">{formatAmount(line.amount)}</td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+            {showPrices && (
+              <tfoot>
+                <tr>
+                  <td colSpan={4} className="border border-line p-2 text-end">
+                    Subtotal
                   </td>
-                )}
-                {showPrices && (
-                  <td className="border border-line p-2 text-end">{formatAmount(line.amount)}</td>
-                )}
-              </tr>
-            ))}
-          </tbody>
-          {showPrices && (
-            <tfoot>
-              <tr>
-                <td colSpan={4} className="border border-line p-2 text-end">
-                  Subtotal
-                </td>
-                <td className="border border-line p-2 text-end">{formatAmount(doc.subtotal)}</td>
-              </tr>
-              <tr>
-                <td colSpan={4} className="border border-line p-2 text-end">
-                  Sales tax ({doc.taxRate}%)
-                </td>
-                <td className="border border-line p-2 text-end">{formatAmount(doc.tax)}</td>
-              </tr>
-              <tr className="font-bold">
-                <td colSpan={4} className="border border-line p-2 text-end">
-                  Total ({currency})
-                </td>
-                <td className="border border-line p-2 text-end">{formatAmount(doc.total)}</td>
-              </tr>
-            </tfoot>
-          )}
-        </table>
-      </div>
+                  <td className="border border-line p-2 text-end">{formatAmount(doc.subtotal)}</td>
+                </tr>
+                <tr>
+                  <td colSpan={4} className="border border-line p-2 text-end">
+                    Sales tax ({doc.taxRate}%)
+                  </td>
+                  <td className="border border-line p-2 text-end">{formatAmount(doc.tax)}</td>
+                </tr>
+                <tr className="font-bold">
+                  <td colSpan={4} className="border border-line p-2 text-end">
+                    Total ({currency})
+                  </td>
+                  <td className="border border-line p-2 text-end">{formatAmount(doc.total)}</td>
+                </tr>
+              </tfoot>
+            )}
+          </table>
+        </div>
+      )}
+
+      {q.notes && <p className="mt-4 whitespace-pre-line">{q.notes}</p>}
 
       <div className="mt-6 grid gap-6 sm:grid-cols-2 print:grid-cols-2">
-        {template.terms && (
+        {terms && (
           <section>
             <h2 className="font-bold">Terms</h2>
-            <p className="whitespace-pre-line text-sm">{template.terms}</p>
+            <p className="whitespace-pre-line text-sm">{terms}</p>
           </section>
         )}
         {template.bankDetails && (

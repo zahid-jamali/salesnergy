@@ -28,3 +28,4 @@ Free and open source only. Add a row before adding a package. Review: licence (M
 | qrcode | QR code for setting up two-step sign-in | MIT | Claude Code, 2026-11-17 |
 | tailwindcss, @tailwindcss/vite | Styling over design tokens (v4, CSS-first) | MIT | Claude Code, 2026-11-17 |
 | busboy | Streaming multipart/form-data parser for file uploads (apps/api) | MIT | Antigravity, 2026-11-18 |
+| decimal.js | Exact decimal maths for quotation totals, tax and exchange rates (packages/shared), as docs/rules/money-accounting.md asks | MIT | Claude Code, 2026-12-03 |

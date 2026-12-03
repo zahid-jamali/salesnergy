@@ -12,6 +12,10 @@ import { HomePage } from './pages/HomePage.jsx';
 import { LoginPage } from './pages/LoginPage.jsx';
 import { OnboardingPage } from './pages/OnboardingPage.jsx';
 import { ProductsPage } from './pages/ProductsPage.jsx';
+import { QuotationEditPage } from './pages/QuotationEditPage.jsx';
+import { QuotationPage } from './pages/QuotationPage.jsx';
+import { QuotationPrintPage } from './pages/QuotationPrintPage.jsx';
+import { QuotationsPage } from './pages/QuotationsPage.jsx';
 import { ResetPasswordPage } from './pages/ResetPasswordPage.jsx';
 import { SecurityPage } from './pages/SecurityPage.jsx';
 import { SettingsPage } from './pages/SettingsPage.jsx';
@@ -42,6 +46,10 @@ export function App() {
         <Route path="/customers/:id" element={<CustomerDetailPage />} />
         <Route path="/deals" element={<DealsPage />} />
         <Route path="/deals/:id" element={<DealDetailPage />} />
+        <Route path="/quotations" element={<QuotationsPage />} />
+        <Route path="/quotations/:id" element={<QuotationPage />} />
+        <Route path="/quotations/:id/edit" element={<QuotationEditPage />} />
+        <Route path="/quotations/:id/print" element={<QuotationPrintPage />} />
         <Route path="/products" element={<ProductsPage />} />
         <Route path="/team" element={<TeamPage />} />
         <Route path="/billing" element={<BillingPage />} />

@@ -9,6 +9,7 @@
 import { runInTenantContext, withTenant } from '@salesnergy/db';
 import { AppError } from '../../lib/errors.js';
 import { recordAudit } from '../audit/service.js';
+import { dealHasAcceptedQuotation } from '../quotations/service.js';
 import { createDealAccess, forbidden } from './access.js';
 import * as repo from './repository.js';
 
@@ -354,6 +355,14 @@ export function createDealService({ db, accessService }) {
         const target = await repo.getActiveStage(trx, input.stageId);
         if (!target) throw invalidStage();
         if (target.id === locked.stage_id) return loadPublic(trx, id);
+        // Won needs a final quotation (goal 15 decision 10).
+        if (target.kind === 'won' && !(await dealHasAcceptedQuotation(trx, id))) {
+          throw new AppError(
+            'FINAL_QUOTATION_REQUIRED',
+            409,
+            'A deal can only be won when the customer has accepted a quotation. Record the acceptance on the quotation first.',
+          );
+        }
         if (target.kind === 'lost' && !input.lostReason) {
           throw new AppError('LOST_REASON_REQUIRED', 400, 'Say briefly why the deal was lost.');
         }

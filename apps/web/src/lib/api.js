@@ -395,6 +395,35 @@ export function createApiClient({
         'DELETE',
         `/deals/${encodeURIComponent(id)}/activities/${encodeURIComponent(activityId)}`,
       ),
+    // ---- Goal 15: quotations ----
+    /** @param {Record<string, string | number | undefined>} [query] */
+    listQuotations: (query) => authed('GET', `/quotations${toQuery(query)}`),
+    /** @param {{ dealId: string, currency?: string }} data */
+    createQuotation: (data) => authed('POST', '/quotations', data),
+    /** @param {string} id */
+    getQuotation: (id) => authed('GET', `/quotations/${encodeURIComponent(id)}`),
+    /** @param {string} id @param {number} versionNo */
+    getQuotationVersion: (id, versionNo) =>
+      authed('GET', `/quotations/${encodeURIComponent(id)}/versions/${versionNo}`),
+    /** @param {string} id @param {number} versionNo @param {object} data with lockVersion */
+    saveQuotationVersion: (id, versionNo, data) =>
+      authed('PUT', `/quotations/${encodeURIComponent(id)}/versions/${versionNo}`, data),
+    /**
+     * Status actions: submit, approve, return, send, accept, reject, revise.
+     * @param {string} id @param {'submit' | 'approve' | 'return' | 'send' | 'accept' | 'reject' | 'revise'} action
+     * @param {object} [data]
+     */
+    quotationAction: (id, action, data = {}) =>
+      authed('POST', `/quotations/${encodeURIComponent(id)}/${action}`, data),
+    /** Everything the print page needs, without any cost: { company, template, quotation }. @param {string} id @param {number | null} [versionNo] */
+    getQuotationPrint: (id, versionNo) =>
+      authed(
+        'GET',
+        `/quotations/${encodeURIComponent(id)}/print${versionNo ? `?v=${versionNo}` : ''}`,
+      ),
+    getQuotationSettings: () => authed('GET', '/quotation-settings'),
+    /** @param {object} data with version */
+    saveQuotationSettings: (data) => authed('PUT', '/quotation-settings', data),
     /** Uploads a file; resolves with { file: { id, originalName, ... } }. */
     uploadFile: authedUpload,
     /** @param {string} id @param {string} fileId */

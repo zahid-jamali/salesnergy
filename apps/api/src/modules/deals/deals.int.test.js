@@ -94,6 +94,28 @@ describe.skipIf(!hasAdminUrl)('deals (real Postgres)', () => {
     return res.body.data;
   }
 
+  /** Winning needs an accepted quotation (goal 15); made directly for these deal tests. */
+  async function acceptedQuotation(d) {
+    const deal = await t.ownerDb('deals').where({ id: d.id }).first();
+    const [q] = await t
+      .ownerDb('quotations')
+      .insert({
+        tenant_id: deal.tenant_id,
+        number: `QT-TEST-${(n += 1)}`,
+        deal_id: deal.id,
+        customer_id: deal.customer_id,
+        owner_id: deal.owner_id,
+      })
+      .returning('id');
+    await t.ownerDb('quotation_versions').insert({
+      tenant_id: deal.tenant_id,
+      quotation_id: q.id,
+      version_no: 1,
+      status: 'accepted',
+      currency: 'PKR',
+    });
+  }
+
   /** A customer of each member, made once. */
   const cust = {};
 
@@ -417,6 +439,7 @@ describe.skipIf(!hasAdminUrl)('deals (real Postgres)', () => {
     it('moves, loses with a reason, wins and reopens, writing timeline entries', async () => {
       const d = await deal('exec1', { customerId: cust.exec1.id });
       const move = (body) => api('exec1', 'post', `/deals/${d.id}/stage`, body);
+      await acceptedQuotation(d);
 
       const q = await move({ version: 1, stageId: stage.Negotiation.id });
       expect(q.status).toBe(200);
@@ -482,6 +505,7 @@ describe.skipIf(!hasAdminUrl)('deals (real Postgres)', () => {
       const d1 = await deal('exec2', { title: 'Servers_rack', customerId: c.id });
       const d2 = await deal('exec2', { title: 'Servers rack two', customerId: c.id });
       const d3 = await deal('exec2', { title: 'Printers', customerId: cust.exec2.id });
+      await acceptedQuotation(d3);
       await api('exec2', 'post', `/deals/${d3.id}/stage`, { version: 1, stageId: stage.Won.id });
 
       const byTitle = await api('exec2', 'get', `/deals?search=${encodeURIComponent('Servers_')}`);
@@ -513,8 +537,10 @@ describe.skipIf(!hasAdminUrl)('deals (real Postgres)', () => {
       await deal('exec3', { customerId: c.id, value: '5.00', currency: 'USD' });
       await deal('exec3', { customerId: c.id });
       const w = await deal('exec3', { customerId: c.id, value: '1000' });
+      await acceptedQuotation(w);
       await api('exec3', 'post', `/deals/${w.id}/stage`, { version: 1, stageId: stage.Won.id });
       const old = await deal('exec3', { customerId: c.id, value: '7' });
+      await acceptedQuotation(old);
       await api('exec3', 'post', `/deals/${old.id}/stage`, { version: 1, stageId: stage.Won.id });
       await t
         .ownerDb('deals')

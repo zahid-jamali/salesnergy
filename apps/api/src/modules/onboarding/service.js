@@ -140,6 +140,17 @@ export function createOnboardingService({ db, accessService }) {
         await accessService.seedCompanyAccess(trx, auth.tenantId);
         // Pipeline stages from wizard step 6 (or the defaults).
         await seedPipelineStages(trx, auth.tenantId, step6.pipelineStages);
+        // Quotation rules from step 6 (validity days and the discount that needs approval).
+        await trx('quotation_settings')
+          .insert({
+            tenant_id: auth.tenantId,
+            validity_days: Number.isInteger(step6.quotationValidityDays)
+              ? step6.quotationValidityDays
+              : 15,
+            discount_approval_percent: String(step6.discountApprovalThreshold ?? 10),
+          })
+          .onConflict('tenant_id')
+          .ignore();
 
         await repo.saveStepProgress(trx, auth.tenantId, 10, { confirmed: true }, [10], 10);
 

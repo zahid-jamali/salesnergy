@@ -11,3 +11,5 @@ export * from './ui-config.js';
 export * from './document-templates.js';
 export * from './crm.js';
 export * from './deals.js';
+export * from './quotation-totals.js';
+export * from './quotations.js';

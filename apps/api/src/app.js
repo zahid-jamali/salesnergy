@@ -3,6 +3,7 @@ import { createRequireWritable } from './middleware/require-writable.js';
 import { customerRoutes } from './modules/customers/routes.js';
 import { dealRoutes } from './modules/deals/routes.js';
 import { pipelineRoutes } from './modules/pipeline/routes.js';
+import { quotationRoutes } from './modules/quotations/routes.js';
 import { catalogRoutes } from './modules/catalog/routes.js';
 import express from 'express';
 import helmet from 'helmet';
@@ -213,6 +214,8 @@ export function createApp({
   // Goal 14: deals, pipeline stages and the deal timeline.
   app.use('/api/v1', dealRoutes(goal13Deps));
   app.use('/api/v1', pipelineRoutes(goal13Deps));
+  // Goal 15: quotations.
+  app.use('/api/v1', quotationRoutes({ ...goal13Deps, entitlementsService }));
 
   const onboardingService = createOnboardingService({ db, accessService });
   app.use('/api/v1/onboarding', onboardingRoutes({ onboardingService, authenticate: requireAuth }));

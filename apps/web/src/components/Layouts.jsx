@@ -51,6 +51,7 @@ export function AppLayout() {
           <span className="text-ink-secondary">{user?.fullName}</span>
           <Link to="/customers">{config.labels.customer ?? 'Customer'}s</Link>
           <Link to="/deals">{config.labels.deal ?? 'Deal'}s</Link>
+          <Link to="/quotations">{config.labels.quotation ?? 'Quotation'}s</Link>
           <Link to="/products">{config.labels.product ?? 'Product'}s</Link>
           <Link to="/team">Team</Link>
           <Link to="/billing">Billing</Link>
