@@ -1,9 +1,16 @@
 // @ts-check
 import { createRequireWritable } from './middleware/require-writable.js';
+import { createRequireFeature } from './middleware/require-feature.js';
 import { customerRoutes } from './modules/customers/routes.js';
 import { dealRoutes } from './modules/deals/routes.js';
 import { pipelineRoutes } from './modules/pipeline/routes.js';
 import { quotationRoutes } from './modules/quotations/routes.js';
+import { salesOrderRoutes } from './modules/sales-orders/routes.js';
+import { targetRoutes } from './modules/targets/routes.js';
+import { vendorRoutes } from './modules/vendors/routes.js';
+import { purchaseOrderRoutes } from './modules/purchase-orders/routes.js';
+import { stockRoutes } from './modules/stock/routes.js';
+import { deliveryNoteRoutes } from './modules/delivery-notes/routes.js';
 import { catalogRoutes } from './modules/catalog/routes.js';
 import express from 'express';
 import helmet from 'helmet';
@@ -216,6 +223,22 @@ export function createApp({
   app.use('/api/v1', pipelineRoutes(goal13Deps));
   // Goal 15: quotations.
   app.use('/api/v1', quotationRoutes({ ...goal13Deps, entitlementsService }));
+  // Goal 16: sales orders and targets.
+  app.use('/api/v1', salesOrderRoutes({ ...goal13Deps, entitlementsService }));
+  app.use('/api/v1', targetRoutes({ ...goal13Deps, entitlementsService }));
+  // Operations (goals 17 and 18) are a package feature: every route signs in first, then checks that the
+  // company's package includes operations (403 FEATURE_NOT_IN_PACKAGE otherwise).
+  const requireOperations = createRequireFeature(entitlementsService)('operations');
+  /** @type {import('express').RequestHandler} */
+  const authenticateOperations = (req, res, next) =>
+    requireAuth(req, res, (err) => (err ? next(err) : requireOperations(req, res, next)));
+  const opsDeps = { ...goal13Deps, entitlementsService, authenticate: authenticateOperations };
+  // Goal 17: vendors, purchase orders, goods receipts and stock.
+  app.use('/api/v1', vendorRoutes(opsDeps));
+  app.use('/api/v1', purchaseOrderRoutes(opsDeps));
+  app.use('/api/v1', stockRoutes(opsDeps));
+  // Goal 18: delivery notes, proof of delivery and returns.
+  app.use('/api/v1', deliveryNoteRoutes(opsDeps));
 
   const onboardingService = createOnboardingService({ db, accessService });
   app.use('/api/v1/onboarding', onboardingRoutes({ onboardingService, authenticate: requireAuth }));

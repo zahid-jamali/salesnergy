@@ -421,6 +421,72 @@ export function createApiClient({
         'GET',
         `/quotations/${encodeURIComponent(id)}/print${versionNo ? `?v=${versionNo}` : ''}`,
       ),
+    // ---- Goal 16: sales orders and targets ----
+    /** @param {Record<string, string | number | undefined>} [query] */
+    listSalesOrders: (query) => authed('GET', `/sales-orders${toQuery(query)}`),
+    /** @param {string} quotationId */
+    createSalesOrder: (quotationId) => authed('POST', '/sales-orders', { quotationId }),
+    /** @param {string} id */
+    getSalesOrder: (id) => authed('GET', `/sales-orders/${encodeURIComponent(id)}`),
+    /** @param {string} id @param {object} data with version */
+    updateSalesOrder: (id, data) =>
+      authed('PATCH', `/sales-orders/${encodeURIComponent(id)}`, data),
+    /** @param {string} id @param {{ version: number, baseRate?: string }} data */
+    confirmSalesOrder: (id, data) =>
+      authed('POST', `/sales-orders/${encodeURIComponent(id)}/confirm`, data),
+    /** @param {string} id @param {{ version: number, reason: string }} data */
+    cancelSalesOrder: (id, data) =>
+      authed('POST', `/sales-orders/${encodeURIComponent(id)}/cancel`, data),
+    /** @param {{ periodStart: string, periodEnd: string }} period */
+    listTargets: (period) => authed('GET', `/targets${toQuery(period)}`),
+    /** @param {object} data */
+    setTarget: (data) => authed('PUT', '/targets', data),
+    /** @param {string} id */
+    deleteTarget: (id) => authed('DELETE', `/targets/${encodeURIComponent(id)}`),
+    /** @param {{ periodStart: string, periodEnd: string }} period */
+    getLeaderboard: (period) => authed('GET', `/targets/leaderboard${toQuery(period)}`),
+    // ---- Goal 17: vendors, purchase orders, goods receipts and stock ----
+    listVendors: (query) => authed('GET', `/vendors${toQuery(query)}`),
+    createVendor: (data) => authed('POST', '/vendors', data),
+    getVendor: (id) => authed('GET', `/vendors/${encodeURIComponent(id)}`),
+    updateVendor: (id, data) => authed('PATCH', `/vendors/${encodeURIComponent(id)}`, data),
+    /** @param {string} id @param {number} version */
+    archiveVendor: (id, version) =>
+      authed('POST', `/vendors/${encodeURIComponent(id)}/archive`, { version }),
+    /** @param {string} id @param {number} version */
+    restoreVendor: (id, version) =>
+      authed('POST', `/vendors/${encodeURIComponent(id)}/restore`, { version }),
+    addVendorContact: (id, data) =>
+      authed('POST', `/vendors/${encodeURIComponent(id)}/contacts`, data),
+    deleteVendorContact: (id, contactId) =>
+      authed(
+        'DELETE',
+        `/vendors/${encodeURIComponent(id)}/contacts/${encodeURIComponent(contactId)}`,
+      ),
+    listPurchaseOrders: (query) => authed('GET', `/purchase-orders${toQuery(query)}`),
+    createPurchaseOrder: (data) => authed('POST', '/purchase-orders', data),
+    getPurchaseOrder: (id) => authed('GET', `/purchase-orders/${encodeURIComponent(id)}`),
+    poAction: (id, action, data = {}) =>
+      authed('POST', `/purchase-orders/${encodeURIComponent(id)}/${action}`, data),
+    receiveGoods: (poId, data) =>
+      authed('POST', `/purchase-orders/${encodeURIComponent(poId)}/receipts`, data),
+    listStock: (query) => authed('GET', `/stock${toQuery(query)}`),
+    listStockMovements: (query) => authed('GET', `/stock/movements${toQuery(query)}`),
+    listStockSerials: (query) => authed('GET', `/stock/serials${toQuery(query)}`),
+    adjustStock: (data) => authed('POST', '/stock/adjust', data),
+    getPurchaseSettings: () => authed('GET', '/purchase-settings'),
+    /** @param {{ version: number, approvalLimit: string | null }} data */
+    updatePurchaseSettings: (data) => authed('PUT', '/purchase-settings', data),
+    // ---- Goal 18: delivery notes ----
+    listDeliveryNotes: (query) => authed('GET', `/delivery-notes${toQuery(query)}`),
+    createDeliveryNote: (data) => authed('POST', '/delivery-notes', data),
+    getDeliveryNote: (id) => authed('GET', `/delivery-notes/${encodeURIComponent(id)}`),
+    deliverNote: (id, data) =>
+      authed('POST', `/delivery-notes/${encodeURIComponent(id)}/deliver`, data),
+    cancelDeliveryNote: (id, data) =>
+      authed('POST', `/delivery-notes/${encodeURIComponent(id)}/cancel`, data),
+    returnDeliveryNote: (id, data) =>
+      authed('POST', `/delivery-notes/${encodeURIComponent(id)}/returns`, data),
     getQuotationSettings: () => authed('GET', '/quotation-settings'),
     /** @param {object} data with version */
     saveQuotationSettings: (data) => authed('PUT', '/quotation-settings', data),

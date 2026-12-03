@@ -80,6 +80,15 @@ export const PERMISSIONS = Object.freeze({
     field: true,
   },
 
+  // Sales orders (scope follows the order owner) and sales targets (scope follows the target's person).
+  'sales.order.view': { label: 'See sales orders', scoped: true },
+  'sales.order.manage': {
+    label: 'Make sales orders from final quotations, edit drafts, confirm and cancel',
+    scoped: true,
+  },
+  'sales.target.view': { label: 'See sales targets and progress', scoped: true },
+  'sales.target.manage': { label: 'Set sales targets for people in your scope', scoped: true },
+
   // Products, brands and prices (company-wide lists, so not scoped).
   'catalog.product.view': { label: 'See products, brands and sale prices', scoped: false },
   'catalog.product.manage': {
@@ -90,6 +99,27 @@ export const PERMISSIONS = Object.freeze({
     label: 'See and change cost prices',
     scoped: false,
     field: true,
+  },
+
+  // Operations: vendors, purchase orders, goods receipts and stock (shared company queue).
+  'ops.vendor.view': { label: 'See vendors and their contact people', scoped: false },
+  'ops.vendor.manage': { label: 'Add and change vendors and their contact people', scoped: false },
+  'ops.purchase_order.view': { label: 'See purchase orders and goods receipts', scoped: false },
+  'ops.purchase_order.manage': {
+    label: 'Create, edit, submit, send and cancel purchase orders',
+    scoped: false,
+  },
+  'ops.purchase_order.approve': {
+    label: 'Approve or reject purchase orders',
+    scoped: false,
+  },
+  'ops.stock.view': { label: 'See stock on hand, serial numbers and movements', scoped: false },
+  'ops.stock.manage': { label: 'Receive goods against purchase orders', scoped: false },
+  'ops.stock.adjust': { label: 'Adjust and write off stock', scoped: false },
+  'ops.delivery.view': { label: 'See delivery notes and returns', scoped: false },
+  'ops.delivery.manage': {
+    label: 'Create delivery notes, record proof and returns',
+    scoped: false,
   },
 });
 

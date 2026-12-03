@@ -13,3 +13,6 @@ export * from './crm.js';
 export * from './deals.js';
 export * from './quotation-totals.js';
 export * from './quotations.js';
+export * from './sales-orders.js';
+export * from './operations.js';
+export * from './delivery-notes.js';

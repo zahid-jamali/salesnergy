@@ -55,6 +55,9 @@ describe.skipIf(!hasAdminUrl)('billing & entitlements API (real Postgres)', () =
     testApp.get('/test-finance', requireAuth, requireFeature('finance'), (_req, res) => {
       res.json({ ok: true, module: 'finance' });
     });
+    testApp.post('/test-sales', requireAuth, requireFeature('sales'), (_req, res) => {
+      res.json({ ok: true, module: 'sales' });
+    });
     testApp.use(errorHandler(logger));
 
     // 1. Sign up a new owner
@@ -204,14 +207,15 @@ describe.skipIf(!hasAdminUrl)('billing & entitlements API (real Postgres)', () =
     );
   });
 
-  it('suspended subscription blocks feature access with read-only notice', async () => {
+  it('suspended subscription is read-only: reads work, changes get the read-only notice', async () => {
     // Set tenant subscription status to 'suspended'
     await t
       .ownerDb('tenant_subscriptions')
       .where({ tenant_id: tenantId })
       .update({ status: 'suspended' });
 
-    const salesRes = await request(testApp).get('/test-sales').set(bearer(ownerToken));
+    expect((await request(testApp).get('/test-sales').set(bearer(ownerToken))).status).toBe(200);
+    const salesRes = await request(testApp).post('/test-sales').set(bearer(ownerToken));
     expect(salesRes.status).toBe(403);
     expect(salesRes.body.error.code).toBe('SUBSCRIPTION_SUSPENDED');
   });

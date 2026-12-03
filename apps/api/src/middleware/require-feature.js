@@ -22,7 +22,11 @@ export function createRequireFeature(entitlementsService) {
         auth.userId,
       );
 
-      if (res.locals.entitlements.subscription.isSuspended) {
+      // A suspended company keeps reading its data; writes are stopped by requireWritable.
+      if (
+        res.locals.entitlements.subscription.isSuspended &&
+        !['GET', 'HEAD'].includes(_req.method)
+      ) {
         throw new AppError(
           'SUBSCRIPTION_SUSPENDED',
           403,

@@ -13,6 +13,7 @@ import { formatDateTime } from '../deal-detail/words.js';
 import { SectionsView } from '../quotation-view/SectionsView.jsx';
 import { AcceptDialog } from '../quotation-view/AcceptDialog.jsx';
 import { NoteForm } from '../quotation-view/NoteForm.jsx';
+import { MakeOrderButton } from '../sales-orders/MakeOrderButton.jsx';
 import {
   availableActions,
   rateSentences,
@@ -258,9 +259,12 @@ export function QuotationPage() {
       {version && (
         <>
           {status === 'accepted' && (
-            <MessageBar kind="info" className="mb-4">
-              Final — locked. The customer accepted this {lc}; it can no longer be changed.
-            </MessageBar>
+            <>
+              <MessageBar kind="info" className="mb-4">
+                Final — locked. The customer accepted this {lc}; it can no longer be changed.
+              </MessageBar>
+              {!viewingOld && <MakeOrderButton quotationId={id} quotationNumber={q.number} />}
+            </>
           )}
           {status === 'expired' && (
             <MessageBar kind="warning" className="mb-4">

@@ -16,6 +16,8 @@ export function NoteForm({
   busy,
   onConfirm,
   onCancel,
+  // Text of the button that closes the form without doing anything.
+  closeText = 'Cancel',
 }) {
   const [text, setText] = useState('');
   const [error, setError] = useState('');
@@ -48,7 +50,7 @@ export function NoteForm({
           {submitText}
         </Button>
         <Button type="button" variant="secondary" onClick={onCancel}>
-          Cancel
+          {closeText}
         </Button>
       </div>
     </form>

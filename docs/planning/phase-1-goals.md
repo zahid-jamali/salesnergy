@@ -4,7 +4,7 @@ This file is the single progress tracker. Agents update it with the `update-prog
 
 Status values: `Not started`, `In progress`, `Completed`, `On hold`. Effort: Medium or Large (relative size, not time).
 
-**Phase 1 progress: 14 of 26 goals completed.**
+**Phase 1 progress: 17 of 26 goals completed.**
 
 | No. | Goal | Covers | Effort | Status | Notes |
 |---|---|---|---|---|---|
@@ -26,10 +26,10 @@ Status values: `Not started`, `In progress`, `Completed`, `On hold`. Effort: Med
 | 13 | Customers, contacts and products | Customers, POCs, brands, products and prices, duplicate checks | Medium | Completed | Customers with owner-based visibility, contact people (one primary), archive/restore, duplicate check (same NTN refused; similar name, phone or email warns with "Save anyway"). Brands and products with exact prices; cost price only for permitted roles. Customers and Products screens. Security review done and fixed. 529 tests pass |
 | 14 | Deals and pipeline | Stages, board view, activities, history, files | Large | Completed | Pipeline stages per company (editable, one Won and one Lost), deals with owner-based visibility, board (drag or "Move to") and list views with filters in the address, Lost needs a reason, timeline with notes, calls, meetings, tasks and files. "Won needs a final quotation" comes with goal 15. Security review done and fixed, including file privacy. 590 tests pass |
 | 15 | Quotations with multiple brands | Sections, optional items, versions, approvals, PDF, correct totals | Large | Completed | Sections per brand (Included / Optional / Selected / Declined), optional items never added to the total, exact totals engine (decimal.js) with currency conversion, versions with revise, approval for big discounts or low margin (nobody approves their own work), Draft → Approved → Sent → Accepted (final, locked), print page for PDF, Won needs an accepted quotation. Security review done and fixed. 582 tests pass |
-| 16 | Sales orders and targets | Order from final quotation, 3/6/12 month targets down the hierarchy, progress | Large | Not started | |
+| 16 | Sales orders and targets | Order from final quotation, 3/6/12 month targets down the hierarchy, progress | Large | Completed | Sales order from an accepted quotation (Included and Selected lines with brand), snapshot of owner, team path and margin, confirm (with base-currency rate) and cancel, confirmed orders form the operations queue. Targets per person for 3/6/12 months or custom, set down the hierarchy, achievement from confirmed orders credited to the whole team path, pace, shortfall, split warnings, leaderboard. Security review done and fixed. 729 tests pass |
 | | **D. Operations** | | | | |
-| 17 | Vendors, purchase orders and stock | Vendors, POs with approval, goods receipt, serials, basic stock | Large | Not started | |
-| 18 | Delivery notes | Partial delivery, proof, returns, order status sync | Medium | Not started | |
+| 17 | Vendors, purchase orders and stock | Vendors, POs with approval, goods receipt, serials, basic stock | Large | Completed | Vendors & contacts with duplicate checks, POs (PO-YYYY-NNNN) with self-approval block and linked sales order status sync (`in_fulfilment`), partial/full goods receipts (GRN-YYYY-NNNN) with serial numbers, basic stock on hand & movements ledger, and web screens (`/vendors`, `/purchase-orders`, `/stock`). API integration tests pass on real Postgres |
+| 18 | Delivery notes | Partial delivery, proof, returns, order status sync | Medium | Completed | Delivery notes (`DN-YYYY-NNNN`) from confirmed/in-fulfilment/partially-delivered sales orders, partial & full deliveries with over-delivery block, stock & serial deduction, proof of delivery (POD), cancel with stock/serial restore, customer returns with stock/serial restore, automatic sales order status sync (`partially_delivered` / `delivered`), and web screens (`/delivery-notes`, `/delivery-notes/:id`) |
 | | **E. Finance and accounts** | | | | |
 | 19 | Accounting core and invoicing | Chart of accounts, periods, ledger, journals, invoices, credit notes, tax lines | Large | Not started | |
 | 20 | Payments, bills and expenses | Receipts, cheques, vendor bills and payments, expenses, petty cash | Large | Not started | |

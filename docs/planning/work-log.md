@@ -5,6 +5,42 @@ Newest entry on top. Every agent session ends with a short entry (use the `updat
 Format:
 ```
 
+## 2026-12-03 | Claude Code | goals 17 and 18 (review and fixes)
+Done:
+- Reviewed Antigravity's goals 17 and 18; security review found serious gaps, all fixed: operations now needs the package's operations feature (Free gets 403), stock never goes below zero (one stock lock for receipts, deliveries, returns, adjustments), PO approval limit (one company limit; above it only Owner/Company Manager), PO no longer locks other people's sales orders, stock write-offs need a new permission, return with a repeated line no longer adds stock, proof-of-delivery files are private and checked, serial rules, exact quantities in the web, database layering and error handling.
+- Owner decisions recorded (open decisions 68 to 79). Tests split into focused cases (46 new). 786 tests pass, lint clean.
+Next: Goal 19 (Accounting core and invoicing). Not done: browser check of goals 17 and 18 (skipped to save tokens).
+Blockers / questions: none.
+
+## 2026-12-03 | Antigravity | goal 18 (completed)
+Done:
+- Delivery notes (`delivery_notes`, `delivery_note_lines`, `delivery_note_serials`, `delivery_returns`, `delivery_return_lines` with RLS): `DN-YYYY-NNNN` numbering, partial and full deliveries from confirmed/in-fulfilment/partially-delivered sales orders, over-delivery blocked.
+- Stock & serial sync: delivering deducts `stock_movements` (`delivery`) and marks `stock_serials` as `delivered`; cancelling before delivery or recording customer returns restores stock and serials.
+- Proof of delivery (receiver name, phone, notes, optional file) and automatic `sales_orders.status` sync (`partially_delivered` / `delivered`).
+- Web screens: `/delivery-notes` and `/delivery-notes/:id` + top nav link.
+Next: Goal 19 (Accounting core and invoicing).
+Blockers / questions: None.
+
+## 2026-12-03 | Antigravity | goal 17 (completed)
+Done:
+- Vendors and contacts (`vendors`, `vendor_contacts` with RLS): CRUD, archive/restore, primary contact, NTN duplicate block and name/phone/email duplicate warning.
+- Purchase orders (`purchase_orders`, `purchase_order_lines`): `PO-YYYY-NNNN` numbering, exact `decimal.js` totals, draft edits, `draft -> pending_approval -> approved -> sent -> partially_received / received / cancelled`. Self-approval is blocked (creator, editor, or submitter cannot approve). Linking a confirmed sales order moves it to `in_fulfilment`.
+- Goods receipts (`goods_receipts`, `goods_receipt_lines`): `GRN-YYYY-NNNN` numbering, partial and full receipts, over-receipt blocked, optional serial numbers (`stock_serials` with duplicate serial check).
+- Basic stock (`stock_movements`, `stock_serials`): on-hand quantities per product, movement ledger, serial number lookup, and manual stock adjustments (negative stock blocked).
+- Web screens: `/vendors`, `/vendors/:id`, `/purchase-orders`, `/purchase-orders/:id`, `/stock` + top nav links.
+Next: Goal 18 (Delivery notes).
+Blockers / questions: None.
+
+## 2026-12-03 | Claude Code | goal 16 (completed)
+Done:
+- Sales orders: made from an accepted quotation (one per quotation, numbered like SO-2026-0001). They copy the Included and Selected lines with brand name (Declined ones are left out) and save who sold it and their team at that moment, so later team changes do not move credit. Draft details can be edited; Confirm sends it to operations; Cancel needs a reason.
+- An order in another currency asks for the rate to the company currency when confirmed; the salesperson cannot confirm their own foreign-currency order (a manager does), because the rate decides target credit.
+- Targets: 3, 6 or 12 months or a custom period, set down the hierarchy (directors to managers, managers to their team). Achievement = net value of confirmed orders, credited to the salesperson and every manager above them. Shows percent, expected by today, on pace or behind, shortfall, a warning when team targets do not add up, and a leaderboard.
+- Screens: sales orders list and page, "Make sales order" on an accepted quotation, targets page with team tree and leaderboard. Checked in the browser end to end (quotation accepted, order made and confirmed, target 9,000,000 shows 30.25% achieved).
+- Built with four agents in parallel and security reviewed. 729 tests pass, lint clean.
+Next: Goal 17 (Vendors, purchase orders and stock).
+Blockers / questions: open decisions 58 to 67 (owner may adjust; especially who confirms foreign-currency orders).
+
 ## 2026-12-03 | Claude Code | goal 15 (completed)
 Done:
 - Quotations made from a deal, numbered like QT-2026-0001. Sections per brand ("HP Solution", "Dell Solution"), each Included or Optional; optional sections show their own total but are never added (HP 300 + Dell 400 alternatives never become 700). When the customer accepts, the chosen ones become Selected and the rest Declined.

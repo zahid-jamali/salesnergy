@@ -55,6 +55,18 @@ export function createFilesService({ db, driver, entitlementsService, accessServ
         return owners === null || owners.includes(deal.owner_id);
       }
     }
+    // A delivery's proof file (only once it is the proof of that note): seen by people who see delivery
+    // notes (an unscoped permission).
+    if (
+      file.module === 'delivery_note' &&
+      file.record_id &&
+      Object.hasOwn(perms, 'ops.delivery.view')
+    ) {
+      const note = await trx('delivery_notes')
+        .where({ id: file.record_id, proof_file_id: file.id })
+        .first('id');
+      return Boolean(note);
+    }
     return false;
   }
 

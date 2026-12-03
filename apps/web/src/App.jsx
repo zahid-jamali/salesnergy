@@ -16,6 +16,16 @@ import { QuotationEditPage } from './pages/QuotationEditPage.jsx';
 import { QuotationPage } from './pages/QuotationPage.jsx';
 import { QuotationPrintPage } from './pages/QuotationPrintPage.jsx';
 import { QuotationsPage } from './pages/QuotationsPage.jsx';
+import { SalesOrderPage } from './pages/SalesOrderPage.jsx';
+import { SalesOrdersPage } from './pages/SalesOrdersPage.jsx';
+import { TargetsPage } from './pages/TargetsPage.jsx';
+import { VendorsPage } from './pages/VendorsPage.jsx';
+import { VendorDetailPage } from './pages/VendorDetailPage.jsx';
+import { PurchaseOrdersPage } from './pages/PurchaseOrdersPage.jsx';
+import { PurchaseOrderPage } from './pages/PurchaseOrderPage.jsx';
+import { StockPage } from './pages/StockPage.jsx';
+import { DeliveryNotesPage } from './pages/DeliveryNotesPage.jsx';
+import { DeliveryNotePage } from './pages/DeliveryNotePage.jsx';
 import { ResetPasswordPage } from './pages/ResetPasswordPage.jsx';
 import { SecurityPage } from './pages/SecurityPage.jsx';
 import { SettingsPage } from './pages/SettingsPage.jsx';
@@ -50,6 +60,16 @@ export function App() {
         <Route path="/quotations/:id" element={<QuotationPage />} />
         <Route path="/quotations/:id/edit" element={<QuotationEditPage />} />
         <Route path="/quotations/:id/print" element={<QuotationPrintPage />} />
+        <Route path="/sales-orders" element={<SalesOrdersPage />} />
+        <Route path="/sales-orders/:id" element={<SalesOrderPage />} />
+        <Route path="/targets" element={<TargetsPage />} />
+        <Route path="/vendors" element={<VendorsPage />} />
+        <Route path="/vendors/:id" element={<VendorDetailPage />} />
+        <Route path="/purchase-orders" element={<PurchaseOrdersPage />} />
+        <Route path="/purchase-orders/:id" element={<PurchaseOrderPage />} />
+        <Route path="/delivery-notes" element={<DeliveryNotesPage />} />
+        <Route path="/delivery-notes/:id" element={<DeliveryNotePage />} />
+        <Route path="/stock" element={<StockPage />} />
         <Route path="/products" element={<ProductsPage />} />
         <Route path="/team" element={<TeamPage />} />
         <Route path="/billing" element={<BillingPage />} />
