@@ -1,6 +1,7 @@
 // @ts-check
 import { randomUUID } from 'node:crypto';
 import { runInTenantContext, withTenant } from '@salesnergy/db';
+import { deskFileModule, deskFlags } from '@salesnergy/shared';
 import { AppError } from '../../lib/errors.js';
 import { recordAudit } from '../audit/service.js';
 import { filesRepo } from './repository.js';
@@ -25,6 +26,11 @@ export function createFilesService({ db, driver, entitlementsService, accessServ
    */
   const inTenant = (tenantId, userId, fn) =>
     runInTenantContext({ tenantId, userId }, () => withTenant(db, fn));
+
+  const sharedFilesEnabled = async (tenantId, userId) =>
+    (await entitlementsService.getTenantEntitlements(tenantId, userId)).features[
+      deskFlags.files
+    ] === true;
 
   /** @typedef {Record<string, string[] | null>} Permissions */
 
@@ -86,14 +92,19 @@ export function createFilesService({ db, driver, entitlementsService, accessServ
    * A file the user may see; 404 otherwise (so ids cannot be probed).
    * @param {string} tenantId @param {string} userId @param {Permissions} perms @param {string} fileId
    */
-  const visibleFile = (tenantId, userId, perms, fileId) =>
-    inTenant(tenantId, userId, async (trx) => {
+  const visibleFile = async (tenantId, userId, perms, fileId) => {
+    const file = await inTenant(tenantId, userId, async (trx) => {
       const file = await filesRepo.getFileById(trx, fileId);
       if (!file || !(await canSee(trx, tenantId, userId, perms, file))) {
         throw new AppError('FILE_NOT_FOUND', 404, 'File not found');
       }
       return file;
     });
+    if (file.module === deskFileModule && !(await sharedFilesEnabled(tenantId, userId))) {
+      throw new AppError('FILE_NOT_FOUND', 404, 'File not found');
+    }
+    return file;
+  };
 
   return {
     /**
@@ -128,6 +139,22 @@ export function createFilesService({ db, driver, entitlementsService, accessServ
       }
 
       const entitlements = await entitlementsService.getTenantEntitlements(tenantId, userId);
+      if (module === deskFileModule) {
+        if (entitlements.features[deskFlags.files] !== true) {
+          throw new AppError(
+            'FEATURE_NOT_IN_PACKAGE',
+            403,
+            'Shared files are not included in your plan.',
+          );
+        }
+        if (visibility !== 'company' || (recordId !== undefined && recordId !== null)) {
+          throw new AppError(
+            'INVALID_SHARED_FILE',
+            400,
+            'Shared files must be visible to the company.',
+          );
+        }
+      }
       if (entitlements.subscription.isSuspended) {
         throw new AppError(
           'SUBSCRIPTION_SUSPENDED',
@@ -383,14 +410,21 @@ export function createFilesService({ db, driver, entitlementsService, accessServ
      * @param {Permissions} perms
      */
     async listFiles(tenantId, userId, options, perms) {
+      const excludeShared = !(await sharedFilesEnabled(tenantId, userId));
+      if (excludeShared && options.module === deskFileModule) return [];
       // Company files, plus private files whose uploader the view scope covers (deal files are
       // listed on the deal's own timeline).
-      const files = await inTenant(tenantId, userId, async (trx) =>
-        filesRepo.listFiles(trx, {
+      const { files, deletable } = await inTenant(tenantId, userId, async (trx) => ({
+        files: await filesRepo.listFiles(trx, {
           ...options,
+          excludedModule: excludeShared ? deskFileModule : undefined,
           privateUploaderIds: await coveredUsers(trx, tenantId, userId, perms['company.file.view']),
         }),
-      );
+        deletable:
+          options.module === deskFileModule
+            ? await coveredUsers(trx, tenantId, userId, perms['company.file.delete'])
+            : [],
+      }));
       return files.map((f) => ({
         id: f.id,
         originalName: f.original_name,
@@ -400,6 +434,9 @@ export function createFilesService({ db, driver, entitlementsService, accessServ
         module: f.module,
         recordId: f.record_id,
         createdAt: f.created_at,
+        ...(options.module === deskFileModule && {
+          canDelete: deletable === null || deletable.includes(f.user_id),
+        }),
       }));
     },
   };

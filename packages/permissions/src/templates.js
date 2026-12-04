@@ -24,9 +24,11 @@ export const ROLE_TEMPLATES = Object.freeze([
     name: 'Company Manager',
     description: 'Company settings, users and roles (not billing).',
     grants: [
+      allow('desk.workspace.use'),
       allow('finance.report.view'),
       allow('data.batch.import'),
       allow('data.batch.export'),
+      allow('desk.company.publish'),
       allow('finance.bank.reconcile'),
       allow('company.settings.view'),
       allow('company.settings.update'),
@@ -90,6 +92,7 @@ export const ROLE_TEMPLATES = Object.freeze([
     name: 'Sales Director',
     description: 'All sales work, targets for managers and approvals.',
     grants: [
+      allow('desk.workspace.use'),
       allow('company.user.view', 'team'),
       allow('company.hierarchy.view'),
       allow('company.file.view', 'team'),
@@ -118,6 +121,7 @@ export const ROLE_TEMPLATES = Object.freeze([
     name: 'Sales Manager',
     description: "Own team's deals, quotations, targets and approvals.",
     grants: [
+      allow('desk.workspace.use'),
       allow('company.user.view', 'team'),
       allow('company.hierarchy.view'),
       allow('company.file.view', 'team'),
@@ -146,6 +150,7 @@ export const ROLE_TEMPLATES = Object.freeze([
     name: 'Sales Executive',
     description: 'Own customers, deals, quotations and orders.',
     grants: [
+      allow('desk.workspace.use'),
       allow('company.user.view', 'own'),
       allow('company.file.view', 'own'),
       allow('company.file.upload'),
@@ -167,6 +172,7 @@ export const ROLE_TEMPLATES = Object.freeze([
     name: 'Operations Manager',
     description: 'Fulfilment, vendors, purchase orders, goods receipt and delivery.',
     grants: [
+      allow('desk.workspace.use'),
       allow('company.user.view', 'department'),
       allow('company.hierarchy.view'),
       allow('company.file.view', 'department'),
@@ -195,6 +201,7 @@ export const ROLE_TEMPLATES = Object.freeze([
     name: 'Operations Executive',
     description: 'Day-to-day fulfilment and delivery work.',
     grants: [
+      allow('desk.workspace.use'),
       allow('company.user.view', 'own'),
       allow('company.file.view', 'own'),
       allow('company.file.upload'),
@@ -216,6 +223,7 @@ export const ROLE_TEMPLATES = Object.freeze([
     name: 'Finance Manager',
     description: 'Invoices, payments, bills, ledger and reports, including period lock.',
     grants: [
+      allow('desk.workspace.use'),
       allow('finance.report.view'),
       allow('finance.bank.reconcile'),
       allow('company.user.view', 'department'),
@@ -258,6 +266,7 @@ export const ROLE_TEMPLATES = Object.freeze([
     name: 'Accountant',
     description: 'Invoices, payments, bills and ledger entries.',
     grants: [
+      allow('desk.workspace.use'),
       allow('finance.report.view'),
       allow('finance.bank.reconcile'),
       allow('company.user.view', 'own'),
@@ -287,6 +296,7 @@ export const ROLE_TEMPLATES = Object.freeze([
     name: 'Auditor',
     description: 'Read-only reports and activity log.',
     grants: [
+      allow('desk.workspace.use'),
       allow('finance.report.view'),
       allow('company.settings.view'),
       allow('company.user.view', 'all'),

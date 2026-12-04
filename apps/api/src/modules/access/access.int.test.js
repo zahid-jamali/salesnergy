@@ -134,6 +134,7 @@ describe.skipIf(!hasAdminUrl)('access control API (real Postgres)', () => {
         'crm.customer.manage': ['own'],
         'crm.deal.view': ['own'],
         'crm.deal.manage': ['own'],
+        'desk.workspace.use': null,
         'sales.quotation.view': ['own'],
         'sales.quotation.manage': ['own'],
         'sales.order.view': ['own'],
@@ -146,6 +147,7 @@ describe.skipIf(!hasAdminUrl)('access control API (real Postgres)', () => {
       expect(owner.body.isOwner).toBe(true);
       expect(owner.body.permissions['company.user.view']).toEqual(['all']);
       expect(owner.body.permissions['company.role.manage']).toBeNull();
+      expect(owner.body.permissions['desk.company.publish']).toBeNull();
     });
 
     it('needs a signed-in user and the right permission', async () => {

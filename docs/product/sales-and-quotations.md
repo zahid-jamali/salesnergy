@@ -42,3 +42,5 @@ Reports filter by date, team, user, brand, customer and export to PDF, Excel, CS
 
 ## Daily tools (My Desk)
 To-do (priorities, due dates, reminders, link to records), calendar (events, agenda, task and deal overlays, holidays), notes, announcements, internal chat (direct messages and channels, real time, tenant-isolated), shared files, calculator (margin, tax, currency), notification centre. Each is a package feature flag.
+
+Task reminders appear on the My Desk landing card on the selected reminder date or when the task is due. Linked deals and expected close dates follow the user's current deal visibility. Holidays are entered by the company and use the company calendar. The calculator uses entered rates and rounds results to two decimal places.

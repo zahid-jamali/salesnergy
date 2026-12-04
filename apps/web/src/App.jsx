@@ -9,6 +9,7 @@ import { DealsPage } from './pages/DealsPage.jsx';
 import { DocumentPreviewPage } from './pages/DocumentPreviewPage.jsx';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage.jsx';
 import { HomePage } from './pages/HomePage.jsx';
+import { DeskPage } from './pages/DeskPage.jsx';
 import { LoginPage } from './pages/LoginPage.jsx';
 import { OnboardingPage } from './pages/OnboardingPage.jsx';
 import { ProductsPage } from './pages/ProductsPage.jsx';
@@ -82,6 +83,7 @@ export function App() {
       <Route path="/accept-invite" element={<AcceptInvitePage />} />
       <Route element={<RequireAuth />}>
         <Route path="/" element={<HomePage />} />
+        <Route path="/desk" element={<DeskPage />} />
         <Route path="/onboarding" element={<OnboardingPage />} />
         <Route path="/account/security" element={<SecurityPage />} />
         <Route path="/customers" element={<CustomersPage />} />

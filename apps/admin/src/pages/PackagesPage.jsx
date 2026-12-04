@@ -3,6 +3,30 @@ import { useCallback, useEffect, useState } from 'react';
 import { Button, MessageBar, PageHeader, TextField } from '@salesnergy/ui';
 import { usePlatformAuth } from '../auth/PlatformAuthContext.jsx';
 
+/** @param {Record<string, boolean> | string[] | undefined} flags */
+export function enabledFeatureText(flags) {
+  const enabled = Array.isArray(flags)
+    ? flags.filter((flag) => typeof flag === 'string')
+    : Object.keys(flags ?? {}).filter((key) => flags?.[key] === true);
+  return enabled.join(', ');
+}
+
+/** @param {string} text @param {Record<string, boolean> | string[] | undefined} previous */
+export function packageFeatureFlags(text, previous) {
+  const enabled = new Set(
+    text
+      .split(',')
+      .map((flag) => flag.trim())
+      .filter(Boolean),
+  );
+  const known = Array.isArray(previous)
+    ? previous.filter((flag) => typeof flag === 'string')
+    : Object.keys(previous ?? {});
+  return Object.fromEntries(
+    [...new Set([...known, ...enabled])].map((key) => [key, enabled.has(key)]),
+  );
+}
+
 export function PackagesPage() {
   const { api } = usePlatformAuth();
   const [packages, setPackages] = useState([]);
@@ -51,7 +75,7 @@ export function PackagesPage() {
     setPriceYearly('0');
     setMaxUsers('5');
     setMaxStorageGb('2');
-    setFeatures('crm, basic_reports');
+    setFeatures('sales');
     setIsActive(true);
     setModalError(null);
     setIsModalOpen(true);
@@ -66,8 +90,7 @@ export function PackagesPage() {
     setPriceYearly(String(pkg.price_yearly_pkr ?? pkg.priceYearly ?? '0'));
     setMaxUsers(String(pkg.max_users ?? pkg.maxUsers ?? '5'));
     setMaxStorageGb(String(pkg.max_storage_gb ?? pkg.maxStorageGb ?? '2'));
-    const feats = Array.isArray(pkg.features) ? pkg.features.join(', ') : '';
-    setFeatures(feats);
+    setFeatures(enabledFeatureText(pkg.features));
     setIsActive(pkg.is_active ?? pkg.isActive ?? true);
     setModalError(null);
     setIsModalOpen(true);
@@ -98,10 +121,7 @@ export function PackagesPage() {
       price_yearly_pkr: Number(priceYearly),
       max_users: parseInt(maxUsers, 10),
       max_storage_gb: parseInt(maxStorageGb, 10),
-      features: features
-        .split(',')
-        .map((f) => f.trim())
-        .filter(Boolean),
+      features: packageFeatureFlags(features, editingPkg?.features),
       is_active: isActive,
     };
 
@@ -293,7 +313,7 @@ export function PackagesPage() {
 
               <TextField
                 label="Included Features"
-                placeholder="crm, quotation_engine, inventory"
+                placeholder="sales, deskTasks, deskCalendar"
                 helper="Comma-separated feature flags included in this package."
                 value={features}
                 onChange={(e) => setFeatures(e.target.value)}

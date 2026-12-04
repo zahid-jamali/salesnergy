@@ -20,3 +20,5 @@ export * from './accounting.js';
 export * from './invoices.js';
 export * from './payments.js';
 export * from './reporting.js';
+export * from './desk-calculator.js';
+export * from './desk.js';

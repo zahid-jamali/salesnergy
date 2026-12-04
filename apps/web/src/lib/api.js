@@ -636,6 +636,19 @@ export function createApiClient({
     getSalesReport: (filters) => authed('GET', `/reports/sales${toQuery(filters)}`),
     reportingAvailability: () => authed('GET', '/reports/availability'),
     getSalesReportOptions: () => authed('GET', '/reports/sales/options'),
+    deskAvailability: () => authed('GET', '/desk/availability'),
+    deskEntries: (kind, query) => authed('GET', `/desk/${kind}${toQuery(query)}`),
+    deskCalendar: (query) => authed('GET', `/desk/calendar${toQuery(query)}`),
+    saveDeskEntry: (kind, id, body) =>
+      id
+        ? authed('PATCH', `/desk/${kind}/${encodeURIComponent(id)}`, body)
+        : authed('POST', `/desk/${kind}`, body),
+    removeDeskEntry: (kind, id, version) =>
+      authed('DELETE', `/desk/${kind}/${encodeURIComponent(id)}`, { version }),
+    deskFiles: (module, offset) => authed('GET', `/files${toQuery({ module, offset, limit: 51 })}`),
+    removeDeskFile: (id) => authed('DELETE', `/files/${encodeURIComponent(id)}`),
+    downloadDeskFile: async (id, filename) =>
+      saveBlob(await authedBlob(`/files/${encodeURIComponent(id)}/download`), filename),
     exchangeOptions: () => authed('GET', '/data-exchange/options'),
     exchangeJobs: () => authed('GET', '/data-exchange/jobs'),
     exchangeJob: (id) => authed('GET', `/data-exchange/jobs/${encodeURIComponent(id)}`),

@@ -10,6 +10,14 @@ Next: ...
 Blockers / questions: ...
 ```
 
+## 2026-12-04 | Codex | goal 23 (completed)
+
+- Built My Desk with an owner setup checklist, private tasks, notes and personal events, task reminders, a calendar agenda with deal dates and company holidays, shared files, announcements and an exact-decimal calculator.
+- Enabled daily tools by default on Starter, Growth and Enterprise. Package editing preserves individual feature flags. Audited company publication actions and checked file downloads and removals against existing permissions and the current plan.
+- Verified forced tenant isolation, creator-only access, role and package checks, suspension and concurrent edits against real PostgreSQL. Across all workspaces, 1,013 tests passed and the optional Goal 22 Redis test was skipped. Lint and company and admin portal builds passed. Desktop and 390 px browser checks passed. Refreshed Graphify.
+
+Next is Goal 24, Chat and notifications.
+
 ## 2026-12-04 | Codex | goal 22 (completed)
 
 - Added the REST Sales report with date, team, person, brand and customer filters, and the read-only GraphQL home dashboard with company and role widget settings.

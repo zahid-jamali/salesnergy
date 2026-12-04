@@ -158,6 +158,8 @@ export const PERMISSIONS = Object.freeze({
   'finance.expense.manage': { label: 'Record, post and void expenses', scoped: false },
   'data.batch.import': { label: 'Import company records in bulk', scoped: false },
   'data.batch.export': { label: 'Export company records in bulk', scoped: false },
+  'desk.company.publish': { label: 'Manage company announcements and holidays', scoped: false },
+  'desk.workspace.use': { label: 'Use My Desk', scoped: false },
   'finance.report.view': {
     label: 'See financial reports, statements, ageing, books and tax summaries',
     scoped: false,

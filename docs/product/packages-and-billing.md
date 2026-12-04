@@ -8,6 +8,8 @@ Nothing about packages is hardcoded. A package has: code, name, description, sta
 
 The super user decides what the Free package includes (how many free users and which features).
 
+Starter, Growth and Enterprise include task reminders, calendar, notes, announcements, shared files and the calculator by default. Each tool has its own feature flag. The calendar flag also controls company holidays. Shared files count toward the company's existing storage and file-size limits.
+
 Per-tenant overrides: custom limits, features or price with a reason. Audited.
 
 ## Entitlements (enforced on the server)

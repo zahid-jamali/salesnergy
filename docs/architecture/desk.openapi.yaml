@@ -1,0 +1,165 @@
+openapi: 3.1.0
+info:
+  title: Salesnergy My Desk
+  version: '1.0'
+servers:
+  - url: /api/v1
+security:
+  - companySession: []
+paths:
+  /desk/availability:
+    get:
+      summary: List enabled tools and actions for the signed-in user
+      responses:
+        '200':
+          description: Tool availability, write access and company timezone in the data envelope
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /desk/calendar:
+    get:
+      summary: Read the calendar agenda
+      description: Requires desk.workspace.use and deskCalendar. Includes at most 500 entries and 500 scoped deals.
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          required: true
+          description: Inclusive end date. The range may cover up to 62 days.
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: Calendar entries, scoped deal dates and a truncation indicator
+        '400':
+          description: Invalid date range
+        '403':
+          $ref: '#/components/responses/Denied'
+  /desk/{kind}:
+    parameters:
+      - $ref: '#/components/parameters/Kind'
+    get:
+      summary: List desk entries in the current tenant and user scope
+      parameters:
+        - name: offset
+          in: query
+          schema: { type: integer, minimum: 0, maximum: 100000, default: 0 }
+        - name: remindBy
+          in: query
+          description: For tasks, return open items due or with reminders on or before this date.
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: Up to 50 entries and a hasMore indicator in the data envelope
+        '403':
+          $ref: '#/components/responses/Denied'
+    post:
+      summary: Create an entry
+      description: Announcements and holidays also require desk.company.publish.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EntryInput'
+      responses:
+        '201':
+          description: Created entry in the data envelope
+        '403':
+          $ref: '#/components/responses/Denied'
+  /desk/{kind}/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Kind'
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    patch:
+      summary: Replace the editable fields of an entry
+      description: Announcements and holidays also require desk.company.publish.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/EntryInput'
+                - $ref: '#/components/schemas/Version'
+      responses:
+        '200':
+          description: Updated entry with its new version
+        '403':
+          $ref: '#/components/responses/Denied'
+        '404':
+          $ref: '#/components/responses/Unavailable'
+        '409':
+          $ref: '#/components/responses/Stale'
+    delete:
+      summary: Remove an entry at its current version
+      description: Announcements and holidays also require desk.company.publish.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Version'
+      responses:
+        '204':
+          description: Entry removed
+        '403':
+          $ref: '#/components/responses/Denied'
+        '404':
+          $ref: '#/components/responses/Unavailable'
+        '409':
+          $ref: '#/components/responses/Stale'
+components:
+  securitySchemes:
+    companySession:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    Kind:
+      name: kind
+      in: path
+      required: true
+      description: Requires desk.workspace.use and the matching package feature. Personal entries are creator-only.
+      schema:
+        type: string
+        enum: [tasks, notes, events, holidays, announcements]
+  schemas:
+    EntryInput:
+      type: object
+      required: [title]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 160 }
+        body: { type: string, maxLength: 8000 }
+        day:
+          type: [string, 'null']
+          format: date
+          description: Required for an event or holiday. Optional due date for a task.
+        reminderDay:
+          type: [string, 'null']
+          format: date
+          description: Tasks only. Must be on or before the due date.
+        priority: { type: string, enum: [low, normal, high], default: normal }
+        done: { type: boolean, default: false }
+        dealId:
+          type: [string, 'null']
+          format: uuid
+          description: Tasks only. The deal must be in the user's current scope. Pass null to clear a link.
+    Version:
+      type: object
+      required: [version]
+      properties:
+        version: { type: integer, minimum: 1, maximum: 2147483646 }
+  responses:
+    Unauthenticated:
+      description: Company session required
+    Denied:
+      description: The role, package or subscription does not allow the request
+    Unavailable:
+      description: The record does not exist or is outside the user's access
+    Stale:
+      description: The entry changed after the supplied version

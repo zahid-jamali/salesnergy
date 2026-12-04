@@ -149,6 +149,14 @@ export function createDealService({ db, accessService }) {
   const loadPublic = async (trx, id) => publicDeal(await repo.getDeal(trx, id));
 
   return {
+    deskDeals: (auth, perms, filters) =>
+      inTenant(auth, async (trx) => {
+        const scopes = perms['crm.deal.view'];
+        if (!scopes?.length) return [];
+        const ownerIds = await access.visibleOwnerIds(trx, auth, scopes);
+        return repo.deskDeals(trx, ownerIds, filters);
+      }),
+
     /**
      * @param {AuthContext} auth @param {Permissions} perms
      * @param {import('zod').infer<typeof import('@salesnergy/shared').dealListQuerySchema>} q

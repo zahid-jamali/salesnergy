@@ -80,3 +80,7 @@ The Owner and Company Manager have bulk import and export permissions by default
 - Never hardcode role names in business logic. Check permissions and scopes.
 - Never assume a fixed depth of the hierarchy.
 - Every new feature must define its permission keys and default scope per role. Use the `add-permission` skill.
+
+## My Desk access
+
+The default company roles include `desk.workspace.use`. A company can deny it through role settings. Tasks, notes and personal calendar events belong to their creator, including when an Owner or Company Manager uses My Desk. Owner and Company Manager get `desk.company.publish` by default to manage company announcements and holidays. Shared files continue to use the existing company file permissions, including uploader scope for deletion.

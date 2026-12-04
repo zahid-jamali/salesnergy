@@ -22,3 +22,7 @@ Authenticate on connect, join only tenant-prefixed rooms the user belongs to, va
 
 ## Files
 Upload and download only through API endpoints. See `docs/rules/security.md`.
+
+## My Desk
+
+The [My Desk OpenAPI spec](desk.openapi.yaml) covers personal entries, announcements, company holidays and the calendar agenda. Shared files use the existing `/files` API with module `desk_shared` and company visibility. The files service applies `deskFiles` on upload, list, metadata, download and deletion, in addition to the existing file permissions.

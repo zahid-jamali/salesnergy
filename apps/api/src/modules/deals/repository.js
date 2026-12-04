@@ -69,6 +69,19 @@ export function getDeal(trx, id) {
   return dealsJoined(trx).where('d.id', id).first(dealFields(trx));
 }
 
+export function deskDeals(trx, ownerIds, { from, to, ids }) {
+  const query = trx('deals').select('id', 'title');
+  if (ownerIds) query.whereIn('owner_id', ownerIds);
+  if (ids) return query.whereIn('id', ids);
+  return query
+    .where({ status: 'open' })
+    .whereBetween('expected_close_date', [from, to])
+    .select(trx.raw("to_char(expected_close_date, 'YYYY-MM-DD') as day"))
+    .orderBy('expected_close_date')
+    .orderBy('id')
+    .limit(501);
+}
+
 /**
  * @param {Trx} trx
  * @param {{ ownerIds: string[] | null, search?: string, stageId?: string, ownerId?: string,

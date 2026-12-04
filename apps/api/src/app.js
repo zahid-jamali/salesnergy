@@ -18,6 +18,9 @@ import { createSalesReportingService } from './modules/reports/sales-service.js'
 import { salesReportRoutes } from './modules/reports/sales-routes.js';
 import { mountDashboard } from './graphql/dashboard.js';
 import { createDataExchangeService } from './modules/data-exchange/service.js';
+import { createDealService } from './modules/deals/service.js';
+import { createDeskService } from './modules/desk/service.js';
+import { deskRoutes } from './modules/desk/routes.js';
 import { dataExchangeRoutes } from './modules/data-exchange/routes.js';
 import { invoiceRoutes } from './modules/invoices/routes.js';
 import { receiptRoutes } from './modules/receipts/routes.js';
@@ -265,6 +268,17 @@ export function createApp({
   app.use('/api/v1', reportRoutes({ ...goal13Deps, authenticate: authenticateFinance }));
   app.use('/api/v1', bankRoutes({ ...goal13Deps, authenticate: authenticateFinance }));
   const feature = createRequireFeature(entitlementsService);
+  app.use(
+    '/api/v1/desk',
+    deskRoutes({
+      service: createDeskService({ db, deals: createDealService({ db, accessService }) }),
+      authenticate: requireAuth,
+      requirePermission,
+      requireFeature: feature,
+      accessService,
+      entitlementsService,
+    }),
+  );
   const salesReports = createSalesReportingService({ db, accessService });
   app.use(
     '/api/v1/reports',
