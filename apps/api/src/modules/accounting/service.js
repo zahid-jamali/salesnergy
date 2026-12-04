@@ -520,12 +520,13 @@ export function createAccountingService({ db }) {
       inTenant(auth, async (trx) => {
         const asOf = q.asOf ?? todayInKarachi();
         const rows = await repo.trialBalanceRows(trx, asOf);
-        let totalDebit = new Decimal(0);
-        let totalCredit = new Decimal(0);
+        const BalanceDecimal = Decimal.clone({ precision: 40 });
+        let totalDebit = new BalanceDecimal(0);
+        let totalCredit = new BalanceDecimal(0);
         const accounts = rows.map((r) => {
-          const net = new Decimal(r.net);
-          const debit = net.gt(0) ? net : new Decimal(0);
-          const credit = net.lt(0) ? net.neg() : new Decimal(0);
+          const net = new BalanceDecimal(r.net);
+          const debit = net.gt(0) ? net : new BalanceDecimal(0);
+          const credit = net.lt(0) ? net.neg() : new BalanceDecimal(0);
           totalDebit = totalDebit.plus(debit);
           totalCredit = totalCredit.plus(credit);
           return {

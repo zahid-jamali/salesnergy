@@ -11,4 +11,11 @@
     max-width: none;
     padding: 0;
   }
+  /* Reports print in full: tables that scroll on screen show every column on paper. */
+  thead {
+    display: table-header-group;
+  }
+  tr {
+    break-inside: avoid;
+  }
 }

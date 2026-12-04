@@ -142,11 +142,19 @@ export function createApiClient({
    * @param {Record<string, string>} [fields] for example { module: 'deal', recordId }
    */
   async function authedUpload(file, fields = {}) {
+    return authedForm('/files/upload', file, fields);
+  }
+
+  /**
+   * Posts one file plus fields (multipart) to a path, refreshing the access token once if it expired.
+   * @param {string} path @param {Blob & { name?: string }} file @param {Record<string, string>} [fields]
+   */
+  async function authedForm(path, file, fields = {}) {
     const post = () => {
       const form = new FormData();
       for (const [k, v] of Object.entries(fields)) form.append(k, v);
       form.append('file', file, file.name ?? 'file');
-      return fetchFn(`${baseUrl}/files/upload`, {
+      return fetchFn(`${baseUrl}${path}`, {
         method: 'POST',
         headers: {
           accept: 'application/json',
@@ -602,8 +610,78 @@ export function createApiClient({
     /** @param {string} id @param {'submit' | 'approve' | 'post' | 'void'} action @param {object} data with version */
     expenseAction: (id, action, data) =>
       authed('POST', `/expenses/${encodeURIComponent(id)}/${action}`, data),
+    // ---- Goal 21: financial reports and bank reconciliation ----
+    /**
+     * One financial report: GET /reports/:name. Resolves with { data }.
+     * @param {string} name for example 'profit-and-loss' @param {Record<string, string | undefined>} [query]
+     */
+    getReport: (name, query) =>
+      authed('GET', `/reports/${encodeURIComponent(name)}${toQuery(query)}`),
+    /** @param {'customer' | 'vendor' | 'money'} kind @param {string} [search] */
+    listReportOptions: (kind, search) =>
+      authed('GET', `/reports/options${toQuery({ kind, search })}`),
+    /**
+     * Downloads a report as CSV and saves it as a file.
+     * @param {string} name @param {Record<string, string | undefined>} [query] @param {string} [fileName]
+     */
+    downloadReportCsv: async (name, query, fileName) => {
+      const blob = await authedBlob(
+        `/reports/${encodeURIComponent(name)}${toQuery({ ...query, format: 'csv' })}`,
+      );
+      saveBlob(blob, fileName ?? `${name}.csv`);
+    },
+    bankReconciliationOptions: () => authed('GET', '/bank-reconciliation/options'),
+    /** @param {Record<string, string | undefined>} [query] */
+    listBankStatements: (query) => authed('GET', `/bank-statements${toQuery(query)}`),
+    /** Lines typed by hand. @param {object} data */
+    createBankStatement: (data) => authed('POST', '/bank-statements', data),
+    /**
+     * A bank statement from a CSV file (multipart: the fields plus `file`).
+     * @param {Blob & { name?: string }} file @param {Record<string, string>} fields
+     */
+    uploadBankStatement: (file, fields) => authedForm('/bank-statements', file, fields),
+    /** Lines with match status and suggested book lines. @param {string} id */
+    getBankStatement: (id) => authed('GET', `/bank-statements/${encodeURIComponent(id)}`),
+    /** @param {string} id @param {{ statementLineId: string, journalLineIds: string[] }} data */
+    addBankMatch: (id, data) =>
+      authed('POST', `/bank-statements/${encodeURIComponent(id)}/matches`, data),
+    /** @param {string} id @param {string} matchId */
+    deleteBankMatch: (id, matchId) =>
+      authed(
+        'DELETE',
+        `/bank-statements/${encodeURIComponent(id)}/matches/${encodeURIComponent(matchId)}`,
+      ),
+    /** Posts a journal for a bank line (bank charges, profit). @param {string} id @param {string} lineId @param {{ accountId: string, memo?: string }} data */
+    adjustBankLine: (id, lineId, data) =>
+      authed(
+        'POST',
+        `/bank-statements/${encodeURIComponent(id)}/lines/${encodeURIComponent(lineId)}/adjust`,
+        data,
+      ),
+    /** @param {string} id */
+    closeBankStatement: (id) =>
+      authed('POST', `/bank-statements/${encodeURIComponent(id)}/close`, {}),
+    /** Book lines not yet matched. @param {string} id money account id @param {{ from?: string, to?: string }} [query] */
+    listUnreconciledLines: (id, query) =>
+      authed('GET', `/bank-accounts/${encodeURIComponent(id)}/unreconciled${toQuery(query)}`),
     hasAccessToken: () => accessToken !== null,
   };
+}
+
+/**
+ * Saves a downloaded file in the browser (no-op outside a browser).
+ * @param {Blob} blob @param {string} fileName
+ */
+function saveBlob(blob, fileName) {
+  if (typeof document === 'undefined' || typeof URL.createObjectURL !== 'function') return;
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 /** @typedef {ReturnType<typeof createApiClient>} ApiClient */

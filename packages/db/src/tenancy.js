@@ -38,9 +38,10 @@ export function getTenantContext() {
  * @template T
  * @param {import('knex').Knex} db Knex instance connected as the app role.
  * @param {(trx: import('knex').Knex.Transaction) => Promise<T>} fn
+ * @param {import('knex').Knex.TransactionConfig} [options]
  * @returns {Promise<T>}
  */
-export async function withTenant(db, fn) {
+export async function withTenant(db, fn, options) {
   const context = storage.getStore();
   if (!context) {
     throw new Error('withTenant called without a tenant context');
@@ -51,5 +52,5 @@ export async function withTenant(db, fn) {
       [context.tenantId, context.userId ?? ''],
     );
     return fn(trx);
-  });
+  }, options);
 }

@@ -18,6 +18,8 @@ export const FINANCE_VIEW_KEYS = Object.freeze([
   'finance.receipt.view',
   'finance.payable.view',
   'finance.expense.view',
+  'finance.report.view',
+  'finance.bank.reconcile',
 ]);
 
 /**
@@ -85,6 +87,20 @@ export function financeSections(can) {
       to: '/finance/trial-balance',
       title: 'Trial balance',
       text: 'Balances of every account on a date.',
+    });
+  }
+  if (can('finance.report.view')) {
+    out.push({
+      to: '/finance/reports',
+      title: 'Reports',
+      text: 'Profit and loss, balance sheet, statements, ageing, books and tax.',
+    });
+  }
+  if (can('finance.bank.reconcile')) {
+    out.push({
+      to: '/finance/bank-reconciliation',
+      title: 'Bank reconciliation',
+      text: 'Match your bank statement with your books.',
     });
   }
   return out;
@@ -206,6 +222,7 @@ export function sourceLabel(source) {
       bill: 'Bill',
       vendor_payment: 'Vendor payment',
       expense: 'Expense',
+      bank_adjustment: 'Bank adjustment',
     }[source] ?? source
   );
 }

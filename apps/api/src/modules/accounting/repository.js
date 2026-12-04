@@ -341,9 +341,9 @@ export const trialBalanceRows = (trx, asOf) =>
   trx
     .raw(
       `select a.id, a.code, a.name, a.type,
-              sum(l.debit)::numeric(18,2)::text as debit,
-              sum(l.credit)::numeric(18,2)::text as credit,
-              sum(l.debit - l.credit)::numeric(18,2)::text as net
+              sum(l.debit)::numeric(38,2)::text as debit,
+              sum(l.credit)::numeric(38,2)::text as credit,
+              sum(l.debit - l.credit)::numeric(38,2)::text as net
        from journal_lines l
        join journal_entries e on e.id = l.journal_entry_id
        join gl_accounts a on a.id = l.account_id

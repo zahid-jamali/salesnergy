@@ -58,6 +58,7 @@ export const JOURNAL_SOURCES = Object.freeze([
   'bill',
   'vendor_payment',
   'expense',
+  'bank_adjustment',
 ]);
 export const JOURNAL_STATUSES = Object.freeze(['posted', 'reversed']);
 export const PERIOD_STATUSES = Object.freeze(['open', 'locked']);

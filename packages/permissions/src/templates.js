@@ -24,6 +24,8 @@ export const ROLE_TEMPLATES = Object.freeze([
     name: 'Company Manager',
     description: 'Company settings, users and roles (not billing).',
     grants: [
+      allow('finance.report.view'),
+      allow('finance.bank.reconcile'),
       allow('company.settings.view'),
       allow('company.settings.update'),
       allow('company.ui.manage'),
@@ -212,6 +214,8 @@ export const ROLE_TEMPLATES = Object.freeze([
     name: 'Finance Manager',
     description: 'Invoices, payments, bills, ledger and reports, including period lock.',
     grants: [
+      allow('finance.report.view'),
+      allow('finance.bank.reconcile'),
       allow('company.user.view', 'department'),
       allow('company.hierarchy.view'),
       allow('company.billing.view'),
@@ -252,6 +256,8 @@ export const ROLE_TEMPLATES = Object.freeze([
     name: 'Accountant',
     description: 'Invoices, payments, bills and ledger entries.',
     grants: [
+      allow('finance.report.view'),
+      allow('finance.bank.reconcile'),
       allow('company.user.view', 'own'),
       allow('company.file.view', 'own'),
       allow('company.file.upload'),
@@ -279,6 +285,7 @@ export const ROLE_TEMPLATES = Object.freeze([
     name: 'Auditor',
     description: 'Read-only reports and activity log.',
     grants: [
+      allow('finance.report.view'),
       allow('company.settings.view'),
       allow('company.user.view', 'all'),
       allow('company.role.view'),

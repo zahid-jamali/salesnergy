@@ -26,7 +26,7 @@ import * as repo from './repository.js';
  *   date: string,
  *   memo: string,
  *   source: 'manual' | 'invoice' | 'credit_note' | 'reversal' | 'receipt' | 'cheque_clearing'
- *     | 'money_transfer' | 'bill' | 'vendor_payment' | 'expense',
+ *     | 'money_transfer' | 'bill' | 'vendor_payment' | 'expense' | 'bank_adjustment',
  *   sourceId?: string | null,
  *   lines: PostingLine[],
  * }} PostingInput

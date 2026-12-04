@@ -4,12 +4,12 @@ This file is the single progress tracker. Agents update it with the `update-prog
 
 Status values: `Not started`, `In progress`, `Completed`, `On hold`. Effort: Medium or Large (relative size, not time).
 
-**Phase 1 progress: 19 of 26 goals completed.**
+**Phase 1 progress: 20 of 26 goals completed.**
 
 | No. | Goal | Covers | Effort | Status | Notes |
 |---|---|---|---|---|---|
 | | **A. Foundation** | | | | |
-| 1 | Project setup and foundation | Monorepo, environments (Postgres, Redis, Mailpit), automatic checks, database setup, base application structure | Medium | In progress | Code, lint and 22 tests done. No Docker (owner's choice). Pending: create the local database and `.env`, run `pnpm db:migrate`, add new keys to `.env.example`, first commit |
+| 1 | Project setup and foundation | Monorepo, environments (Postgres, Redis, Mailpit), automatic checks, database setup, base application structure | Medium | In progress | Foundation committed (`b168594`). Local PostgreSQL integration tests reach migration 29. The environment example still needs the current database role variables, and a clean setup remains to be verified. No local Docker (owner's choice) |
 | 2 | Company data separation | Tenant design with Row Level Security, tenant context, isolation test harness | Large | Completed | RLS on tenants and users, owner/app database roles, `withTenant`, login lookup, safe password change. 56 db tests pass on real Postgres (35 cross-company isolation tests). Security review done |
 | 3 | Login and account security | Login (email or phone), password rules, reset, 2FA, sessions, lockout, audit log | Large | Completed | API and web screens done: sign in with company code, 2FA step, forgot and reset password, account security (change password, 2FA with QR code and recovery codes, signed-in devices). Tested on real Postgres and in the browser at desktop and phone width. Security review done and fixed |
 | 4 | Roles, permissions and hierarchy | Permission engine, data scopes, field-level access, flexible company hierarchy and visibility | Large | Completed | Permission engine (union of roles, deny wins, 5 data scopes, field-level helper), template roles, company-defined levels and departments, reporting lines with loop protection, anti-escalation rules, API. 44 access and hierarchy tests on real Postgres. Security review done and fixed. Screens come in goals 6 and 12 (owner decision) |
@@ -33,7 +33,7 @@ Status values: `Not started`, `In progress`, `Completed`, `On hold`. Effort: Med
 | | **E. Finance and accounts** | | | | |
 | 19 | Accounting core and invoicing | Chart of accounts, periods, ledger, journals, invoices, credit notes, tax lines | Large | Completed | Chart of accounts, monthly periods with lock, balanced journals (code and database), reversals, ledger, trial balance, invoices from orders or delivery notes, credit notes, tax lines, print. Security review done and fixed. 867 tests pass |
 | 20 | Payments, bills and expenses | Receipts, cheques, vendor bills and payments, expenses, petty cash | Large | Completed | Receipts with allocation and withholding, cheques and post-dated cheques (clear, bounce), money accounts and transfers (cash never negative), vendor bills (also from goods receipts), vendor payments, expenses with private receipt files, approvals, void by reversal. Security review done and fixed |
-| 21 | Bank, tax and financial reports | Bank reconciliation, tax tracking, trial balance, P&L, balance sheet, ageing | Large | Not started | |
+| 21 | Bank, tax and financial reports | Bank reconciliation, tax tracking, trial balance, P&L, balance sheet, ageing | Large | Completed | Manual and CSV bank statements, matching, adjustments and locked reconciliation. Twelve read-only reports with CSV and print, including tax and withholding, AR/AP ageing, account statements and books. Security review, real PostgreSQL integration tests, desktop and mobile browser checks, full test suite and lint passed |
 | | **F. Reports, staff tools and launch** | | | | |
 | 22 | Reports, dashboards, import and export | Reports (REST), dashboards (GraphQL, read-only), Excel/CSV export and import | Large | Not started | |
 | 23 | Daily work tools | My Desk, to-do, calendar, notes, shared files, announcements | Large | Not started | |

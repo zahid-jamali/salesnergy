@@ -28,6 +28,26 @@ describe('permission keys', () => {
     }
     expect(ROLE_TEMPLATES.filter((t) => t.isOwner)).toHaveLength(1);
   });
+
+  it('defaults Goal 21 reports and bank reconciliation to their assigned roles', () => {
+    const access = (key) =>
+      ROLE_TEMPLATES.filter((template) =>
+        can(resolvePermissions(template.grants, { isOwner: template.isOwner }), key),
+      ).map((template) => template.templateKey);
+    expect(access('finance.report.view')).toEqual([
+      'owner',
+      'company_manager',
+      'finance_manager',
+      'accountant',
+      'auditor',
+    ]);
+    expect(access('finance.bank.reconcile')).toEqual([
+      'owner',
+      'company_manager',
+      'finance_manager',
+      'accountant',
+    ]);
+  });
 });
 
 describe('combineScopes', () => {

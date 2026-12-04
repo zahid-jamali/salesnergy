@@ -12,6 +12,8 @@ import { purchaseOrderRoutes } from './modules/purchase-orders/routes.js';
 import { stockRoutes } from './modules/stock/routes.js';
 import { deliveryNoteRoutes } from './modules/delivery-notes/routes.js';
 import { accountingRoutes } from './modules/accounting/routes.js';
+import { reportRoutes } from './modules/reports/routes.js';
+import { bankRoutes } from './modules/bank/routes.js';
 import { invoiceRoutes } from './modules/invoices/routes.js';
 import { receiptRoutes } from './modules/receipts/routes.js';
 import { payableRoutes } from './modules/payables/routes.js';
@@ -250,6 +252,9 @@ export function createApp({
   const authenticateFinance = (req, res, next) =>
     requireAuth(req, res, (err) => (err ? next(err) : requireFinance(req, res, next)));
   app.use('/api/v1', accountingRoutes({ ...goal13Deps, authenticate: authenticateFinance }));
+  // Goal 21: financial, party, book and tax reports (read-only, same finance feature guard).
+  app.use('/api/v1', reportRoutes({ ...goal13Deps, authenticate: authenticateFinance }));
+  app.use('/api/v1', bankRoutes({ ...goal13Deps, authenticate: authenticateFinance }));
   // Goal 19: invoices, credit notes and tax lines (same finance feature guard).
   app.use('/api/v1', invoiceRoutes({ ...goal13Deps, authenticate: authenticateFinance }));
   // Goal 20: receipts, cheques, money accounts and transfers (same finance feature guard).

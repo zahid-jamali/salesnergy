@@ -156,6 +156,14 @@ export const PERMISSIONS = Object.freeze({
   },
   'finance.expense.view': { label: 'See expenses and petty cash', scoped: false },
   'finance.expense.manage': { label: 'Record, post and void expenses', scoped: false },
+  'finance.report.view': {
+    label: 'See financial reports, statements, ageing, books and tax summaries',
+    scoped: false,
+  },
+  'finance.bank.reconcile': {
+    label: 'Import bank statements and reconcile bank accounts',
+    scoped: false,
+  },
 });
 
 // Salesnergy team (platform) permissions. They are NOT part of the company catalog above, so no company

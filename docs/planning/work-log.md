@@ -4,6 +4,30 @@ Newest entry on top. Every agent session ends with a short entry (use the `updat
 
 Format:
 ```
+## YYYY-MM-DD | tool | goal numbers
+Done: ...
+Next: ...
+Blockers / questions: ...
+```
+
+## 2026-12-04 | Codex | goal 21 (completed)
+
+- Finished bank reconciliation with CSV and manual statements, suggested and manual matching, audited adjustments and locked closures.
+- Connected twelve financial and tax reports with CSV and print. Reversals appear in the period they were posted, and reports keep exact cents for totals larger than a single posting.
+- Verified bank and reports permissions, package limits, read-only access for suspended companies, forced tenant isolation, and CSV safety. The security review passed.
+- All 971 monorepo tests passed, including 8 Goal 21 integration tests against real PostgreSQL and 4 report component tests. Lint and the web build passed. Desktop and phone-width checks covered creating, matching and closing a bank statement, viewing the balance sheet and downloading CSV. Refreshed the local Graphify index.
+
+Next is Goal 22, which covers reports, dashboards, import and export. Goal 21 has no open blockers.
+
+## 2026-12-04 | Codex | goals 1 and 21 (handoff review)
+
+- Read the shared agent instructions, skills, product and architecture docs. Refreshed the local code-only Graphify index for targeted navigation.
+- Confirmed 19 of 26 goals are completed. Goal 20 is the latest completed commit. Goal 21 already has work in the working tree, so the tracker now says In progress. Goal 1 remains open for environment documentation and clean setup verification.
+- Confirmed the financial report routes are registered and the bank statement REST routes still need wiring. Lint found two irregular whitespace errors in the CSV modules. PostgreSQL integration tests stopped at a duplicate `bank_matches_kind_check` constraint name in migration 29.
+
+Next: Fix the migration and lint failures, then wire the bank routes and verify reporting, reconciliation, permissions and tenant isolation before the security and browser checks.
+
+Blockers / questions: None for resuming the existing work.
 
 ## 2026-12-04 | Claude Code | goal 20 (completed)
 Done:
@@ -154,12 +178,6 @@ Done:
 Next: goal 11 (company settings, UI settings and document formats).
 Blockers / questions:
 - Not done: a full security review of the rest of the goal 9 admin work (managers, tenant management, admin screens).
-
-## YYYY-MM-DD | tool (Claude Code / Antigravity) | goal numbers
-Done: ...
-Next: ...
-Blockers / questions: ...
-```
 
 ---
 
