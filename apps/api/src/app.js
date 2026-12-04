@@ -11,6 +11,8 @@ import { vendorRoutes } from './modules/vendors/routes.js';
 import { purchaseOrderRoutes } from './modules/purchase-orders/routes.js';
 import { stockRoutes } from './modules/stock/routes.js';
 import { deliveryNoteRoutes } from './modules/delivery-notes/routes.js';
+import { accountingRoutes } from './modules/accounting/routes.js';
+import { invoiceRoutes } from './modules/invoices/routes.js';
 import { catalogRoutes } from './modules/catalog/routes.js';
 import express from 'express';
 import helmet from 'helmet';
@@ -239,6 +241,15 @@ export function createApp({
   app.use('/api/v1', stockRoutes(opsDeps));
   // Goal 18: delivery notes, proof of delivery and returns.
   app.use('/api/v1', deliveryNoteRoutes(opsDeps));
+  // Goal 19: accounting core (chart of accounts, fiscal periods, journals, ledger). Finance is a package
+  // feature too: sign in, then the finance feature check (403 FEATURE_NOT_IN_PACKAGE otherwise).
+  const requireFinance = createRequireFeature(entitlementsService)('finance');
+  /** @type {import('express').RequestHandler} */
+  const authenticateFinance = (req, res, next) =>
+    requireAuth(req, res, (err) => (err ? next(err) : requireFinance(req, res, next)));
+  app.use('/api/v1', accountingRoutes({ ...goal13Deps, authenticate: authenticateFinance }));
+  // Goal 19: invoices, credit notes and tax lines (same finance feature guard).
+  app.use('/api/v1', invoiceRoutes({ ...goal13Deps, authenticate: authenticateFinance }));
 
   const onboardingService = createOnboardingService({ db, accessService });
   app.use('/api/v1/onboarding', onboardingRoutes({ onboardingService, authenticate: requireAuth }));

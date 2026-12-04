@@ -223,6 +223,13 @@ export const getLines = (trx, orderId) =>
       trx.raw('tax_amount::text as tax_amount'),
       trx.raw('total_amount::text as total_amount'),
       trx.raw('cost_amount::text as cost_amount'),
+      // Quantity on invoices that are not cancelled (goal 19), so screens know what is left to invoice.
+      trx.raw(
+        `(select coalesce(sum(il.quantity), 0)::numeric(18,3)::text
+          from invoice_lines il join invoices i on i.id = il.invoice_id
+          where il.sales_order_line_id = sales_order_lines.id and i.status <> 'cancelled')
+         as invoiced_quantity`,
+      ),
     );
 
 /**

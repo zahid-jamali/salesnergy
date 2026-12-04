@@ -10,6 +10,7 @@ import { formatDate } from '../lib/dates.js';
 import { apiFieldErrors, useCrmAccess } from '../customers/common.jsx';
 import { formatDateTime } from '../deal-detail/words.js';
 import { NoteForm } from '../quotation-view/NoteForm.jsx';
+import { MakeInvoiceButton } from '../invoices/MakeInvoiceButton.jsx';
 import { OrderLines } from '../sales-orders/OrderLines.jsx';
 import { ConfirmOrderForm, OrderEditForm } from '../sales-orders/OrderForms.jsx';
 import { useOrderWords } from '../sales-orders/words.js';
@@ -243,6 +244,8 @@ export function SalesOrderPage() {
           )}
         </div>
       )}
+
+      {dialog === null && <MakeInvoiceButton order={o} />}
 
       {dialog === 'edit' && (
         <OrderEditForm

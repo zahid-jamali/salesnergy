@@ -33,6 +33,18 @@ import { SignupPage } from './pages/SignupPage.jsx';
 import { TeamPage } from './pages/TeamPage.jsx';
 import { TwoFactorPage } from './pages/TwoFactorPage.jsx';
 import { VerifyPage } from './pages/VerifyPage.jsx';
+import { FinancePage } from './pages/FinancePage.jsx';
+import { GlAccountsPage } from './pages/GlAccountsPage.jsx';
+import { FiscalPeriodsPage } from './pages/FiscalPeriodsPage.jsx';
+import { JournalsPage } from './pages/JournalsPage.jsx';
+import { JournalNewPage } from './pages/JournalNewPage.jsx';
+import { JournalPage } from './pages/JournalPage.jsx';
+import { LedgerPage } from './pages/LedgerPage.jsx';
+import { TrialBalancePage } from './pages/TrialBalancePage.jsx';
+import { InvoicesPage } from './pages/InvoicesPage.jsx';
+import { InvoicePage } from './pages/InvoicePage.jsx';
+import { InvoicePrintPage } from './pages/InvoicePrintPage.jsx';
+import { CreditNotePage } from './pages/CreditNotePage.jsx';
 
 export function App() {
   return (
@@ -71,6 +83,18 @@ export function App() {
         <Route path="/delivery-notes/:id" element={<DeliveryNotePage />} />
         <Route path="/stock" element={<StockPage />} />
         <Route path="/products" element={<ProductsPage />} />
+        <Route path="/finance" element={<FinancePage />} />
+        <Route path="/finance/accounts" element={<GlAccountsPage />} />
+        <Route path="/finance/periods" element={<FiscalPeriodsPage />} />
+        <Route path="/finance/journals" element={<JournalsPage />} />
+        <Route path="/finance/journals/new" element={<JournalNewPage />} />
+        <Route path="/finance/journals/:id" element={<JournalPage />} />
+        <Route path="/finance/ledger" element={<LedgerPage />} />
+        <Route path="/finance/trial-balance" element={<TrialBalancePage />} />
+        <Route path="/invoices" element={<InvoicesPage />} />
+        <Route path="/invoices/:id" element={<InvoicePage />} />
+        <Route path="/invoices/:id/print" element={<InvoicePrintPage />} />
+        <Route path="/credit-notes/:id" element={<CreditNotePage />} />
         <Route path="/team" element={<TeamPage />} />
         <Route path="/billing" element={<BillingPage />} />
         <Route path="/settings" element={<SettingsPage />} />

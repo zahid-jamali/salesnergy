@@ -117,6 +117,7 @@ function publicLine(l, canCost) {
     currency: trimText(l.currency),
     discountPercent: l.discount_percent,
     taxRate: l.tax_rate,
+    invoicedQuantity: l.invoiced_quantity ?? '0.000',
     amounts: {
       gross: l.gross_amount,
       discount: l.discount_amount,

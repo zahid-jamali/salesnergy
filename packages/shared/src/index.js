@@ -16,3 +16,5 @@ export * from './quotations.js';
 export * from './sales-orders.js';
 export * from './operations.js';
 export * from './delivery-notes.js';
+export * from './accounting.js';
+export * from './invoices.js';

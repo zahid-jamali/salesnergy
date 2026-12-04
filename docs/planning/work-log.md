@@ -5,6 +5,15 @@ Newest entry on top. Every agent session ends with a short entry (use the `updat
 Format:
 ```
 
+## 2026-12-04 | Claude Code | goal 19 (completed)
+Done:
+- Accounting core: chart of accounts (seeded for every company), monthly periods that can be locked, journals where debits always equal credits (checked in code and by the database), posted entries never edited (only reversed), ledger and trial balance.
+- Invoices from a sales order (also partly) or a delivery note; posting makes the journal (receivable, sales, sales tax) in the company currency; credit notes against posted invoices; tax lines per rate for the tax report. Print page.
+- Security review fixes: invoice journals cannot be reversed by hand (use a credit note), base currency locked once accounting starts, exact splits for partial invoices, database guards, manual journals cannot touch control accounts, sales managers no longer see all invoices, invoiced orders can still be delivered. Also fixed: saving settings with an empty brand name gave an error.
+- 867 tests pass, lint clean. Not done: browser check (to save tokens).
+Next: Goal 20 (Payments, bills and expenses).
+Blockers / questions: open decisions 80 to 83.
+
 ## 2026-12-03 | Claude Code | goals 17 and 18 (review and fixes)
 Done:
 - Reviewed Antigravity's goals 17 and 18; security review found serious gaps, all fixed: operations now needs the package's operations feature (Free gets 403), stock never goes below zero (one stock lock for receipts, deliveries, returns, adjustments), PO approval limit (one company limit; above it only Owner/Company Manager), PO no longer locks other people's sales orders, stock write-offs need a new permission, return with a repeated line no longer adds stock, proof-of-delivery files are private and checked, serial rules, exact quantities in the web, database layering and error handling.

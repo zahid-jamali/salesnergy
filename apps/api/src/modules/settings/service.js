@@ -103,9 +103,26 @@ export function createSettingsService({ db, now = () => new Date() }) {
             'Someone else changed these settings just now. Reload and try again.',
           );
         }
+        // Once anything is posted to the books, the base currency and the financial year are fixed:
+        // every journal, invoice and period was made with them. (Posting share-locks this row.)
+        const currencyChanged =
+          input.baseCurrency !== undefined &&
+          input.baseCurrency !== String(current.base_currency).trim();
+        const yearChanged =
+          input.fiscalYearStartMonth !== undefined &&
+          Number(input.fiscalYearStartMonth) !== current.fiscal_year_start_month;
+        if ((currencyChanged || yearChanged) && (await trx('journal_entries').first('id'))) {
+          throw new AppError(
+            'ACCOUNTING_STARTED',
+            409,
+            'The base currency and the financial year start cannot change after the first posting to the books.',
+          );
+        }
         /** @type {Record<string, unknown>} */
         const update = { version: current.version + 1, updated_at: trx.fn.now() };
         for (const [field, column] of Object.entries(COLUMNS)) update[column] = input[field];
+        // Optional text left empty is stored as "not set" (the database refuses empty names).
+        if (!update.brand_name) update.brand_name = null;
         await trx('company_profiles').update(update);
         // Keep the company name used across the app in step with the profile.
         await trx('tenants').update({

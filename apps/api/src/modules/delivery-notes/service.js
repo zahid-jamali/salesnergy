@@ -27,8 +27,11 @@ import * as repo from './repository.js';
 /** @typedef {import('zod').infer<typeof import('@salesnergy/shared').dnCancelSchema>} CancelInput */
 /** @typedef {import('zod').infer<typeof import('@salesnergy/shared').dnReturnSchema>} ReturnInput */
 
-/** Sales order statuses that can take a new delivery note. */
-const DELIVERABLE = ['confirmed', 'in_fulfilment', 'partially_delivered'];
+/**
+ * Sales order statuses that can take a new delivery note. An invoiced order (invoiced before delivery)
+ * still takes deliveries for what is left; its status stays invoiced (it is not in SYNCED).
+ */
+const DELIVERABLE = ['confirmed', 'in_fulfilment', 'partially_delivered', 'invoiced'];
 /** Sales order statuses whose status follows its deliveries. */
 const SYNCED = ['confirmed', 'in_fulfilment', 'partially_delivered', 'delivered'];
 

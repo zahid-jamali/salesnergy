@@ -2,6 +2,7 @@
 import { runInTenantContext, withTenant } from '@salesnergy/db';
 import { AppError } from '../../lib/errors.js';
 import { recordAudit } from '../audit/service.js';
+import { seedChartOfAccounts } from '../accounting/seed.js';
 import { seedPipelineStages } from '../pipeline/seed.js';
 import * as repo from './repository.js';
 import { getStepSchema } from './schema.js';
@@ -140,6 +141,8 @@ export function createOnboardingService({ db, accessService }) {
         await accessService.seedCompanyAccess(trx, auth.tenantId);
         // Pipeline stages from wizard step 6 (or the defaults).
         await seedPipelineStages(trx, auth.tenantId, step6.pipelineStages);
+        // Default chart of accounts (goal 19), so finance can post as soon as it is in the package.
+        await seedChartOfAccounts(trx);
         // Quotation rules from step 6 (validity days and the discount that needs approval).
         await trx('quotation_settings')
           .insert({

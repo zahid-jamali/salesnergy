@@ -313,20 +313,36 @@ describe.skipIf(!hasAdminUrl)('delivery notes (real Postgres)', () => {
       expect(delivered.status).toBe(409);
       expect(code(delivered)).toBe('INVALID_STATE');
 
-      for (const status of ['cancelled', 'invoiced']) {
-        const so = await salesOrder('a', [{ productId: p, quantity: '1' }]);
-        await t
-          .ownerDb('sales_orders')
-          .where({ id: so.id })
-          .update(
-            status === 'cancelled'
-              ? { status, cancelled_at: new Date(), cancel_reason: 'Test' }
-              : { status },
-          );
-        const res = await createNote('ops', so, [[0, '1']]);
-        expect(res.status).toBe(409);
-        expect(code(res)).toBe('INVALID_STATE');
-      }
+      const cancelled = await salesOrder('a', [{ productId: p, quantity: '1' }]);
+      await t
+        .ownerDb('sales_orders')
+        .where({ id: cancelled.id })
+        .update({ status: 'cancelled', cancelled_at: new Date(), cancel_reason: 'Test' });
+      const res = await createNote('ops', cancelled, [[0, '1']]);
+      expect(res.status).toBe(409);
+      expect(code(res)).toBe('INVALID_STATE');
+    });
+
+    it('delivers an order invoiced before delivery and keeps it invoiced', async () => {
+      const p = await product('a', '10');
+      const so = await salesOrder('a', [{ productId: p, quantity: '2' }]);
+      await t.ownerDb('sales_orders').where({ id: so.id }).update({ status: 'invoiced' });
+      const dn = ok(await createNote('ops', so, [[0, '1']]), 201);
+      expect((await orderRow(so.id)).status).toBe('invoiced');
+      ok(await deliverNote('ops', dn));
+      ok(await createNote('ops', so, [[0, '1']]), 201);
+      expect((await orderRow(so.id)).status).toBe('invoiced');
+      const over = await createNote('ops', so, [[0, '1']]);
+      expect(code(over)).toBe('OVER_DELIVERY');
+      ok(
+        await api('ops', 'post', `/delivery-notes/${dn.id}/returns`, {
+          returnDate: TODAY,
+          reason: 'Damaged',
+          lines: [{ deliveryNoteLineId: dn.lines[0].id, quantity: '1' }],
+        }),
+        201,
+      );
+      expect((await orderRow(so.id)).status).toBe('invoiced');
     });
 
     it('validates input: dates, lines and quantities', async () => {

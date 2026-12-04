@@ -67,6 +67,12 @@ export function DocumentLayout({
             <span className="text-ink-secondary">Date </span>
             {formatDate(doc.date, company.dateFormat)}
           </p>
+          {q.dueDate && (
+            <p>
+              <span className="text-ink-secondary">Due date </span>
+              {formatDate(q.dueDate, company.dateFormat)}
+            </p>
+          )}
           {q.validUntil && (
             <p>
               <span className="text-ink-secondary">Valid until </span>
@@ -132,7 +138,7 @@ export function DocumentLayout({
                 </tr>
                 <tr>
                   <td colSpan={4} className="border border-line p-2 text-end">
-                    Sales tax ({doc.taxRate}%)
+                    Sales tax{doc.taxRate ? ` (${doc.taxRate}%)` : ''}
                   </td>
                   <td className="border border-line p-2 text-end">{formatAmount(doc.tax)}</td>
                 </tr>

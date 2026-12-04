@@ -58,6 +58,7 @@ export function AppLayout() {
           <Link to="/purchase-orders">Purchase orders</Link>
           <Link to="/delivery-notes">Delivery notes</Link>
           <Link to="/stock">Stock</Link>
+          <Link to="/finance">Finance</Link>
           <Link to="/products">{config.labels.product ?? 'Product'}s</Link>
           <Link to="/team">Team</Link>
           <Link to="/billing">Billing</Link>

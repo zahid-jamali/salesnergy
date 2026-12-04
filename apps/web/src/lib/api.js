@@ -495,6 +495,62 @@ export function createApiClient({
     /** @param {string} id @param {string} fileId */
     linkDealFile: (id, fileId) =>
       authed('POST', `/deals/${encodeURIComponent(id)}/files`, { fileId }),
+    // ---- Goal 19: accounting core, invoices and credit notes ----
+    /** @param {{ search?: string, type?: string, includeInactive?: string }} [query] */
+    listGlAccounts: (query) => authed('GET', `/gl-accounts${toQuery(query)}`),
+    /** @param {{ code: string, name: string, type: string, parentId?: string | null }} data */
+    createGlAccount: (data) => authed('POST', '/gl-accounts', data),
+    /** @param {string} id @param {object} data with version */
+    updateGlAccount: (id, data) => authed('PATCH', `/gl-accounts/${encodeURIComponent(id)}`, data),
+    /** @param {number | undefined} year */
+    listFiscalPeriods: (year) => authed('GET', `/fiscal-periods${toQuery({ year })}`),
+    /** @param {{ id: string | null, fiscalYear: number, periodNo: number }} period @param {'lock' | 'unlock'} action */
+    setFiscalPeriod: (period, action) =>
+      period.id
+        ? authed('POST', `/fiscal-periods/${encodeURIComponent(period.id)}/${action}`, {})
+        : // A month without a saved period yet: the server creates the year's periods first.
+          authed('POST', `/fiscal-periods/${action}`, {
+            year: period.fiscalYear,
+            periodNo: period.periodNo,
+          }),
+    /** @param {Record<string, string | number | undefined>} [query] */
+    listJournals: (query) => authed('GET', `/journals${toQuery(query)}`),
+    /** @param {string} id */
+    getJournal: (id) => authed('GET', `/journals/${encodeURIComponent(id)}`),
+    /** Manual journal; posts immediately. @param {{ date: string, memo: string, lines: object[] }} data */
+    createJournal: (data) => authed('POST', '/journals', data),
+    /** @param {string} id @param {{ date?: string, memo?: string | null }} [data] */
+    reverseJournal: (id, data = {}) =>
+      authed('POST', `/journals/${encodeURIComponent(id)}/reverse`, data),
+    /** @param {{ accountId: string, from?: string, to?: string, page?: number, pageSize?: number }} query */
+    getLedger: (query) => authed('GET', `/ledger${toQuery(query)}`),
+    /** @param {string | undefined} asOf */
+    getTrialBalance: (asOf) => authed('GET', `/trial-balance${toQuery({ asOf })}`),
+    /** @param {Record<string, string | number | undefined>} [query] */
+    listSalesInvoices: (query) => authed('GET', `/invoices${toQuery(query)}`),
+    /** @param {{ salesOrderId: string, lines?: { salesOrderLineId: string, quantity: string }[] } | { deliveryNoteId: string }} data */
+    createSalesInvoice: (data) => authed('POST', '/invoices', data),
+    /** @param {string} id */
+    getSalesInvoice: (id) => authed('GET', `/invoices/${encodeURIComponent(id)}`),
+    /** Draft only. @param {string} id @param {object} data with version */
+    updateSalesInvoice: (id, data) => authed('PATCH', `/invoices/${encodeURIComponent(id)}`, data),
+    /** @param {string} id @param {{ version: number, baseRate?: string }} data */
+    postSalesInvoice: (id, data) =>
+      authed('POST', `/invoices/${encodeURIComponent(id)}/post`, data),
+    /** Draft only. @param {string} id @param {{ version: number }} data */
+    cancelSalesInvoice: (id, data) =>
+      authed('POST', `/invoices/${encodeURIComponent(id)}/cancel`, data),
+    /** Everything the print page needs: { company, template, invoice }. @param {string} id */
+    getSalesInvoicePrint: (id) => authed('GET', `/invoices/${encodeURIComponent(id)}/print`),
+    /** @param {Record<string, string | number | undefined>} [query] */
+    listCreditNotes: (query) => authed('GET', `/credit-notes${toQuery(query)}`),
+    /** @param {{ invoiceId: string, lines: { invoiceLineId: string, quantity: string }[], reason: string }} data */
+    createCreditNote: (data) => authed('POST', '/credit-notes', data),
+    /** @param {string} id */
+    getCreditNote: (id) => authed('GET', `/credit-notes/${encodeURIComponent(id)}`),
+    /** @param {string} id @param {{ version?: number }} [data] */
+    postCreditNote: (id, data = {}) =>
+      authed('POST', `/credit-notes/${encodeURIComponent(id)}/post`, data),
     hasAccessToken: () => accessToken !== null,
   };
 }

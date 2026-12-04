@@ -121,6 +121,21 @@ export const PERMISSIONS = Object.freeze({
     label: 'Create delivery notes, record proof and returns',
     scoped: false,
   },
+
+  // Finance (goal 19): company-wide, so unscoped.
+  'finance.account.view': { label: 'See the chart of accounts and fiscal periods', scoped: false },
+  'finance.account.manage': { label: 'Add and change accounts in the chart', scoped: false },
+  'finance.period.manage': { label: 'Lock and unlock fiscal periods', scoped: false },
+  'finance.journal.view': {
+    label: 'See journals, the general ledger and the trial balance',
+    scoped: false,
+  },
+  'finance.journal.post': { label: 'Post manual journals and reversals', scoped: false },
+  'finance.invoice.view': { label: 'See invoices and credit notes', scoped: false },
+  'finance.invoice.manage': {
+    label: 'Make, edit and post invoices and credit notes',
+    scoped: false,
+  },
 });
 
 // Salesnergy team (platform) permissions. They are NOT part of the company catalog above, so no company
