@@ -13,7 +13,7 @@ Add a line when a doc is silent and you chose the simplest safe option, or when 
 | 7 | Hosting provider and region | Single VPS with Docker | Management | Open |
 | 8 | Tax and invoice formats confirmed by a tax consultant | Configurable tax data | Management | Open |
 | 9 | "Messages" means internal chat only in Phase 1 | Internal chat only | Project owner | Assumed |
-| 10 | Chat retention default and file sharing in chat | 1 year, allowed within quota | Project owner | Open |
+| 10 | Chat retention default and file sharing in chat | 365 days by default. Files use existing quotas and expire with chat history | Project owner | Approved 2026-12-04 |
 | 11 | Tailwind v4 has no JS preset; how are tokens shared? | `packages/ui/src/tokens.css` (CSS variables) mapped in `theme.css` with `@theme inline`; apps import `@salesnergy/ui/theme.css` | Tech lead | Assumed |
 | 12 | ESLint 10 is not supported by eslint-plugin-react | Plugin not used; ESLint 10 tracks JSX references itself; `dangerouslySetInnerHTML` banned with `no-restricted-syntax` | Tech lead | Assumed |
 | 14 | Local development without Docker | PostgreSQL installed on Windows. This machine serves PostgreSQL 14 on port 5432 (15 is also installed on another port). Migrations must run on 14+; production should use 16+. Redis is optional until a feature uses it; worker runs separately with `pnpm dev:worker` | Project owner | Decided 2026-11-17 |
@@ -91,4 +91,6 @@ Add a line when a doc is silent and you chose the simplest safe option, or when 
 | 86 | Goal 22 bulk access | Default bulk import and export access for the Owner and Company Manager on Growth and Enterprise, retaining each dataset's required permissions and feature checks | Owner | Approved 2026-12-04 |
 | 87 | Goal 23 personal and shared access | Personal tasks, notes and events are private to the creator. Company members can read announcements, and shared files retain existing file permissions. Owner and Company Manager can publish announcements and manage holidays by default | Owner | Approved 2026-12-04 |
 | 88 | Goal 23 package availability | Daily work tools are enabled by default for Starter, Growth and Enterprise | Owner | Approved 2026-12-04 |
+| 89 | Goal 24 channel and inbox access | Active coworkers can use direct messages. Owner and Company Manager manage private channels by default. Current members can read retained channel history and send messages. Chat and inbox are independent features enabled on Starter, Growth and Enterprise | Owner | Approved 2026-12-04 |
+| 90 | Goal 24 history and attachments (see 10) | 365-day default retention, adjustable by package. Background expiry for messages and chat-only files. Attachments use existing quotas and current conversation membership | Owner | Approved 2026-12-04 |
 | 13 | How apps load `.env` locally | Node's built-in `--env-file-if-exists=../../.env` (no dotenv dependency) | Tech lead | Assumed |

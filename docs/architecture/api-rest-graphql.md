@@ -26,3 +26,9 @@ Upload and download only through API endpoints. See `docs/rules/security.md`.
 ## My Desk
 
 The [My Desk OpenAPI spec](desk.openapi.yaml) covers personal entries, announcements, company holidays and the calendar agenda. Shared files use the existing `/files` API with module `desk_shared` and company visibility. The files service applies `deskFiles` on upload, list, metadata, download and deletion, in addition to the existing file permissions.
+
+## Chat and notifications
+
+The [Messaging OpenAPI spec](messaging.openapi.yaml) covers chats, channel membership, message history and the inbox. Chat attachments are private files uploaded with module `chat_attachment` and a conversation ID. A download requires the file to belong to a retained message in a conversation the signed-in user can read.
+
+Socket.IO uses the company access token in the handshake and sends a content-free `messaging:changed` signal to the session's tenant-prefixed user room. REST remains the source of truth. The production reverse proxy must forward WebSocket upgrades on `/socket.io`. The single Phase 1 API server runs the chat retention loop. The loop checks storage and PostgreSQL every minute and retries failed batches.

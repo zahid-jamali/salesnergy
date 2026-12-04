@@ -180,6 +180,10 @@ describe.skipIf(!hasAdminUrl)('company UI settings (real Postgres)', () => {
       .insert(fileRow('b', 'image/png'))
       .returning('id');
     const [png] = await t.ownerDb('tenant_files').insert(fileRow('a', 'image/png')).returning('id');
+    const [chatImage] = await t
+      .ownerDb('tenant_files')
+      .insert({ ...fileRow('a', 'image/png'), module: 'chat_attachment', visibility: 'private' })
+      .returning('id');
     const put = (logoFileId) =>
       request(app)
         .put('/api/v1/ui-config/company')
@@ -195,6 +199,7 @@ describe.skipIf(!hasAdminUrl)('company UI settings (real Postgres)', () => {
         });
     expect((await put(pdf.id)).status).toBe(400);
     expect((await put(other.id)).status).toBe(404);
+    expect((await put(chatImage.id)).status).toBe(404);
     expect((await put(png.id)).status).toBe(200);
     expect((await me('exec')).body.data.logoFileId).toBe(png.id);
   });

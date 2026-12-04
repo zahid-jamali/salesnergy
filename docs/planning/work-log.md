@@ -10,6 +10,21 @@ Next: ...
 Blockers / questions: ...
 ```
 
+## 2026-12-04 | Codex | goal 24 (completed)
+
+- Added live direct messages, private channels with membership management, quota-checked attachments, and a notification centre for unread chats, announcements and task reminders. Chat retention defaults to 365 days.
+- Verified tenant isolation, membership and package checks, file access and expiry, safe retries, and authenticated real-time updates. Pinned a patched WebSocket dependency. The production dependency audit has no high or critical findings and one moderate finding.
+- Across the workspace, 1,026 tests passed, including the migration rollback and replay test. The optional Goal 22 Redis test was skipped. Lint and both portal builds passed. Browser checks covered desktop chat and inbox use and a 390 px reply and read-receipt flow. Applied local migration 32, verified the local Vite WebSocket proxy, and refreshed Graphify.
+
+Next is Goal 25, Security review and testing.
+
+## 2026-12-04 | Codex | local UI testing setup
+
+- Reviewed the remaining Phase 1 scope for Goals 24–26. Initialized the local development database with separate database roles and applied migrations through 31.
+- Created a synthetic Growth company for UI testing. Verified sign-in and My Desk access for the Owner, Company Manager, Sales Executive and Finance Manager. Demo credentials are in the ignored local login sheet.
+
+Next is Goal 24, Chat and notifications.
+
 ## 2026-12-04 | Codex | goal 23 (completed)
 
 - Built My Desk with an owner setup checklist, private tasks, notes and personal events, task reminders, a calendar agenda with deal dates and company holidays, shared files, announcements and an exact-decimal calculator.

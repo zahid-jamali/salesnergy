@@ -84,6 +84,7 @@ export function createTemplatesService({ db, now = () => new Date() }) {
     if (!fileId) return;
     const file = await trx('tenant_files')
       .where({ id: fileId })
+      .whereRaw('module is distinct from ?', ['chat_attachment'])
       .whereNull('deleted_at')
       .first('mime_type');
     if (!file)

@@ -13,6 +13,7 @@ export default defineConfig({
       '/api': 'http://localhost:4000',
       '/health': 'http://localhost:4000',
       '/graphql': 'http://localhost:4000',
+      '/socket.io': { target: 'ws://localhost:4000', ws: true },
     },
   },
 });

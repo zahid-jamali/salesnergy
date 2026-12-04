@@ -1,4 +1,5 @@
 // @ts-check
+import { chatFileModule } from '@salesnergy/shared';
 
 /**
  * Tenant file storage repository.
@@ -49,7 +50,9 @@ export const filesRepo = {
     trx,
     { module, excludedModule, recordId, limit = 50, offset = 0, privateUploaderIds = [] } = {},
   ) {
-    let q = trx('tenant_files').where({ deleted_at: null });
+    let q = trx('tenant_files')
+      .where({ deleted_at: null })
+      .whereRaw('module is distinct from ?', [chatFileModule]);
     if (privateUploaderIds !== null) {
       q = q.where((w) => {
         w.where({ visibility: 'company' });

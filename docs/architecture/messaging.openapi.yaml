@@ -1,0 +1,193 @@
+openapi: 3.1.0
+info:
+  title: Salesnergy Chat and Notifications
+  version: '1.0'
+servers:
+  - url: /api/v1
+security:
+  - companySession: []
+paths:
+  /chat/availability:
+    get:
+      summary: Check chat, inbox, channel management and attachment access
+      responses:
+        '200': { description: Effective access in the data envelope }
+  /chat/people:
+    get:
+      summary: Search names of active coworkers
+      parameters:
+        - name: search
+          in: query
+          schema: { type: string, maxLength: 100 }
+      responses:
+        '200': { description: Up to 50 coworkers in the data envelope }
+  /chat/direct:
+    post:
+      summary: Open or create the direct conversation with an active coworker
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [userId]
+              properties:
+                userId: { type: string, format: uuid }
+      responses:
+        '200': { description: Conversation ID }
+  /chat/channels:
+    post:
+      summary: Create a private channel as an authorised channel manager
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/Members'
+                - type: object
+                  required: [name]
+                  properties:
+                    name: { type: string, minLength: 1, maxLength: 100 }
+      responses:
+        '201': { description: Created channel }
+  /chat/channels/{id}/members:
+    parameters:
+      - $ref: '#/components/parameters/Conversation'
+    put:
+      summary: Update a private channel roster at its current version
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/Members'
+                - type: object
+                  required: [version]
+                  properties:
+                    version: { type: integer, minimum: 1 }
+      responses:
+        '200': { description: New channel version }
+        '404': { description: Channel outside your membership }
+        '409': { description: Channel membership changed }
+  /chat/conversations:
+    get:
+      summary: List your conversations with unread state
+      parameters:
+        - name: offset
+          in: query
+          schema: { type: integer, minimum: 0, maximum: 100000, default: 0 }
+      responses:
+        '200': { description: Up to 50 conversations and a hasMore indicator }
+  /chat/conversations/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Conversation'
+    get:
+      summary: Get a conversation you belong to
+      responses:
+        '200': { description: Conversation name, kind and version }
+        '404': { description: Conversation outside your membership }
+  /chat/conversations/{id}/members:
+    parameters:
+      - $ref: '#/components/parameters/Conversation'
+    get:
+      summary: List the conversation roster
+      responses:
+        '200': { description: Current conversation members }
+        '404': { description: Conversation outside your membership }
+  /chat/conversations/{id}/messages:
+    parameters:
+      - $ref: '#/components/parameters/Conversation'
+    get:
+      summary: Read retained message history
+      parameters:
+        - name: before
+          in: query
+          schema:
+            $ref: '#/components/schemas/Sequence'
+      responses:
+        '200': { description: Up to 50 messages and an older-page cursor }
+        '404': { description: Conversation outside your membership }
+    post:
+      summary: Send a message with text or a private attachment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [requestId]
+              properties:
+                requestId: { type: string, format: uuid, description: Reuse for retries of the same message }
+                body: { type: string, maxLength: 4000 }
+                fileId: { type: ['string', 'null'], format: uuid }
+      responses:
+        '201': { description: Sent message }
+        '404': { description: Conversation or attachment outside your access }
+        '409': { description: Request ID already used with different content }
+  /chat/conversations/{id}/read:
+    parameters:
+      - $ref: '#/components/parameters/Conversation'
+    post:
+      summary: Mark messages read through a retained message sequence
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sequence]
+              properties:
+                sequence:
+                  $ref: '#/components/schemas/Sequence'
+      responses:
+        '204': { description: Read position processed }
+        '404': { description: Conversation outside your membership }
+  /notifications:
+    get:
+      summary: List the latest visible chats, announcements and task reminders
+      responses:
+        '200': { description: The recipient's inbox with read state }
+  /notifications/read:
+    post:
+      summary: Mark the current revision of a visible notification as read
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id, kind, revision]
+              properties:
+                id: { type: string, format: uuid }
+                kind: { type: string, enum: [chat, task, announcement] }
+                revision:
+                  $ref: '#/components/schemas/Sequence'
+      responses:
+        '204': { description: Read receipt recorded }
+        '404': { description: Notification outside your access or superseded }
+components:
+  securitySchemes:
+    companySession: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    Conversation:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+  schemas:
+    Members:
+      type: object
+      required: [members]
+      properties:
+        members:
+          type: array
+          minItems: 1
+          maxItems: 100
+          uniqueItems: true
+          items: { type: string, format: uuid }
+    Sequence:
+      type: string
+      pattern: '^[1-9][0-9]{0,18}$'
+      description: Positive PostgreSQL bigint represented as a decimal string

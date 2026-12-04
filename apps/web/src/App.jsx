@@ -10,6 +10,8 @@ import { DocumentPreviewPage } from './pages/DocumentPreviewPage.jsx';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage.jsx';
 import { HomePage } from './pages/HomePage.jsx';
 import { DeskPage } from './pages/DeskPage.jsx';
+import { ChatPage } from './pages/ChatPage.jsx';
+import { NotificationsPage } from './pages/NotificationsPage.jsx';
 import { LoginPage } from './pages/LoginPage.jsx';
 import { OnboardingPage } from './pages/OnboardingPage.jsx';
 import { ProductsPage } from './pages/ProductsPage.jsx';
@@ -84,6 +86,8 @@ export function App() {
       <Route element={<RequireAuth />}>
         <Route path="/" element={<HomePage />} />
         <Route path="/desk" element={<DeskPage />} />
+        <Route path="/chat" element={<ChatPage />} />
+        <Route path="/notifications" element={<NotificationsPage />} />
         <Route path="/onboarding" element={<OnboardingPage />} />
         <Route path="/account/security" element={<SecurityPage />} />
         <Route path="/customers" element={<CustomersPage />} />

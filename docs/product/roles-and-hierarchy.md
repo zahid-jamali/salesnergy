@@ -84,3 +84,7 @@ The Owner and Company Manager have bulk import and export permissions by default
 ## My Desk access
 
 The default company roles include `desk.workspace.use`. A company can deny it through role settings. Tasks, notes and personal calendar events belong to their creator, including when an Owner or Company Manager uses My Desk. Owner and Company Manager get `desk.company.publish` by default to manage company announcements and holidays. Shared files continue to use the existing company file permissions, including uploader scope for deletion.
+
+## Chat and notifications access
+
+The default company roles have `chat.workspace.use` and `notifications.inbox.use`. Owner and Company Manager have `chat.channel.manage` by default. Members can read retained channel history and send messages. A channel manager can edit membership for channels they belong to. Chat attachments require the existing file permissions and current conversation membership.

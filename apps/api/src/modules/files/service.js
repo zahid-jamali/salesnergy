@@ -1,7 +1,7 @@
 // @ts-check
 import { randomUUID } from 'node:crypto';
 import { runInTenantContext, withTenant } from '@salesnergy/db';
-import { deskFileModule, deskFlags } from '@salesnergy/shared';
+import { chatFileModule, deskFileModule, deskFlags } from '@salesnergy/shared';
 import { AppError } from '../../lib/errors.js';
 import { recordAudit } from '../audit/service.js';
 import { filesRepo } from './repository.js';
@@ -15,9 +15,10 @@ import { validateFile } from '../../lib/storage/index.js';
  *   driver: import('../../lib/storage/local-driver.js').LocalDiskDriver,
  *   entitlementsService: ReturnType<typeof import('../billing/service.js').createEntitlementsService>,
  *   accessService: Pick<import('../access/service.js').AccessService, 'visibleUserIds'>,
+ *   chat?: ReturnType<typeof import('../chat/service.js').createChatService>,
  * }} deps
  */
-export function createFilesService({ db, driver, entitlementsService, accessService }) {
+export function createFilesService({ db, driver, entitlementsService, accessService, chat }) {
   /**
    * @template T
    * @param {string} tenantId
@@ -95,11 +96,20 @@ export function createFilesService({ db, driver, entitlementsService, accessServ
   const visibleFile = async (tenantId, userId, perms, fileId) => {
     const file = await inTenant(tenantId, userId, async (trx) => {
       const file = await filesRepo.getFileById(trx, fileId);
-      if (!file || !(await canSee(trx, tenantId, userId, perms, file))) {
+      if (
+        !file ||
+        (file.module !== chatFileModule && !(await canSee(trx, tenantId, userId, perms, file)))
+      ) {
         throw new AppError('FILE_NOT_FOUND', 404, 'File not found');
       }
       return file;
     });
+    if (
+      file.module === chatFileModule &&
+      !(await chat?.authorizeDownload({ tenantId, userId }, perms, file))
+    ) {
+      throw new AppError('FILE_NOT_FOUND', 404, 'File not found');
+    }
     if (file.module === deskFileModule && !(await sharedFilesEnabled(tenantId, userId))) {
       throw new AppError('FILE_NOT_FOUND', 404, 'File not found');
     }
@@ -162,6 +172,16 @@ export function createFilesService({ db, driver, entitlementsService, accessServ
           'Your company subscription is suspended. File uploads are disabled.',
         );
       }
+      if (module === chatFileModule) {
+        if (!chat || !recordId || visibility !== 'private') {
+          throw new AppError(
+            'INVALID_CHAT_ATTACHMENT',
+            400,
+            'Choose a conversation for this private attachment.',
+          );
+        }
+        await chat.authorizeUpload({ tenantId, userId }, entitlements, recordId);
+      }
 
       const sizeBytes = buffer.length;
       const maxFileMb = entitlements.limits.maxFileMb || 5;
@@ -212,6 +232,17 @@ export function createFilesService({ db, driver, entitlementsService, accessServ
       let record;
       try {
         record = await inTenant(tenantId, userId, async (trx) => {
+          await trx.raw('select pg_advisory_xact_lock(hashtextextended(?::text, 20124))', [
+            tenantId,
+          ]);
+          const { usedBytes } = await filesRepo.getStorageUsage(trx, tenantId);
+          if (BigInt(usedBytes) + BigInt(sizeBytes) > maxStorageBytes) {
+            throw new AppError(
+              'STORAGE_QUOTA_EXCEEDED',
+              400,
+              'This upload would exceed your company storage quota.',
+            );
+          }
           const inserted = await filesRepo.insertFile(trx, {
             id: fileId,
             tenantId,
@@ -227,20 +258,21 @@ export function createFilesService({ db, driver, entitlementsService, accessServ
             recordId: recordId ?? null,
           });
 
-          await recordAudit(trx, tenantId, {
-            action: 'file.uploaded',
-            actorUserId: userId,
-            entityType: 'file',
-            entityId: fileId,
-            newValues: {
-              originalName,
-              mimeType: validated.detectedMimeType,
-              sizeBytes,
-              module: module ?? null,
-              recordId: recordId ?? null,
-            },
-            meta,
-          });
+          if (module !== chatFileModule)
+            await recordAudit(trx, tenantId, {
+              action: 'file.uploaded',
+              actorUserId: userId,
+              entityType: 'file',
+              entityId: fileId,
+              newValues: {
+                originalName,
+                mimeType: validated.detectedMimeType,
+                sizeBytes,
+                module: module ?? null,
+                recordId: recordId ?? null,
+              },
+              meta,
+            });
 
           return inserted;
         });
@@ -327,6 +359,13 @@ export function createFilesService({ db, driver, entitlementsService, accessServ
      */
     async deleteFile(tenantId, userId, fileId, meta, perms = {}) {
       const file = await visibleFile(tenantId, userId, perms, fileId);
+      if (file.module === chatFileModule) {
+        throw new AppError(
+          'CHAT_ATTACHMENT_IN_USE',
+          409,
+          'Chat attachments expire with their messages.',
+        );
+      }
       // Deleting needs the delete scope to cover whoever uploaded the file.
       const deletable = await inTenant(tenantId, userId, (trx) =>
         coveredUsers(trx, tenantId, userId, perms['company.file.delete']),

@@ -66,6 +66,12 @@ import { platformSupportRoutes, companySupportRoutes } from './modules/platform-
 import { createPlatformSupportService } from './modules/platform-support/service.js';
 import { LocalDiskDriver } from './lib/storage/index.js';
 import { createFilesService } from './modules/files/service.js';
+import { can } from '@salesnergy/permissions';
+import { createChatService } from './modules/chat/service.js';
+import { chatRoutes } from './modules/chat/routes.js';
+import { useChat, useInbox } from './modules/chat/permissions.js';
+import { createInboxService } from './modules/notifications/service.js';
+import { inboxRoutes } from './modules/notifications/routes.js';
 import { createFilesRoutes } from './modules/files/routes.js';
 
 /**
@@ -79,6 +85,7 @@ import { createFilesRoutes } from './modules/files/routes.js';
  *   platformDb?: import('knex').Knex | null,
  *   enqueueDataJob?: (data: {tenantId: string, userId: string, id: string}) => Promise<unknown>,
  *   expireDataJob?: (data: {tenantId: string, userId: string, id: string}, when: Date) => Promise<unknown>,
+ *   notifyChat?: (tenantId: string, recipients: string[]) => void,
  * }} deps
  */
 export function createApp({
@@ -90,6 +97,7 @@ export function createApp({
   platformDb = null,
   enqueueDataJob,
   expireDataJob,
+  notifyChat,
 }) {
   const app = express();
 
@@ -268,10 +276,35 @@ export function createApp({
   app.use('/api/v1', reportRoutes({ ...goal13Deps, authenticate: authenticateFinance }));
   app.use('/api/v1', bankRoutes({ ...goal13Deps, authenticate: authenticateFinance }));
   const feature = createRequireFeature(entitlementsService);
+  const desk = createDeskService({ db, deals: createDealService({ db, accessService }) });
+  const chat = createChatService({ db, accessService, entitlementsService, notify: notifyChat });
+  const messagingGuards = { authenticate: requireAuth, requirePermission, requireFeature: feature };
+  app.use(
+    '/api/v1/chat',
+    chatRoutes({ ...messagingGuards, service: chat, accessService, entitlementsService }),
+  );
+  app.use(
+    '/api/v1/notifications',
+    inboxRoutes({
+      ...messagingGuards,
+      inbox: createInboxService({ db, chat, desk }),
+    }),
+  );
+  app.locals.verifyChatSocket = async (token) => {
+    const auth = await tokens.verifyAccessToken(token);
+    if (!auth || !(await authService.isSessionActive(auth))) return null;
+    const [{ permissions }, { features }] = await Promise.all([
+      accessService.getAccess(auth),
+      entitlementsService.getTenantEntitlements(auth.tenantId, auth.userId),
+    ]);
+    const chatEnabled = features.chat === true && can(permissions, useChat);
+    const inboxEnabled = features.notifications === true && can(permissions, useInbox);
+    return chatEnabled || inboxEnabled ? { ...auth, chatEnabled } : null;
+  };
   app.use(
     '/api/v1/desk',
     deskRoutes({
-      service: createDeskService({ db, deals: createDealService({ db, accessService }) }),
+      service: desk,
       authenticate: requireAuth,
       requirePermission,
       requireFeature: feature,
@@ -334,6 +367,7 @@ export function createApp({
     driver: storageDriver,
     entitlementsService,
     accessService,
+    chat,
   });
   app.use(
     '/api/v1',

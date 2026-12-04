@@ -10,6 +10,8 @@ The super user decides what the Free package includes (how many free users and w
 
 Starter, Growth and Enterprise include task reminders, calendar, notes, announcements, shared files and the calculator by default. Each tool has its own feature flag. The calendar flag also controls company holidays. Shared files count toward the company's existing storage and file-size limits.
 
+Starter, Growth and Enterprise also include chat and notifications as independent features. The `chatHistoryDays` package limit sets retention for new messages and defaults to 365 days. Chat attachments count toward the existing storage and file-size limits.
+
 Per-tenant overrides: custom limits, features or price with a reason. Audited.
 
 ## Entitlements (enforced on the server)

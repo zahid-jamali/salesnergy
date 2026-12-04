@@ -135,6 +135,8 @@ describe.skipIf(!hasAdminUrl)('access control API (real Postgres)', () => {
         'crm.deal.view': ['own'],
         'crm.deal.manage': ['own'],
         'desk.workspace.use': null,
+        'chat.workspace.use': null,
+        'notifications.inbox.use': null,
         'sales.quotation.view': ['own'],
         'sales.quotation.manage': ['own'],
         'sales.order.view': ['own'],

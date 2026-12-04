@@ -4,6 +4,10 @@ import { loadConfig } from './lib/config.js';
 import { createLogger } from './lib/logger.js';
 import { createMailer } from './lib/mailer.js';
 import { createDataExchangeQueue } from './modules/data-exchange/queue.js';
+import { createServer } from 'node:http';
+import { attachChatRealtime } from './realtime/chat.js';
+import { scheduleChatExpiry } from './modules/chat/expiry.js';
+import { LocalDiskDriver } from './lib/storage/index.js';
 
 let config;
 try {
@@ -20,7 +24,8 @@ const db = createDb(config.DATABASE_URL);
 const platformDb = config.DATABASE_PLATFORM_URL ? createDb(config.DATABASE_PLATFORM_URL) : null;
 const mailer = createMailer(config, logger);
 const dataQueue = createDataExchangeQueue(config.REDIS_URL, logger);
-const server = createApp({
+let realtime;
+const app = createApp({
   config,
   logger,
   db,
@@ -28,17 +33,28 @@ const server = createApp({
   platformDb,
   enqueueDataJob: dataQueue?.enqueue,
   expireDataJob: dataQueue?.scheduleExpiry,
-}).listen(config.API_PORT, () => {
+  notifyChat: (tenantId, recipients) => realtime.notify(tenantId, recipients),
+});
+const server = createServer(app);
+realtime = attachChatRealtime(server, {
+  verify: app.locals.verifyChatSocket,
+  db,
+  webUrl: config.WEB_APP_URL,
+});
+const stopChatExpiry = scheduleChatExpiry({
+  db,
+  driver: new LocalDiskDriver({ storagePath: config.STORAGE_PATH }),
+  logger,
+});
+server.listen(config.API_PORT, () => {
   logger.info({ port: config.API_PORT }, 'api listening');
 });
 
 function shutdown(signal) {
   logger.info({ signal }, 'shutting down');
-  server.close(() =>
-    Promise.allSettled([db.destroy(), platformDb?.destroy(), dataQueue?.close()]).finally(() =>
-      process.exit(0),
-    ),
-  );
+  Promise.allSettled([realtime.close(), stopChatExpiry()])
+    .then(() => Promise.allSettled([db.destroy(), platformDb?.destroy(), dataQueue?.close()]))
+    .finally(() => process.exit(0));
   setTimeout(() => process.exit(1), 10_000).unref();
 }
 process.on('SIGTERM', shutdown);

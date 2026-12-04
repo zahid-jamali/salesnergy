@@ -13,6 +13,7 @@ export const UI_MODULES = Object.freeze([
   'reports',
   'desk',
   'chat',
+  'notifications',
 ]);
 
 /** Optional standard fields a company may hide or make required (never system fields). */

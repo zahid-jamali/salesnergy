@@ -636,6 +636,26 @@ export function createApiClient({
     getSalesReport: (filters) => authed('GET', `/reports/sales${toQuery(filters)}`),
     reportingAvailability: () => authed('GET', '/reports/availability'),
     getSalesReportOptions: () => authed('GET', '/reports/sales/options'),
+    chatToken: () => accessToken,
+    messagingAvailability: () => authed('GET', '/chat/availability'),
+    chatPeople: (search) => authed('GET', `/chat/people${toQuery({ search })}`),
+    conversations: (offset) => authed('GET', `/chat/conversations${toQuery({ offset })}`),
+    conversation: (id) => authed('GET', `/chat/conversations/${encodeURIComponent(id)}`),
+    createDirect: (input) => authed('POST', '/chat/direct', input),
+    createChannel: (input) => authed('POST', '/chat/channels', input),
+    channelMembers: (id) => authed('GET', `/chat/conversations/${encodeURIComponent(id)}/members`),
+    updateChannelMembers: (id, input) =>
+      authed('PUT', `/chat/channels/${encodeURIComponent(id)}/members`, input),
+    chatHistory: (id, before) =>
+      authed('GET', `/chat/conversations/${encodeURIComponent(id)}/messages${toQuery({ before })}`),
+    sendChat: (id, body) =>
+      authed('POST', `/chat/conversations/${encodeURIComponent(id)}/messages`, body),
+    readChat: (id, sequence) =>
+      authed('POST', `/chat/conversations/${encodeURIComponent(id)}/read`, { sequence }),
+    notifications: () => authed('GET', '/notifications'),
+    readNotification: (item) => authed('POST', '/notifications/read', item),
+    downloadChatFile: async (id, filename) =>
+      saveBlob(await authedBlob(`/files/${encodeURIComponent(id)}/download`), filename),
     deskAvailability: () => authed('GET', '/desk/availability'),
     deskEntries: (kind, query) => authed('GET', `/desk/${kind}${toQuery(query)}`),
     deskCalendar: (query) => authed('GET', `/desk/calendar${toQuery(query)}`),

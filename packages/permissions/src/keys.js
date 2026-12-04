@@ -160,6 +160,9 @@ export const PERMISSIONS = Object.freeze({
   'data.batch.export': { label: 'Export company records in bulk', scoped: false },
   'desk.company.publish': { label: 'Manage company announcements and holidays', scoped: false },
   'desk.workspace.use': { label: 'Use My Desk', scoped: false },
+  'chat.workspace.use': { label: 'Use internal chat', scoped: false },
+  'chat.channel.manage': { label: 'Manage private chat channels', scoped: false },
+  'notifications.inbox.use': { label: 'Use the notification centre', scoped: false },
   'finance.report.view': {
     label: 'See financial reports, statements, ageing, books and tax summaries',
     scoped: false,
