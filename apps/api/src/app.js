@@ -13,6 +13,8 @@ import { stockRoutes } from './modules/stock/routes.js';
 import { deliveryNoteRoutes } from './modules/delivery-notes/routes.js';
 import { accountingRoutes } from './modules/accounting/routes.js';
 import { invoiceRoutes } from './modules/invoices/routes.js';
+import { receiptRoutes } from './modules/receipts/routes.js';
+import { payableRoutes } from './modules/payables/routes.js';
 import { catalogRoutes } from './modules/catalog/routes.js';
 import express from 'express';
 import helmet from 'helmet';
@@ -250,6 +252,10 @@ export function createApp({
   app.use('/api/v1', accountingRoutes({ ...goal13Deps, authenticate: authenticateFinance }));
   // Goal 19: invoices, credit notes and tax lines (same finance feature guard).
   app.use('/api/v1', invoiceRoutes({ ...goal13Deps, authenticate: authenticateFinance }));
+  // Goal 20: receipts, cheques, money accounts and transfers (same finance feature guard).
+  app.use('/api/v1', receiptRoutes({ ...goal13Deps, authenticate: authenticateFinance }));
+  // Goal 20 part 2: vendor bills, vendor payments and expenses (same finance feature guard).
+  app.use('/api/v1', payableRoutes({ ...goal13Deps, authenticate: authenticateFinance }));
 
   const onboardingService = createOnboardingService({ db, accessService });
   app.use('/api/v1/onboarding', onboardingRoutes({ onboardingService, authenticate: requireAuth }));

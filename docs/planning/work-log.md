@@ -5,6 +5,16 @@ Newest entry on top. Every agent session ends with a short entry (use the `updat
 Format:
 ```
 
+## 2026-12-04 | Claude Code | goal 20 (completed)
+Done:
+- Customer receipts against invoices (part or full), withholding tax, customer advances, exchange difference; invoices become partly paid or paid.
+- Cheques: kept in "cheques in hand" until cleared; post-dated cheques cannot clear early; a bounced cheque reopens the invoices.
+- Money accounts (cash, bank, petty cash) with transfers; cash and petty cash can never go below zero, even for back-dated entries.
+- Vendor bills (direct or from goods received), vendor payments with withholding, expenses with a private receipt file; approval above the company limit (no self-approval); mistakes are voided by a reversal, never edited.
+- Security review fixes: document journals cannot be reversed from the journal screen, one money check for every posting, files in use cannot be deleted, invoice status after credit notes, safer account seeding. Upload folders kept out of git.
+Next: Goal 21 (Bank, tax and financial reports). Not done: browser check (to save tokens).
+Blockers / questions: open decision 84.
+
 ## 2026-12-04 | Claude Code | goal 19 (completed)
 Done:
 - Accounting core: chart of accounts (seeded for every company), monthly periods that can be locked, journals where debits always equal credits (checked in code and by the database), posted entries never edited (only reversed), ledger and trial balance.

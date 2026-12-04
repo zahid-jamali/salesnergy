@@ -67,6 +67,18 @@ export function createFilesService({ db, driver, entitlementsService, accessServ
         .first('id');
       return Boolean(note);
     }
+    // An expense's receipt file (only once it is that expense's receipt): seen by people who see
+    // expenses (an unscoped permission).
+    if (
+      file.module === 'expense' &&
+      file.record_id &&
+      Object.hasOwn(perms, 'finance.expense.view')
+    ) {
+      const expense = await trx('expenses')
+        .where({ id: file.record_id, receipt_file_id: file.id })
+        .first('id');
+      return Boolean(expense);
+    }
     return false;
   }
 
@@ -301,6 +313,25 @@ export function createFilesService({ db, driver, entitlementsService, accessServ
       }
 
       await inTenant(tenantId, userId, async (trx) => {
+        // A file that is evidence for a record (an expense receipt, a proof of delivery) stays. The row
+        // lock makes a linking request wait, and that request refuses a deleted file.
+        await trx('tenant_files').where({ id: fileId }).forUpdate().first('id');
+        const inUse = await trx
+          .select(
+            trx.raw(
+              `exists (select 1 from expenses where receipt_file_id = ?)
+               or exists (select 1 from delivery_notes where proof_file_id = ?) as used`,
+              [fileId, fileId],
+            ),
+          )
+          .first();
+        if (inUse?.used) {
+          throw new AppError(
+            'FILE_IN_USE',
+            409,
+            'This file is the receipt or proof of a record, so it cannot be deleted.',
+          );
+        }
         await filesRepo.softDeleteFile(trx, fileId);
         await recordAudit(trx, tenantId, {
           action: 'file.deleted',

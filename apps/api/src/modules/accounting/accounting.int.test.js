@@ -167,6 +167,12 @@ describe.skipIf(!hasAdminUrl)('accounting core (real Postgres)', () => {
           'sales_returns',
           'sales_tax_payable',
           'withholding_receivable',
+          'petty_cash',
+          'cheques_in_hand',
+          'input_sales_tax',
+          'withholding_payable',
+          'customer_advances',
+          'exchange_gain_loss',
         ].sort(),
       );
       expect(list.find((a) => a.code === '1100')).toMatchObject({
@@ -503,13 +509,47 @@ describe.skipIf(!hasAdminUrl)('accounting core (real Postgres)', () => {
       const je = ok(
         await journal('acct', '2026-10-06', [
           [x.id, '40'],
-          [acc.a['1000'], null, '40'],
+          [acc.a['1010'], null, '40'],
         ]),
         201,
       );
       ok(await api('a', 'patch', `/gl-accounts/${x.id}`, { version: x.version, isActive: false }));
       const rev = ok(await api('acct', 'post', `/journals/${je.id}/reverse`, {}), 201);
       expect(rev.total).toBe('40.00');
+    });
+
+    it('a manual journal never takes cash below zero, now or on a backdated day', async () => {
+      const x = await account('a', 'expense');
+      const bal = await t.ownerDb.raw(
+        `select coalesce(sum(debit - credit), 0)::text as b from journal_lines where account_id = ?`,
+        [acc.a['1000']],
+      );
+      const over = (Number(bal.rows[0].b) + 1).toFixed(2);
+      const res = await journal('acct', '2026-10-07', [
+        [x.id, over],
+        [acc.a['1000'], null, over],
+      ]);
+      expect([res.status, code(res)]).toEqual([409, 'NOT_ENOUGH_MONEY']);
+      // Cash put in today cannot pay for something on a day before it.
+      ok(
+        await journal('acct', '2026-10-09', [
+          [acc.a['1000'], '500'],
+          [acc.a['1010'], null, '500'],
+        ]),
+        201,
+      );
+      const early = await journal('acct', '2026-10-08', [
+        [x.id, over],
+        [acc.a['1000'], null, over],
+      ]);
+      expect([early.status, code(early)]).toEqual([409, 'NOT_ENOUGH_MONEY']);
+      ok(
+        await journal('acct', '2026-10-09', [
+          [x.id, over],
+          [acc.a['1000'], null, over],
+        ]),
+        201,
+      );
     });
 
     it('refuses dates outside 2000-2100 with a clear 400', async () => {

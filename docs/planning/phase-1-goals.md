@@ -4,7 +4,7 @@ This file is the single progress tracker. Agents update it with the `update-prog
 
 Status values: `Not started`, `In progress`, `Completed`, `On hold`. Effort: Medium or Large (relative size, not time).
 
-**Phase 1 progress: 18 of 26 goals completed.**
+**Phase 1 progress: 19 of 26 goals completed.**
 
 | No. | Goal | Covers | Effort | Status | Notes |
 |---|---|---|---|---|---|
@@ -32,7 +32,7 @@ Status values: `Not started`, `In progress`, `Completed`, `On hold`. Effort: Med
 | 18 | Delivery notes | Partial delivery, proof, returns, order status sync | Medium | Completed | Built by Antigravity, reviewed and fixed by Claude Code (private proof files, return and serial rules, status sync with audit, invoiced orders can still be delivered) |
 | | **E. Finance and accounts** | | | | |
 | 19 | Accounting core and invoicing | Chart of accounts, periods, ledger, journals, invoices, credit notes, tax lines | Large | Completed | Chart of accounts, monthly periods with lock, balanced journals (code and database), reversals, ledger, trial balance, invoices from orders or delivery notes, credit notes, tax lines, print. Security review done and fixed. 867 tests pass |
-| 20 | Payments, bills and expenses | Receipts, cheques, vendor bills and payments, expenses, petty cash | Large | Not started | |
+| 20 | Payments, bills and expenses | Receipts, cheques, vendor bills and payments, expenses, petty cash | Large | Completed | Receipts with allocation and withholding, cheques and post-dated cheques (clear, bounce), money accounts and transfers (cash never negative), vendor bills (also from goods receipts), vendor payments, expenses with private receipt files, approvals, void by reversal. Security review done and fixed |
 | 21 | Bank, tax and financial reports | Bank reconciliation, tax tracking, trial balance, P&L, balance sheet, ageing | Large | Not started | |
 | | **F. Reports, staff tools and launch** | | | | |
 | 22 | Reports, dashboards, import and export | Reports (REST), dashboards (GraphQL, read-only), Excel/CSV export and import | Large | Not started | |

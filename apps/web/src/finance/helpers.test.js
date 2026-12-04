@@ -28,6 +28,15 @@ describe('financeSections', () => {
     const all = financeSections(() => true).map((s) => s.to);
     expect(all).toContain('/finance/trial-balance');
     expect(all).toContain('/finance/periods');
+    expect(all).toEqual(
+      expect.arrayContaining([
+        '/receipts',
+        '/bills',
+        '/vendor-payments',
+        '/expenses',
+        '/finance/money-accounts',
+      ]),
+    );
   });
 });
 

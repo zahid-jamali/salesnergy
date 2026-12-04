@@ -17,6 +17,8 @@ const ACCOUNT_COLUMNS = [
   'a.system_key',
   'a.is_system',
   'a.is_active',
+  'a.is_money_account',
+  'a.money_kind',
   'a.version',
   'a.created_at',
   'a.updated_at',

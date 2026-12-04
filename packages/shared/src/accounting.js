@@ -30,9 +30,35 @@ export const SYSTEM_ACCOUNT_KEYS = Object.freeze([
   'sales_returns',
   'cogs',
   'rounding',
+  // Goal 20
+  'petty_cash',
+  'cheques_in_hand',
+  'input_sales_tax',
+  'withholding_payable',
+  'customer_advances',
+  'exchange_gain_loss',
 ]);
 
-export const JOURNAL_SOURCES = Object.freeze(['manual', 'invoice', 'credit_note', 'reversal']);
+/** Kinds of money accounts (goal 20): asset accounts money is received into or paid from. */
+export const MONEY_KINDS = Object.freeze(['cash', 'bank', 'petty_cash']);
+export const MONEY_KIND_LABELS = Object.freeze({
+  cash: 'Cash',
+  bank: 'Bank',
+  petty_cash: 'Petty cash',
+});
+
+export const JOURNAL_SOURCES = Object.freeze([
+  'manual',
+  'invoice',
+  'credit_note',
+  'reversal',
+  'receipt',
+  'cheque_clearing',
+  'money_transfer',
+  'bill',
+  'vendor_payment',
+  'expense',
+]);
 export const JOURNAL_STATUSES = Object.freeze(['posted', 'reversed']);
 export const PERIOD_STATUSES = Object.freeze(['open', 'locked']);
 
@@ -90,9 +116,20 @@ export const updateGlAccountSchema = z
     type: z.enum(ACCOUNT_TYPES).optional(),
     parentId: uuid.nullable().optional(),
     isActive: z.boolean().optional(),
+    // Goal 20: money accounts (asset accounts only; the kind is required when it is one).
+    isMoneyAccount: z.boolean().optional(),
+    moneyKind: z.enum(MONEY_KINDS).nullish(),
   })
   .refine((v) => Object.keys(v).some((k) => k !== 'version'), {
     message: 'Change at least one field.',
+  })
+  .refine((v) => v.isMoneyAccount !== true || !!v.moneyKind, {
+    message: 'Choose the kind of money account.',
+    path: ['moneyKind'],
+  })
+  .refine((v) => !v.moneyKind || v.isMoneyAccount === true, {
+    message: 'Only a money account has a kind.',
+    path: ['moneyKind'],
   });
 
 export const glAccountListQuerySchema = z.object({

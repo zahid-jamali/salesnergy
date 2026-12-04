@@ -44,6 +44,21 @@ import { TrialBalancePage } from './pages/TrialBalancePage.jsx';
 import { InvoicesPage } from './pages/InvoicesPage.jsx';
 import { InvoicePage } from './pages/InvoicePage.jsx';
 import { InvoicePrintPage } from './pages/InvoicePrintPage.jsx';
+import { MoneyAccountsPage } from './pages/MoneyAccountsPage.jsx';
+import {
+  BillsPage,
+  ExpensesPage,
+  ReceiptsPage,
+  VendorPaymentsPage,
+} from './pages/PaymentListPages.jsx';
+import { ReceiptNewPage } from './pages/ReceiptNewPage.jsx';
+import { ReceiptPage } from './pages/ReceiptPage.jsx';
+import { BillFormPage } from './pages/BillFormPage.jsx';
+import { BillPage } from './pages/BillPage.jsx';
+import { VendorPaymentNewPage } from './pages/VendorPaymentNewPage.jsx';
+import { VendorPaymentPage } from './pages/VendorPaymentPage.jsx';
+import { ExpenseFormPage } from './pages/ExpenseFormPage.jsx';
+import { ExpensePage } from './pages/ExpensePage.jsx';
 import { CreditNotePage } from './pages/CreditNotePage.jsx';
 
 export function App() {
@@ -94,6 +109,21 @@ export function App() {
         <Route path="/invoices" element={<InvoicesPage />} />
         <Route path="/invoices/:id" element={<InvoicePage />} />
         <Route path="/invoices/:id/print" element={<InvoicePrintPage />} />
+        <Route path="/finance/money-accounts" element={<MoneyAccountsPage />} />
+        <Route path="/receipts" element={<ReceiptsPage />} />
+        <Route path="/receipts/new" element={<ReceiptNewPage />} />
+        <Route path="/receipts/:id" element={<ReceiptPage />} />
+        <Route path="/bills" element={<BillsPage />} />
+        <Route path="/bills/new" element={<BillFormPage />} />
+        <Route path="/bills/:id" element={<BillPage />} />
+        <Route path="/bills/:id/edit" element={<BillFormPage />} />
+        <Route path="/vendor-payments" element={<VendorPaymentsPage />} />
+        <Route path="/vendor-payments/new" element={<VendorPaymentNewPage />} />
+        <Route path="/vendor-payments/:id" element={<VendorPaymentPage />} />
+        <Route path="/expenses" element={<ExpensesPage />} />
+        <Route path="/expenses/new" element={<ExpenseFormPage />} />
+        <Route path="/expenses/:id" element={<ExpensePage />} />
+        <Route path="/expenses/:id/edit" element={<ExpenseFormPage />} />
         <Route path="/credit-notes/:id" element={<CreditNotePage />} />
         <Route path="/team" element={<TeamPage />} />
         <Route path="/billing" element={<BillingPage />} />

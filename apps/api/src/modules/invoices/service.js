@@ -16,7 +16,7 @@
 // - A credit note is against one posted invoice, for at most invoiced - already credited per line
 //   (checked on create and again on post under the invoice line locks). Posting: Dr Sales Returns,
 //   Dr Sales Tax Payable, Cr Accounts Receivable at the invoice's rate.
-// - Open amount = total - posted credit notes (payments come in goal 20).
+// - Open amount = total - posted credit notes - settled by posted receipts (goal 20).
 import Decimal from 'decimal.js';
 import { runInTenantContext, withTenant } from '@salesnergy/db';
 import {
@@ -101,6 +101,25 @@ const trimText = (v) => (typeof v === 'string' ? v.trim() : v);
 /** @param {Decimal.Value} v */
 const qty = (v) => new D(v).toFixed(3);
 
+/**
+ * A credit note never credits more than is still open on its invoice (total - posted credit notes -
+ * posted receipts). The invoice row must be locked by this transaction.
+ * @param {import('knex').Knex.Transaction} trx @param {{ id: string, number: string, currency: string }} inv
+ * @param {string} grandTotal the credit note total
+ */
+async function checkCreditFitsOpen(trx, inv, grandTotal) {
+  const s = await repo.invoiceSettled(trx, inv.id);
+  const open = invoiceOpenAmount(s.grand_total, s.credited_total, s.paid_total);
+  if (new D(grandTotal).gt(open)) {
+    throw new AppError(
+      'OVER_CREDITED',
+      409,
+      `Invoice ${inv.number} has only ${open} ${String(inv.currency).trim()} open to credit.`,
+      { invoiceId: inv.id, openAmount: open },
+    );
+  }
+}
+
 /** @param {any} r */
 const baseTotalsOf = (r) =>
   r.base_grand_total === null || r.base_grand_total === undefined
@@ -165,7 +184,8 @@ function publicInvoice(r) {
     baseRate: r.base_rate ?? null,
     baseTotals: baseTotalsOf(r),
     creditedTotal: r.credited_total,
-    openAmount: posted ? invoiceOpenAmount(r.grand_total, r.credited_total) : null,
+    paidTotal: r.paid_total,
+    openAmount: posted ? invoiceOpenAmount(r.grand_total, r.credited_total, r.paid_total) : null,
     journalEntryId: r.journal_entry_id ?? null,
     journalNumber: r.journal_number ?? null,
     postedAt: r.posted_at ?? null,
@@ -838,6 +858,7 @@ export function createInvoiceService({ db }) {
             taxRate: p.line.tax_rate,
           })),
         );
+        await checkCreditFitsOpen(trx, inv, totals.grandTotal);
         const number = await repo.nextNumber(trx, 'credit_note');
         const id = await repo.insertCreditNote(trx, {
           tenant_id: auth.tenantId,
@@ -972,6 +993,7 @@ export function createInvoiceService({ db }) {
             'A credit note with a zero total cannot be posted.',
           );
         }
+        await checkCreditFitsOpen(trx, inv, totals.grand_total);
         const rate = /** @type {string} */ (inv.base_rate);
         const base = toBaseAmounts(
           { net: totals.net_total, tax: totals.tax_total, grandTotal: totals.grand_total },
@@ -1037,6 +1059,35 @@ export function createInvoiceService({ db }) {
           },
           meta,
         );
+        // A credit note can settle what receipts left open: the invoice may now be paid.
+        const settled = await repo.invoiceSettled(trx, inv.id);
+        const open = new D(
+          invoiceOpenAmount(settled.grand_total, settled.credited_total, settled.paid_total),
+        );
+        let status = 'posted';
+        if (new D(settled.paid_total).gt(0)) status = open.lte(0) ? 'paid' : 'partially_paid';
+        if (status !== inv.status) {
+          if ((await repo.updateInvoice(trx, inv.id, inv.version, { status })) !== 1) {
+            throw conflict('invoice');
+          }
+          await audit(
+            trx,
+            auth,
+            'invoice.status_changed',
+            'invoice',
+            inv.id,
+            {
+              number: inv.number,
+              status,
+              version: inv.version + 1,
+              cause: 'credit_note',
+              creditNoteId: cn.id,
+              creditNoteNumber: cn.number,
+            },
+            meta,
+            { status: inv.status, version: inv.version },
+          );
+        }
         return loadCreditNote(trx, cn.id);
       }),
   };

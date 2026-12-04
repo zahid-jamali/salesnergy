@@ -136,6 +136,26 @@ export const PERMISSIONS = Object.freeze({
     label: 'Make, edit and post invoices and credit notes',
     scoped: false,
   },
+  // Finance (goal 20): payments, bills and expenses. Company-wide, so unscoped.
+  'finance.receipt.view': {
+    label: 'See customer receipts, cheques and money accounts',
+    scoped: false,
+  },
+  'finance.receipt.manage': {
+    label: 'Record, post and void receipts, clear or bounce cheques, move money between accounts',
+    scoped: false,
+  },
+  'finance.payable.view': { label: 'See vendor bills and vendor payments', scoped: false },
+  'finance.payable.manage': {
+    label: 'Make, post and void vendor bills and payments',
+    scoped: false,
+  },
+  'finance.payable.approve': {
+    label: 'Approve bills and expenses above the approval limit',
+    scoped: false,
+  },
+  'finance.expense.view': { label: 'See expenses and petty cash', scoped: false },
+  'finance.expense.manage': { label: 'Record, post and void expenses', scoped: false },
 });
 
 // Salesnergy team (platform) permissions. They are NOT part of the company catalog above, so no company

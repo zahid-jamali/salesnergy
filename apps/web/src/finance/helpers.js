@@ -15,6 +15,9 @@ export const FINANCE_VIEW_KEYS = Object.freeze([
   'finance.account.view',
   'finance.journal.view',
   'finance.invoice.view',
+  'finance.receipt.view',
+  'finance.payable.view',
+  'finance.expense.view',
 ]);
 
 /**
@@ -30,6 +33,33 @@ export function financeSections(can) {
       to: '/invoices',
       title: 'Invoices',
       text: 'Invoices to customers and credit notes.',
+    });
+  }
+  if (can('finance.receipt.view')) {
+    out.push({
+      to: '/receipts',
+      title: 'Receipts',
+      text: 'Money received from customers, and cheques.',
+    });
+    out.push({
+      to: '/finance/money-accounts',
+      title: 'Money accounts',
+      text: 'Cash, bank and petty cash balances, and moving money.',
+    });
+  }
+  if (can('finance.payable.view')) {
+    out.push({ to: '/bills', title: 'Bills', text: 'Bills from vendors that you have to pay.' });
+    out.push({
+      to: '/vendor-payments',
+      title: 'Vendor payments',
+      text: 'Money paid to vendors for their bills.',
+    });
+  }
+  if (can('finance.expense.view')) {
+    out.push({
+      to: '/expenses',
+      title: 'Expenses',
+      text: 'Spending paid from cash, bank or petty cash.',
     });
   }
   if (can('finance.account.view')) {
@@ -170,6 +200,12 @@ export function sourceLabel(source) {
       invoice: 'Invoice',
       credit_note: 'Credit note',
       reversal: 'Reversal',
+      receipt: 'Receipt',
+      cheque_clearing: 'Cheque cleared',
+      money_transfer: 'Money moved',
+      bill: 'Bill',
+      vendor_payment: 'Vendor payment',
+      expense: 'Expense',
     }[source] ?? source
   );
 }

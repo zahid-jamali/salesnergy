@@ -9,6 +9,7 @@ import { runInTenantContext, withTenant } from '@salesnergy/db';
 import { AppError } from '../../lib/errors.js';
 import { recordAudit } from '../audit/service.js';
 import { fiscalYearOfDate, postEntry, reverseEntry, todayInKarachi } from './posting.js';
+import { lockMoneyAccount, moneyAccountBalance } from './money-lock.js';
 import * as repo from './repository.js';
 
 /** @typedef {{ userId: string, tenantId: string }} AuthContext */
@@ -49,6 +50,9 @@ function mapDbError(err) {
     if (err.constraint === 'journal_entries_balanced') {
       return new AppError('UNBALANCED', 400, 'Total debits must equal total credits.');
     }
+    if (err.constraint === 'gl_accounts_money_check') {
+      return new AppError('MONEY_ACCOUNT_TYPE', 409, 'Only asset accounts can be money accounts.');
+    }
     if (err.constraint === 'gl_accounts_system_protected') {
       return new AppError(
         'SYSTEM_ACCOUNT',
@@ -67,6 +71,59 @@ function mapDbError(err) {
   return err;
 }
 
+const moneyAccountType = () =>
+  new AppError('MONEY_ACCOUNT_TYPE', 409, 'Only asset accounts can be money accounts.');
+
+/**
+ * Goal 20: only asset accounts are money accounts, and the system Cash, Bank and Petty Cash accounts
+ * stay money accounts of their own kind.
+ * @param {any} current @param {string} type @param {boolean} flag @param {string | null} kind
+ */
+function checkMoneyFlag(current, type, flag, kind) {
+  if (flag && type !== 'asset') throw moneyAccountType();
+  if (
+    current.is_system &&
+    ['cash', 'bank', 'petty_cash'].includes(current.system_key) &&
+    (!flag || kind !== current.system_key)
+  ) {
+    throw new AppError(
+      'SYSTEM_ACCOUNT',
+      409,
+      'This system account stays a money account of its kind.',
+    );
+  }
+}
+
+/**
+ * A money account's flag or kind changes only while its balance is not negative and no pending cheque
+ * or unposted receipt, payment or expense uses it (they were checked against its kind).
+ * @param {import('knex').Knex.Transaction} trx @param {{ tenantId: string }} auth @param {any} current
+ */
+async function checkMoneyAccountFree(trx, auth, current) {
+  await lockMoneyAccount(trx, auth.tenantId, current.id);
+  const balance = await moneyAccountBalance(trx, current.id);
+  const inUse = () =>
+    new AppError(
+      'MONEY_ACCOUNT_IN_USE',
+      409,
+      `${current.code} ${current.name} cannot change now: ${balance.startsWith('-') ? 'its balance is negative' : 'pending cheques or unposted receipts, payments or expenses use it'}.`,
+    );
+  if (balance.startsWith('-')) throw inUse();
+  if (!current.is_money_account) return;
+  const used = await trx
+    .select(
+      trx.raw(
+        `exists (select 1 from receipts where money_account_id = ? and (status = 'draft' or cheque_status = 'pending'))
+         or exists (select 1 from vendor_payments where money_account_id = ? and status = 'draft')
+         or exists (select 1 from expenses where money_account_id = ? and status in ('draft', 'submitted', 'approved'))
+         as used`,
+        [current.id, current.id, current.id],
+      ),
+    )
+    .first();
+  if (used?.used) throw inUse();
+}
+
 /** @param {unknown} v */
 const trimText = (v) => (typeof v === 'string' ? v.trim() : v);
 
@@ -82,6 +139,8 @@ const publicAccount = (a) => ({
   systemKey: a.system_key ?? null,
   isSystem: a.is_system,
   isActive: a.is_active,
+  isMoneyAccount: a.is_money_account,
+  moneyKind: a.money_kind ?? null,
   version: a.version,
   createdAt: a.created_at,
   updatedAt: a.updated_at,
@@ -342,6 +401,20 @@ export function createAccountingService({ db }) {
         if (input.type !== undefined) patch.type = input.type;
         if (input.parentId !== undefined) patch.parent_id = input.parentId;
         if (input.isActive !== undefined) patch.is_active = input.isActive;
+        if (input.isMoneyAccount !== undefined) {
+          checkMoneyFlag(current, type, input.isMoneyAccount, input.moneyKind ?? null);
+          const kind = input.isMoneyAccount ? (input.moneyKind ?? null) : null;
+          if (
+            input.isMoneyAccount !== current.is_money_account ||
+            kind !== (current.money_kind ?? null)
+          ) {
+            await checkMoneyAccountFree(trx, auth, current);
+          }
+          patch.is_money_account = input.isMoneyAccount;
+          patch.money_kind = input.isMoneyAccount ? input.moneyKind : null;
+        } else if (current.is_money_account && type !== 'asset') {
+          throw moneyAccountType();
+        }
         const n = await repo.updateAccount(trx, id, input.version, patch);
         if (n !== 1) throw conflict();
         const changes = Object.fromEntries(Object.entries(input).filter(([k]) => k !== 'version'));

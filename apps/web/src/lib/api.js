@@ -551,6 +551,57 @@ export function createApiClient({
     /** @param {string} id @param {{ version?: number }} [data] */
     postCreditNote: (id, data = {}) =>
       authed('POST', `/credit-notes/${encodeURIComponent(id)}/post`, data),
+    // ---- Goal 20: money accounts, receipts, bills, vendor payments and expenses ----
+    listMoneyAccounts: () => authed('GET', '/money-accounts'),
+    /** @param {Record<string, string | number | undefined>} [query] */
+    listMoneyTransfers: (query) => authed('GET', `/money-transfers${toQuery(query)}`),
+    /** @param {object} data { fromAccountId, toAccountId, amount, date, memo, requestKey } */
+    createMoneyTransfer: (data) => authed('POST', '/money-transfers', data),
+    /** @param {string} id customer id */
+    listCustomerOpenInvoices: (id) =>
+      authed('GET', `/customers/${encodeURIComponent(id)}/open-invoices`),
+    /** @param {Record<string, string | number | undefined>} [query] */
+    listReceipts: (query) => authed('GET', `/receipts${toQuery(query)}`),
+    /** @param {object} data */
+    createReceipt: (data) => authed('POST', '/receipts', data),
+    /** @param {string} id */
+    getReceipt: (id) => authed('GET', `/receipts/${encodeURIComponent(id)}`),
+    /** @param {string} id @param {'post' | 'void' | 'clear' | 'bounce'} action @param {object} data with version */
+    receiptAction: (id, action, data) =>
+      authed('POST', `/receipts/${encodeURIComponent(id)}/${action}`, data),
+    /** @param {Record<string, string | number | undefined>} [query] */
+    listBills: (query) => authed('GET', `/bills${toQuery(query)}`),
+    /** @param {object} data */
+    createBill: (data) => authed('POST', '/bills', data),
+    /** @param {string} id */
+    getBill: (id) => authed('GET', `/bills/${encodeURIComponent(id)}`),
+    /** Draft only. @param {string} id @param {object} data with version */
+    updateBill: (id, data) => authed('PATCH', `/bills/${encodeURIComponent(id)}`, data),
+    /** @param {string} id @param {'submit' | 'approve' | 'post' | 'void'} action @param {object} data with version */
+    billAction: (id, action, data) =>
+      authed('POST', `/bills/${encodeURIComponent(id)}/${action}`, data),
+    /** @param {string} id vendor id */
+    listVendorOpenBills: (id) => authed('GET', `/vendors/${encodeURIComponent(id)}/open-bills`),
+    /** @param {Record<string, string | number | undefined>} [query] */
+    listVendorPayments: (query) => authed('GET', `/vendor-payments${toQuery(query)}`),
+    /** @param {object} data */
+    createVendorPayment: (data) => authed('POST', '/vendor-payments', data),
+    /** @param {string} id */
+    getVendorPayment: (id) => authed('GET', `/vendor-payments/${encodeURIComponent(id)}`),
+    /** @param {string} id @param {'post' | 'void'} action @param {object} data with version */
+    vendorPaymentAction: (id, action, data) =>
+      authed('POST', `/vendor-payments/${encodeURIComponent(id)}/${action}`, data),
+    /** @param {Record<string, string | number | undefined>} [query] */
+    listExpenses: (query) => authed('GET', `/expenses${toQuery(query)}`),
+    /** @param {object} data */
+    createExpense: (data) => authed('POST', '/expenses', data),
+    /** @param {string} id */
+    getExpense: (id) => authed('GET', `/expenses/${encodeURIComponent(id)}`),
+    /** Draft only. @param {string} id @param {object} data with version */
+    updateExpense: (id, data) => authed('PATCH', `/expenses/${encodeURIComponent(id)}`, data),
+    /** @param {string} id @param {'submit' | 'approve' | 'post' | 'void'} action @param {object} data with version */
+    expenseAction: (id, action, data) =>
+      authed('POST', `/expenses/${encodeURIComponent(id)}/${action}`, data),
     hasAccessToken: () => accessToken !== null,
   };
 }

@@ -244,5 +244,12 @@ export function toBaseAmounts(totals, rate) {
 /** round(amount x rate, 2) as text. @param {string} amount @param {string} rate */
 export const toBaseAmount = (amount, rate) => money(new D(amount).mul(rate)).toFixed(2);
 
-/** Open amount of an invoice: total - posted credit notes (payments come in goal 20). @param {string} total @param {string} credited */
-export const invoiceOpenAmount = (total, credited) => new D(total).minus(credited || 0).toFixed(2);
+/**
+ * Open amount of an invoice: total - posted credit notes - settled by posted receipts (goal 20).
+ * @param {string} total @param {string} credited @param {string} [paid]
+ */
+export const invoiceOpenAmount = (total, credited, paid) =>
+  new D(total)
+    .minus(credited || 0)
+    .minus(paid || 0)
+    .toFixed(2);

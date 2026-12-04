@@ -14,6 +14,7 @@ import Decimal from 'decimal.js';
 import { checkJournalBalance } from '@salesnergy/shared';
 import { AppError } from '../../lib/errors.js';
 import { recordAudit } from '../audit/service.js';
+import { checkJournalMoneyOut } from './money-lock.js';
 import * as repo from './repository.js';
 
 /** @typedef {import('knex').Knex.Transaction} Trx */
@@ -24,7 +25,8 @@ import * as repo from './repository.js';
  * @typedef {{
  *   date: string,
  *   memo: string,
- *   source: 'manual' | 'invoice' | 'credit_note' | 'reversal',
+ *   source: 'manual' | 'invoice' | 'credit_note' | 'reversal' | 'receipt' | 'cheque_clearing'
+ *     | 'money_transfer' | 'bill' | 'vendor_payment' | 'expense',
  *   sourceId?: string | null,
  *   lines: PostingLine[],
  * }} PostingInput
@@ -42,6 +44,10 @@ export const DOCUMENT_ONLY_ACCOUNT_KEYS = Object.freeze([
   'sales_tax_payable',
   'withholding_receivable',
   'inventory',
+  'cheques_in_hand',
+  'customer_advances',
+  'input_sales_tax',
+  'withholding_payable',
 ]);
 
 /** Today's date in Pakistan as YYYY-MM-DD. */
@@ -116,6 +122,10 @@ async function post(trx, auth, input, meta, internal = {}) {
     );
   }
 
+  // Money out of cash or petty cash never takes it below zero, for every journal (manual journals and
+  // reversals too), at the entry date and after it.
+  await checkJournalMoneyOut(trx, auth.tenantId, input.lines, input.date);
+
   const { period, baseCurrency } = await periodFor(trx, auth, input.date);
   if (period.status !== 'open') {
     throw new AppError(
@@ -182,15 +192,28 @@ export const postEntry = (trx, auth, input, meta) => post(trx, auth, input, meta
 
 /**
  * Reverses a posted entry with a mirror entry (debits and credits swapped) and marks it reversed.
+ * Only manual journals are reversed directly; a document's journal (receipt, bill, payment, expense,
+ * cheque clearing, transfer) only by its own service (void, bounce), which passes `fromDocument`.
  * @param {Trx} trx @param {AuthContext} auth @param {string} entryId
  * @param {{ date?: string, memo?: string | null }} [opts] @param {RequestMeta} [meta]
+ * @param {{ fromDocument?: boolean }} [internal]
  * @returns {Promise<{ id: string, number: string, created: boolean }>}
  */
-export async function reverseEntry(trx, auth, entryId, opts = {}, meta) {
+export async function reverseEntry(trx, auth, entryId, opts = {}, meta, internal = {}) {
   const original = await repo.lockEntry(trx, entryId);
   if (!original) throw new AppError('NOT_FOUND', 404, 'This journal was not found.');
   if (original.status !== 'posted') {
     throw new AppError('ALREADY_REVERSED', 409, 'This journal was already reversed.');
+  }
+  if (
+    !internal.fromDocument &&
+    !['manual', 'invoice', 'credit_note', 'reversal'].includes(original.source)
+  ) {
+    throw new AppError(
+      'DOCUMENT_JOURNAL',
+      409,
+      'This journal belongs to a document (receipt, bill, payment, expense or transfer). Void the document instead.',
+    );
   }
   if (original.source === 'invoice' || original.source === 'credit_note') {
     throw new AppError(
@@ -233,6 +256,10 @@ export async function reverseEntry(trx, auth, entryId, opts = {}, meta) {
     meta,
     { reversalOfId: entryId },
   );
+  // The database lets a document journal become reversed only when this transaction names it.
+  if (original.source !== 'manual') {
+    await trx.raw("select set_config('app.document_reversal', ?, true)", [entryId]);
+  }
   await repo.markReversed(trx, entryId, reversal.id);
   await recordAudit(trx, auth.tenantId, {
     action: 'journal.reversed',

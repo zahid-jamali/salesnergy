@@ -9,6 +9,9 @@ coverage/
 .mcp.json
 /storage/
 /uploads/
+# Tenant files saved by the API during local runs and tests (never commit them).
+apps/api/uploads/
+apps/api/storage/
 *.log
 graphify-out/
 .DS_Store

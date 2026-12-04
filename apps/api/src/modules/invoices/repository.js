@@ -187,6 +187,12 @@ const invoiceFields = (trx) => [
     `(select coalesce(sum(cn.grand_total), 0)::numeric(18,2)::text from credit_notes cn
       where cn.invoice_id = i.id and cn.status = 'posted') as credited_total`,
   ),
+  // Goal 20: settled by posted receipts (in the invoice currency).
+  trx.raw(
+    `(select coalesce(sum(ra.amount), 0)::numeric(18,2)::text from receipt_allocations ra
+      join receipts r on r.id = ra.receipt_id
+      where ra.invoice_id = i.id and r.status = 'posted') as paid_total`,
+  ),
 ];
 
 /** @param {Trx} trx */
@@ -435,4 +441,25 @@ export const getTaxLines = (trx, column, id) =>
       txt(trx, 'tax_amount'),
       txt(trx, 'base_taxable_amount'),
       txt(trx, 'base_tax_amount'),
+    );
+
+/**
+ * What is still open on an invoice (invoice currency): total, posted credit notes and posted receipt
+ * allocations. Call with the invoice row locked. @param {Trx} trx @param {string} invoiceId
+ * @returns {Promise<{ grand_total: string, credited_total: string, paid_total: string }>}
+ */
+export const invoiceSettled = (trx, invoiceId) =>
+  trx('invoices as i')
+    .where('i.id', invoiceId)
+    .first(
+      txt(trx, 'i.grand_total'),
+      trx.raw(
+        `(select coalesce(sum(cn.grand_total), 0)::numeric(18,2)::text from credit_notes cn
+          where cn.invoice_id = i.id and cn.status = 'posted') as credited_total`,
+      ),
+      trx.raw(
+        `(select coalesce(sum(ra.amount), 0)::numeric(18,2)::text from receipt_allocations ra
+          join receipts r on r.id = ra.receipt_id
+          where ra.invoice_id = i.id and r.status = 'posted') as paid_total`,
+      ),
     );
