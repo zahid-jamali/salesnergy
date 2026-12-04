@@ -14,6 +14,11 @@ import { deliveryNoteRoutes } from './modules/delivery-notes/routes.js';
 import { accountingRoutes } from './modules/accounting/routes.js';
 import { reportRoutes } from './modules/reports/routes.js';
 import { bankRoutes } from './modules/bank/routes.js';
+import { createSalesReportingService } from './modules/reports/sales-service.js';
+import { salesReportRoutes } from './modules/reports/sales-routes.js';
+import { mountDashboard } from './graphql/dashboard.js';
+import { createDataExchangeService } from './modules/data-exchange/service.js';
+import { dataExchangeRoutes } from './modules/data-exchange/routes.js';
 import { invoiceRoutes } from './modules/invoices/routes.js';
 import { receiptRoutes } from './modules/receipts/routes.js';
 import { payableRoutes } from './modules/payables/routes.js';
@@ -69,6 +74,8 @@ import { createFilesRoutes } from './modules/files/routes.js';
  *   mailer: import('./lib/mailer.js').Mailer,
  *   sms?: import('./lib/sms.js').SmsProvider,
  *   platformDb?: import('knex').Knex | null,
+ *   enqueueDataJob?: (data: {tenantId: string, userId: string, id: string}) => Promise<unknown>,
+ *   expireDataJob?: (data: {tenantId: string, userId: string, id: string}, when: Date) => Promise<unknown>,
  * }} deps
  */
 export function createApp({
@@ -78,6 +85,8 @@ export function createApp({
   mailer,
   sms = createSmsProvider(config, logger),
   platformDb = null,
+  enqueueDataJob,
+  expireDataJob,
 }) {
   const app = express();
 
@@ -255,6 +264,26 @@ export function createApp({
   // Goal 21: financial, party, book and tax reports (read-only, same finance feature guard).
   app.use('/api/v1', reportRoutes({ ...goal13Deps, authenticate: authenticateFinance }));
   app.use('/api/v1', bankRoutes({ ...goal13Deps, authenticate: authenticateFinance }));
+  const feature = createRequireFeature(entitlementsService);
+  const salesReports = createSalesReportingService({ db, accessService });
+  app.use(
+    '/api/v1/reports',
+    salesReportRoutes({
+      service: salesReports,
+      authenticate: requireAuth,
+      requirePermission,
+      accessService,
+      entitlementsService,
+      requireSales: feature('sales'),
+      requireAdvancedReports: feature('advancedReports'),
+    }),
+  );
+  mountDashboard(app, {
+    authenticate: requireAuth,
+    accessService,
+    entitlementsService,
+    service: salesReports,
+  });
   // Goal 19: invoices, credit notes and tax lines (same finance feature guard).
   app.use('/api/v1', invoiceRoutes({ ...goal13Deps, authenticate: authenticateFinance }));
   // Goal 20: receipts, cheques, money accounts and transfers (same finance feature guard).
@@ -266,6 +295,26 @@ export function createApp({
   app.use('/api/v1/onboarding', onboardingRoutes({ onboardingService, authenticate: requireAuth }));
 
   const storageDriver = new LocalDiskDriver({ storagePath: config.STORAGE_PATH });
+  const dataExchange = createDataExchangeService({
+    db,
+    accessService,
+    entitlementsService,
+    driver: storageDriver,
+    salesReports,
+    enqueue: enqueueDataJob,
+    scheduleExpiry: expireDataJob,
+  });
+  app.use(
+    '/api/v1/data-exchange',
+    dataExchangeRoutes({
+      service: dataExchange,
+      authenticate: requireAuth,
+      requirePermission,
+      requireImportExport: feature('importExport'),
+      db,
+      accessService,
+    }),
+  );
   const filesService = createFilesService({
     db,
     driver: storageDriver,

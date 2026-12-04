@@ -4,7 +4,7 @@ This file is the single progress tracker. Agents update it with the `update-prog
 
 Status values: `Not started`, `In progress`, `Completed`, `On hold`. Effort: Medium or Large (relative size, not time).
 
-**Phase 1 progress: 20 of 26 goals completed.**
+**Phase 1 progress: 21 of 26 goals completed.**
 
 | No. | Goal | Covers | Effort | Status | Notes |
 |---|---|---|---|---|---|
@@ -35,7 +35,7 @@ Status values: `Not started`, `In progress`, `Completed`, `On hold`. Effort: Med
 | 20 | Payments, bills and expenses | Receipts, cheques, vendor bills and payments, expenses, petty cash | Large | Completed | Receipts with allocation and withholding, cheques and post-dated cheques (clear, bounce), money accounts and transfers (cash never negative), vendor bills (also from goods receipts), vendor payments, expenses with private receipt files, approvals, void by reversal. Security review done and fixed |
 | 21 | Bank, tax and financial reports | Bank reconciliation, tax tracking, trial balance, P&L, balance sheet, ageing | Large | Completed | Manual and CSV bank statements, matching, adjustments and locked reconciliation. Twelve read-only reports with CSV and print, including tax and withholding, AR/AP ageing, account statements and books. Security review, real PostgreSQL integration tests, desktop and mobile browser checks, full test suite and lint passed |
 | | **F. Reports, staff tools and launch** | | | | |
-| 22 | Reports, dashboards, import and export | Reports (REST), dashboards (GraphQL, read-only), Excel/CSV export and import | Large | Not started | |
+| 22 | Reports, dashboards, import and export | Reports (REST), dashboards (GraphQL, read-only), Excel/CSV export and import | Large | Completed | Sales report with date, team, person, brand and customer filters. Configurable sales dashboard. Background CSV and Excel import of customers, products and vendors, safe batch rollback, and private CSV, Excel and PDF report downloads. Security, PostgreSQL and Redis integration, desktop and phone-width UI checks, lint and full suite passed |
 | 23 | Daily work tools | My Desk, to-do, calendar, notes, shared files, announcements | Large | Not started | |
 | 24 | Chat and notifications | Real-time internal chat, channels, notification centre | Large | Not started | |
 | 25 | Security review and testing | Isolation, permission, payment and accounting tests, fixes | Large | Not started | |

@@ -85,13 +85,14 @@ function mapDbError(err) {
 }
 
 /** @param {{ db: import('knex').Knex }} deps */
-export function createVendorService({ db }) {
+export function createVendorService({ db, transaction = null }) {
   /**
    * @template T
    * @param {AuthContext} auth @param {(trx: Trx) => Promise<T>} fn
    */
   const inTenant = async (auth, fn) => {
     try {
+      if (transaction) return await transaction.transaction(fn);
       return await runInTenantContext({ tenantId: auth.tenantId, userId: auth.userId }, () =>
         withTenant(db, fn),
       );

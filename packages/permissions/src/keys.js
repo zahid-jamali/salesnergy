@@ -156,6 +156,8 @@ export const PERMISSIONS = Object.freeze({
   },
   'finance.expense.view': { label: 'See expenses and petty cash', scoped: false },
   'finance.expense.manage': { label: 'Record, post and void expenses', scoped: false },
+  'data.batch.import': { label: 'Import company records in bulk', scoped: false },
+  'data.batch.export': { label: 'Export company records in bulk', scoped: false },
   'finance.report.view': {
     label: 'See financial reports, statements, ageing, books and tax summaries',
     scoped: false,

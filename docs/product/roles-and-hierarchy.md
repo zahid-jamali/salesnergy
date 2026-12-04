@@ -49,6 +49,8 @@ Key format: `module.resource.action` (example `sales.quotation.approve`). Roles 
 
 The Company Manager, Finance Manager and Accountant templates include financial reports and bank reconciliation when the finance feature is available. The Auditor template includes financial reports. Owners have both permissions.
 
+The Owner and Company Manager have bulk import and export permissions by default. File jobs also require the relevant record permission, data scope and package entitlement. The sales dashboard uses each widget's existing sales permission and scope.
+
 ## How it is built (goal 4)
 - **Keys and templates:** `packages/permissions` (`keys.js`, `templates.js`). The owner role has every permission implicitly and cannot be changed or deleted.
 - **Tables:** `roles`, `role_permissions` (effect allow/deny + scope), `user_roles`, `hierarchy_levels` (rank 1 = top), `departments`, and on `users`: `level_id`, `department_id`, `reports_to`. `user_hierarchy` is the closure table, kept correct by a database trigger; it refuses loops and moves whole teams.

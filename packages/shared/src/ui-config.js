@@ -3,6 +3,7 @@
 // accepted: never raw CSS, HTML or script. The effective config for a user is built from
 // platform defaults, then the company, then the user's roles, then the user's own choices.
 import { z } from 'zod';
+import { DASHBOARD_WIDGETS } from './reporting.js';
 
 /** Modules a company can hide from the menu. Keys for modules built in later goals are listed now. */
 export const UI_MODULES = Object.freeze([
@@ -57,6 +58,7 @@ export const DEFAULT_UI_CONFIG = Object.freeze({
   hiddenFields: [],
   requiredFields: [],
   logoFileId: null,
+  dashboardWidgets: DASHBOARD_WIDGETS,
 });
 
 const textSize = z.enum(['normal', 'large']);
@@ -75,6 +77,7 @@ const unique = (list) =>
     .transform((v) => [...new Set(v)]);
 const moduleList = unique(z.enum(/** @type {[string, ...string[]]} */ ([...UI_MODULES])));
 const fieldList = unique(z.enum(/** @type {[string, ...string[]]} */ ([...UI_OPTIONAL_FIELDS])));
+const dashboardWidgets = unique(z.enum(DASHBOARD_WIDGETS));
 
 /** Company-wide settings (all optional: missing keys use the defaults). */
 export const companyUiConfigSchema = z
@@ -88,6 +91,7 @@ export const companyUiConfigSchema = z
     hiddenFields: fieldList.optional(),
     requiredFields: fieldList.optional(),
     logoFileId: z.string().uuid().nullable().optional(),
+    dashboardWidgets: dashboardWidgets.optional(),
   })
   .strict()
   .refine((c) => !(c.hiddenFields ?? []).some((f) => (c.requiredFields ?? []).includes(f)), {
@@ -98,6 +102,7 @@ export const companyUiConfigSchema = z
 /** Per-role settings: what that role sees. */
 export const roleUiConfigSchema = z
   .object({
+    dashboardWidgets: dashboardWidgets.optional(),
     hiddenModules: moduleList.optional(),
     hiddenFields: fieldList.optional(),
     requiredFields: fieldList.optional(),
@@ -134,6 +139,16 @@ export function resolveUiConfig({ company = {}, roles = [], user = {} } = {}) {
     ...roles.flatMap((r) => r?.requiredFields ?? []),
   ]);
   for (const f of hiddenFields) requiredFields.delete(f);
+  const availableWidgets = company.dashboardWidgets ?? DEFAULT_UI_CONFIG.dashboardWidgets;
+  const widgetOrder = [
+    ...new Set([...roles.flatMap((r) => r?.dashboardWidgets ?? []), ...availableWidgets]),
+  ];
+  const visibleWidgets = widgetOrder.filter(
+    (widget) =>
+      availableWidgets.includes(widget) &&
+      (!roles.length ||
+        roles.some((r) => !r?.dashboardWidgets || r.dashboardWidgets.includes(widget))),
+  );
 
   return {
     textSize: user.textSize ?? company.textSize ?? DEFAULT_UI_CONFIG.textSize,
@@ -143,6 +158,7 @@ export function resolveUiConfig({ company = {}, roles = [], user = {} } = {}) {
     hiddenFields: UI_OPTIONAL_FIELDS.filter((f) => hiddenFields.has(f)),
     requiredFields: UI_OPTIONAL_FIELDS.filter((f) => requiredFields.has(f)),
     logoFileId: company.logoFileId ?? null,
+    dashboardWidgets: visibleWidgets,
   };
 }
 

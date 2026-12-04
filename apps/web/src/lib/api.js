@@ -3,6 +3,8 @@
 //   read it from storage. The refresh token is an httpOnly cookie the browser sends to /api/v1/auth only.
 // - On a 401 the client refreshes once and repeats the request. Parallel 401s share one refresh.
 
+import { DASHBOARD_QUERY } from '@salesnergy/shared';
+
 export class ApiError extends Error {
   /**
    * @param {number} status
@@ -55,14 +57,20 @@ export function createApiClient({
   async function send(method, path, body, extraHeaders = {}) {
     /** @type {Record<string, string>} */
     const headers = { accept: 'application/json', ...extraHeaders };
-    if (body !== undefined) headers['content-type'] = 'application/json';
+    const file = body instanceof Blob;
+    if (body !== undefined)
+      headers['content-type'] = file ? 'application/octet-stream' : 'application/json';
     if (accessToken) headers.authorization = `Bearer ${accessToken}`;
     let res;
     try {
-      res = await fetchFn(`${baseUrl}${path}`, {
+      const target =
+        path === '/graphql'
+          ? `${baseUrl.replace(/\/api\/v1\/?$/, '')}/graphql`
+          : `${baseUrl}${path}`;
+      res = await fetchFn(target, {
         method,
         headers,
-        body: body === undefined ? undefined : JSON.stringify(body),
+        body: file ? body : body === undefined ? undefined : JSON.stringify(body),
         credentials: 'same-origin',
       });
     } catch {
@@ -132,7 +140,10 @@ export function createApiClient({
       });
     let res = await get();
     if (res.status === 401 && (await refresh())) res = await get();
-    if (!res.ok) throw new ApiError(res.status);
+    if (!res.ok) {
+      const payload = await res.json().catch(() => ({}));
+      throw new ApiError(res.status, payload.error);
+    }
     return res.blob();
   }
 
@@ -285,6 +296,8 @@ export function createApiClient({
     resetDocumentTemplate: (docType, version) =>
       authed('DELETE', `/settings/documents/${encodeURIComponent(docType)}`, { version }),
     getCompanyUiConfig: () => authed('GET', '/ui-config'),
+    saveRoleUiConfig: (id, config, version) =>
+      authed('PUT', `/ui-config/roles/${encodeURIComponent(id)}`, { config, version }),
     /** @param {object} config @param {number} version */
     saveCompanyUiConfig: (config, version) =>
       authed('PUT', '/ui-config/company', { config, version }),
@@ -611,6 +624,42 @@ export function createApiClient({
     expenseAction: (id, action, data) =>
       authed('POST', `/expenses/${encodeURIComponent(id)}/${action}`, data),
     // ---- Goal 21: financial reports and bank reconciliation ----
+    async salesDashboard(filters) {
+      const result = await authed('POST', '/graphql', {
+        operationName: 'SalesDashboard',
+        query: DASHBOARD_QUERY,
+        variables: filters,
+      });
+      if (result.errors?.length) throw new ApiError(400, { message: result.errors[0].message });
+      return result.data.dashboard;
+    },
+    getSalesReport: (filters) => authed('GET', `/reports/sales${toQuery(filters)}`),
+    reportingAvailability: () => authed('GET', '/reports/availability'),
+    getSalesReportOptions: () => authed('GET', '/reports/sales/options'),
+    exchangeOptions: () => authed('GET', '/data-exchange/options'),
+    exchangeJobs: () => authed('GET', '/data-exchange/jobs'),
+    exchangeJob: (id) => authed('GET', `/data-exchange/jobs/${encodeURIComponent(id)}`),
+    previewImport: (dataset, file, mapping) =>
+      authed(
+        'POST',
+        `/data-exchange/preview/${encodeURIComponent(dataset)}${toQuery({ format: file.name.split('.').at(-1).toLowerCase(), mapping: mapping ? JSON.stringify(mapping) : undefined })}`,
+        file,
+      ),
+    batchAction: (id, action) =>
+      authed('POST', `/data-exchange/jobs/${encodeURIComponent(id)}/${action}`, {}),
+    startDataExport: (body) => authed('POST', '/data-exchange/exports', body),
+    downloadDataTemplate: async (dataset, format) =>
+      saveBlob(
+        await authedBlob(
+          `/data-exchange/template/${encodeURIComponent(dataset)}/${encodeURIComponent(format)}`,
+        ),
+        `${dataset}-template.${format}`,
+      ),
+    downloadDataExport: async (id, filename) =>
+      saveBlob(
+        await authedBlob(`/data-exchange/jobs/${encodeURIComponent(id)}/download`),
+        filename,
+      ),
     /**
      * One financial report: GET /reports/:name. Resolves with { data }.
      * @param {string} name for example 'profit-and-loss' @param {Record<string, string | undefined>} [query]

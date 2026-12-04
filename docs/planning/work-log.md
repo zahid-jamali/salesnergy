@@ -10,6 +10,15 @@ Next: ...
 Blockers / questions: ...
 ```
 
+## 2026-12-04 | Codex | goal 22 (completed)
+
+- Added the REST Sales report with date, team, person, brand and customer filters, and the read-only GraphQL home dashboard with company and role widget settings.
+- Added CSV and Excel templates and imports for customers, products and vendors. Users map columns, preview row errors and duplicates, and run an import in the background. Safe rollback archives unchanged, unused records from one batch.
+- Added private background CSV, Excel and PDF downloads, with current access checks and 24-hour expiry. Verified tenant isolation, package limits, role and data scope, workbook validation and formula-safe exports. Pinned the patched cross-spawn dependency. The production audit cleared high and critical findings and reports one moderate UUID advisory.
+- All 991 monorepo tests passed. The nine focused integration and file-format tests also passed after the dependency pin, including the real PostgreSQL and Redis worker. Lint and web build passed. Browser checks covered the dashboard, CSV import and duplicate handling, phone-width layouts and a queued PDF download. Refreshed Graphify.
+
+Next is Goal 23, Daily work tools. Goal 22 has no open implementation blockers.
+
 ## 2026-12-04 | Codex | goal 21 (completed)
 
 - Finished bank reconciliation with CSV and manual statements, suggested and manual matching, audited adjustments and locked closures.

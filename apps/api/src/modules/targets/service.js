@@ -178,6 +178,16 @@ export function createTargetService({ db, accessService }) {
      */
     list: (auth, scopes, q) => inTenant(auth, (trx) => board(trx, auth, scopes, q)),
 
+    dashboard: (auth, scopes, asOf) =>
+      inTenant(auth, async (trx) =>
+        repo.activeDashboardTargets(
+          trx,
+          await accessService.visibleUserIds(trx, auth, scopes),
+          asOf,
+          COUNTED_ORDER_STATUSES,
+        ),
+      ),
+
     /**
      * Visible people with a target for the period, best percent first (no percent last), then achieved.
      * @param {AuthContext} auth @param {Scope[]} scopes

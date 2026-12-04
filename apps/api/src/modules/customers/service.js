@@ -129,7 +129,7 @@ function mapUniqueViolation(err) {
  *   accessService: import('../access/service.js').AccessService,
  * }} deps
  */
-export function createCustomerService({ db, accessService }) {
+export function createCustomerService({ db, accessService, transaction = null }) {
   const limiter = createRateLimiter(db);
   /**
    * @template T
@@ -137,6 +137,7 @@ export function createCustomerService({ db, accessService }) {
    */
   const inTenant = async (auth, fn) => {
     try {
+      if (transaction) return await transaction.transaction(fn);
       return await runInTenantContext({ tenantId: auth.tenantId, userId: auth.userId }, () =>
         withTenant(db, fn),
       );

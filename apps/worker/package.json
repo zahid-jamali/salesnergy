@@ -9,6 +9,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@salesnergy/api": "workspace:*",
     "bullmq": "^6.7.7",
     "ioredis": "^6.0.0",
     "pino": "^10.4.0",

@@ -58,6 +58,51 @@ export const listTargets = (trx, userIds, start, end) =>
     .where({ 't.period_start': start, 't.period_end': end })
     .select(targetFields(trx));
 
+/** Dashboard targets active on its reporting date, ordered by the next due date. */
+export function activeDashboardTargets(trx, visible, asOf, statuses) {
+  const active = trx('sales_targets as t')
+    .join('users as u', 'u.id', 't.user_id')
+    .where('t.period_start', '<=', asOf)
+    .where('t.period_end', '>=', asOf)
+    .where('u.status', 'active')
+    .whereNull('u.deleted_at')
+    .select(
+      't.id',
+      't.user_id',
+      't.currency',
+      't.amount',
+      't.period_start',
+      't.period_end',
+      'u.full_name',
+    )
+    .orderBy('t.period_end')
+    .orderBy('u.full_name')
+    .orderBy('t.id')
+    .limit(10);
+  if (visible !== null) active.whereIn('t.user_id', visible);
+  return trx
+    .with('active', active)
+    .from('active as t')
+    .joinRaw(
+      `left join lateral (
+      select coalesce(sum(o.base_net_total), 0.00)::text as amount from sales_orders o
+      where o.team_path @> array[t.user_id] and o.status = any(?::text[]) and o.base_currency = t.currency
+        and o.confirmed_at >= (t.period_start::timestamp at time zone 'Asia/Karachi')
+        and o.confirmed_at < ((?::date + 1)::timestamp at time zone 'Asia/Karachi')
+    ) achieved on true`,
+      [[...statuses], asOf],
+    )
+    .select('t.full_name as name', 't.currency', 'achieved.amount as achieved')
+    .select(
+      trx.raw(
+        't.amount::text as amount, t.period_start::text as "periodStart", t.period_end::text as "periodEnd"',
+      ),
+    )
+    .orderBy('t.period_end')
+    .orderBy('t.full_name')
+    .orderBy('t.id');
+}
+
 /** @param {Trx} trx @param {string} id */
 export const getTarget = (trx, id) =>
   trx('sales_targets as t')

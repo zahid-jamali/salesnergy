@@ -61,6 +61,8 @@ import { ExpenseFormPage } from './pages/ExpenseFormPage.jsx';
 import { ExpensePage } from './pages/ExpensePage.jsx';
 import { CreditNotePage } from './pages/CreditNotePage.jsx';
 import { ReportPage, ReportsPage } from './pages/ReportsPage.jsx';
+import { SalesReportPage } from './pages/SalesReportPage.jsx';
+import { DataExchangePage } from './pages/DataExchangePage.jsx';
 import { BankReconciliationPage, BankStatementNewPage } from './pages/BankReconciliationPage.jsx';
 import { BankStatementPage } from './pages/BankStatementPage.jsx';
 
@@ -110,6 +112,8 @@ export function App() {
         <Route path="/finance/ledger" element={<LedgerPage />} />
         <Route path="/finance/trial-balance" element={<TrialBalancePage />} />
         <Route path="/finance/reports" element={<ReportsPage />} />
+        <Route path="/reports/sales" element={<SalesReportPage />} />
+        <Route path="/data-exchange" element={<DataExchangePage />} />
         <Route path="/finance/reports/:name" element={<ReportPage />} />
         <Route path="/finance/bank-reconciliation" element={<BankReconciliationPage />} />
         <Route path="/finance/bank-reconciliation/new" element={<BankStatementNewPage />} />

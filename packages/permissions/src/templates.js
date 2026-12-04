@@ -25,6 +25,8 @@ export const ROLE_TEMPLATES = Object.freeze([
     description: 'Company settings, users and roles (not billing).',
     grants: [
       allow('finance.report.view'),
+      allow('data.batch.import'),
+      allow('data.batch.export'),
       allow('finance.bank.reconcile'),
       allow('company.settings.view'),
       allow('company.settings.update'),

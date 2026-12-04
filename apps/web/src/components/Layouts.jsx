@@ -1,4 +1,5 @@
 import { Link, Navigate, Outlet, useLocation } from 'react-router';
+import { useReportingAvailability } from '../reporting/common.jsx';
 import { Button } from '@salesnergy/ui';
 import logo from '@salesnergy/ui/assets/logo.png';
 import logoMark from '@salesnergy/ui/assets/logo-mark.png';
@@ -37,6 +38,7 @@ export function AuthLayout({ title, intro, children }) {
 export function AppLayout() {
   const { user, signOut } = useAuth();
   const { logoUrl, config } = useUiConfig();
+  const { data: reporting } = useReportingAvailability();
   return (
     <div className="min-h-screen bg-page text-ink">
       <header className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-2 sm:px-6 print:hidden">
@@ -59,6 +61,12 @@ export function AppLayout() {
           <Link to="/delivery-notes">Delivery notes</Link>
           <Link to="/stock">Stock</Link>
           <Link to="/finance">Finance</Link>
+          {!config.hiddenModules.includes('reports') && reporting?.salesReport && (
+            <Link to="/reports/sales">Sales report</Link>
+          )}
+          {!config.hiddenModules.includes('reports') && reporting?.files && (
+            <Link to="/data-exchange">Import and export</Link>
+          )}
           <Link to="/products">{config.labels.product ?? 'Product'}s</Link>
           <Link to="/team">Team</Link>
           <Link to="/billing">Billing</Link>

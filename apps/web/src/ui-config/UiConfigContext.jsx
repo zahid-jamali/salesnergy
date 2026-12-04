@@ -8,6 +8,7 @@ import { useAuth } from '../auth/AuthContext.jsx';
  *   textSize: 'normal' | 'large', density: 'comfortable' | 'compact',
  *   labels: Record<string, string>, hiddenModules: string[], hiddenFields: string[],
  *   requiredFields: string[], logoFileId: string | null,
+ *   dashboardWidgets: Array<'sales' | 'pipeline' | 'targets'>,
  * }} UiConfig
  */
 

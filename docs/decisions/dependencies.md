@@ -29,3 +29,8 @@ Free and open source only. Add a row before adding a package. Review: licence (M
 | tailwindcss, @tailwindcss/vite | Styling over design tokens (v4, CSS-first) | MIT | Claude Code, 2026-11-17 |
 | busboy | Streaming multipart/form-data parser for file uploads (apps/api) | MIT | Antigravity, 2026-11-18 |
 | decimal.js | Exact decimal maths for quotation totals, tax, exchange rates and stock quantities (packages/shared, apps/api), as docs/rules/money-accounting.md asks | MIT | Claude Code, 2026-12-03 |
+| graphql, graphql-yoga, dataloader | Fixed, read-only dashboard operations and request-local batching | MIT | Codex, 2026-12-04 |
+| exceljs | Import and export XLSX workbooks | MIT | Codex, 2026-12-04 |
+| yauzl | Check workbook ZIP entries and expansion limits before reading XLSX | MIT | Codex, 2026-12-04 |
+| pdfkit | Generate paginated PDF reports in background jobs | MIT | Codex, 2026-12-04 |
+| cross-spawn 7.1.0 | Patched transitive version for the Argon2 and linting dependency chains | MIT | Codex, 2026-12-04 |

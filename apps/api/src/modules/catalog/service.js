@@ -99,21 +99,21 @@ const auditValues = (row) => ({
 });
 
 /** @param {{ db: import('knex').Knex }} deps */
-export function createCatalogService({ db }) {
+export function createCatalogService({ db, transaction = null }) {
   /**
    * @template T
    * @param {AuthContext} auth @param {(trx: import('knex').Knex.Transaction) => Promise<T>} fn
    */
-  const inTenant = (auth, fn) =>
-    runInTenantContext({ tenantId: auth.tenantId, userId: auth.userId }, () =>
-      withTenant(db, async (trx) => {
-        try {
-          return await fn(trx);
-        } catch (err) {
-          return mapDbError(err);
-        }
-      }),
-    );
+  const inTenant = async (auth, fn) => {
+    try {
+      if (transaction) return await transaction.transaction(fn);
+      return await runInTenantContext({ tenantId: auth.tenantId, userId: auth.userId }, () =>
+        withTenant(db, fn),
+      );
+    } catch (err) {
+      return mapDbError(err);
+    }
+  };
 
   /** RLS hides other companies' brands, so a foreign id is simply not found. @param {import('knex').Knex.Transaction} trx @param {string | null} brandId */
   async function checkBrand(trx, brandId) {

@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import { MessageBar, PageHeader } from '@salesnergy/ui';
 import { useAuth } from '../auth/AuthContext.jsx';
+import { Dashboard } from '../reporting/Dashboard.jsx';
 
 /** Placeholder home until My Desk (goal 23) arrives. */
 export function HomePage() {
@@ -18,6 +19,9 @@ export function HomePage() {
           <Link to="/account/security">Turn it on in Account security</Link>
         </MessageBar>
       )}
+      <div className="mt-4">
+        <Dashboard />
+      </div>
     </>
   );
 }

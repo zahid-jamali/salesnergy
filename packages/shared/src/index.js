@@ -19,3 +19,4 @@ export * from './delivery-notes.js';
 export * from './accounting.js';
 export * from './invoices.js';
 export * from './payments.js';
+export * from './reporting.js';

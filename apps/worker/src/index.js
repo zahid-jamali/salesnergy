@@ -4,6 +4,7 @@ import pino from 'pino';
 import { loadConfig } from './config.js';
 import { createProcessor, DEFAULT_QUEUE } from './processor.js';
 import { handlers } from './jobs/index.js';
+import { createDataExchangeHandlers } from '@salesnergy/api/data-exchange-worker';
 
 let config;
 try {
@@ -16,8 +17,9 @@ try {
 const logger = pino({ level: config.LOG_LEVEL, base: { service: 'worker' } });
 // BullMQ workers need maxRetriesPerRequest: null on their Redis connection.
 const connection = new Redis(config.REDIS_URL, { maxRetriesPerRequest: null });
+const exchange = createDataExchangeHandlers(config, logger);
 
-const worker = new Worker(DEFAULT_QUEUE, createProcessor(handlers), {
+const worker = new Worker(DEFAULT_QUEUE, createProcessor({ ...handlers, ...exchange.handlers }), {
   connection,
   concurrency: config.WORKER_CONCURRENCY,
 });
@@ -32,6 +34,7 @@ worker.on('error', (err) => logger.error({ err: err.message }, 'worker error'));
 async function shutdown(signal) {
   logger.info({ signal }, 'shutting down');
   await worker.close();
+  await exchange.close();
   await connection.quit();
   process.exit(0);
 }

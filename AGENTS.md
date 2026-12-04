@@ -34,10 +34,10 @@ docs/           Product, architecture, rules, planning (the source of truth)
 
 ## Commands
 Keep this list correct when scripts change.
-Local setup has no Docker: PostgreSQL runs as a normal Windows install (port 5432). Redis is not needed yet.
+Local setup has no Docker. PostgreSQL runs as a normal Windows install (port 5432). Background imports and exports require Redis and a running worker.
 - `pnpm install`: install all workspaces
 - `pnpm dev`: run api (4000), web (5173) and admin (5174) together. Reads the root `.env`
-- `pnpm dev:worker`: run the background worker (needs `REDIS_URL`; not used yet)
+- `pnpm dev:worker`: run the background worker. For import and export set `REDIS_URL` and the app-role `DATABASE_URL`. If you set `STORAGE_PATH`, use the same absolute path for the API and worker.
 - `pnpm lint`: ESLint + Prettier check · `pnpm format`: apply Prettier
 - `pnpm test`: Vitest in every workspace (through Turborepo)
 - `pnpm db:setup`: one-time (safe to repeat) creation of the database and its three roles: owner (migrations), app (company API) and platform (Salesnergy team work such as payment review). Needs `DATABASE_ADMIN_URL`, `DATABASE_MIGRATION_URL`, `DATABASE_URL`, `DATABASE_PLATFORM_URL`

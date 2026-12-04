@@ -3,6 +3,7 @@ import { createApp } from './app.js';
 import { loadConfig } from './lib/config.js';
 import { createLogger } from './lib/logger.js';
 import { createMailer } from './lib/mailer.js';
+import { createDataExchangeQueue } from './modules/data-exchange/queue.js';
 
 let config;
 try {
@@ -18,14 +19,25 @@ const db = createDb(config.DATABASE_URL);
 // Platform (Salesnergy team) work uses its own least-privilege role.
 const platformDb = config.DATABASE_PLATFORM_URL ? createDb(config.DATABASE_PLATFORM_URL) : null;
 const mailer = createMailer(config, logger);
-const server = createApp({ config, logger, db, mailer, platformDb }).listen(config.API_PORT, () => {
+const dataQueue = createDataExchangeQueue(config.REDIS_URL, logger);
+const server = createApp({
+  config,
+  logger,
+  db,
+  mailer,
+  platformDb,
+  enqueueDataJob: dataQueue?.enqueue,
+  expireDataJob: dataQueue?.scheduleExpiry,
+}).listen(config.API_PORT, () => {
   logger.info({ port: config.API_PORT }, 'api listening');
 });
 
 function shutdown(signal) {
   logger.info({ signal }, 'shutting down');
   server.close(() =>
-    Promise.allSettled([db.destroy(), platformDb?.destroy()]).finally(() => process.exit(0)),
+    Promise.allSettled([db.destroy(), platformDb?.destroy(), dataQueue?.close()]).finally(() =>
+      process.exit(0),
+    ),
   );
   setTimeout(() => process.exit(1), 10_000).unref();
 }

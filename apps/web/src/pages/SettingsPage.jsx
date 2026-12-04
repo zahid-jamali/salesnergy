@@ -1,12 +1,14 @@
 // @ts-check
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
+import { useQueryClient } from '@tanstack/react-query';
 import { Button, Fieldset, MessageBar, PageHeader, TextField } from '@salesnergy/ui';
 import {
   BUSINESS_TYPES,
   COMPANY_SIZES,
   CURRENCIES,
   DATE_FORMATS,
+  DASHBOARD_WIDGETS,
   DOCUMENT_TYPES,
   DOCUMENT_TYPE_LABELS,
   formatDocumentNumber,
@@ -14,6 +16,7 @@ import {
 } from '@salesnergy/shared';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { errorMessage } from '../lib/forms.js';
+import { RoleWidgetSettings, WidgetFields } from '../reporting/WidgetSettings.jsx';
 
 const MONTH_NAMES = [
   'January',
@@ -70,6 +73,7 @@ export function SettingsPage() {
   const [numberSeries, setNumberSeries] = useState(/** @type {any[]} */ ([]));
 
   // 3. UI config appearance state
+  const queryClient = useQueryClient();
   const [uiConfigVersion, setUiConfigVersion] = useState(0);
   const [uiConfigForm, setUiConfigForm] = useState({
     textSize: 'normal',
@@ -84,6 +88,7 @@ export function SettingsPage() {
       vendor: 'Vendor',
     },
     logoFileId: /** @type {string | null} */ (null),
+    dashboardWidgets: [...DASHBOARD_WIDGETS],
   });
 
   // 4. Document templates state
@@ -160,9 +165,10 @@ export function SettingsPage() {
     try {
       const res = await api.getCompanyUiConfig();
       if (res?.data) {
-        setUiConfigVersion(res.data.version || 1);
-        const cfg = res.data.company || {};
+        setUiConfigVersion(res.data.company?.version ?? 0);
+        const cfg = res.data.company?.config ?? {};
         setUiConfigForm({
+          ...cfg,
           textSize: cfg.textSize ?? 'normal',
           density: cfg.density ?? 'comfortable',
           labels: {
@@ -175,6 +181,7 @@ export function SettingsPage() {
             vendor: cfg.labels?.vendor ?? 'Vendor',
           },
           logoFileId: cfg.logoFileId ?? null,
+          dashboardWidgets: cfg.dashboardWidgets ?? [...DASHBOARD_WIDGETS],
         });
       }
     } catch (err) {
@@ -265,7 +272,11 @@ export function SettingsPage() {
     setSaving(true);
     try {
       const res = await api.saveCompanyUiConfig(uiConfigForm, uiConfigVersion);
-      if (res?.data?.version) setUiConfigVersion(res.data.version);
+      if (res?.data?.company) setUiConfigVersion(res.data.company.version);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['ui-config'] }),
+        queryClient.invalidateQueries({ queryKey: ['dashboard-role-settings'] }),
+      ]);
       setSuccess('Company appearance settings saved successfully.');
     } catch (err) {
       setError(errorMessage(err));
@@ -282,6 +293,10 @@ export function SettingsPage() {
       const res = await api.resetCompanyUiConfig(uiConfigVersion);
       if (res?.data?.version) setUiConfigVersion(res.data.version);
       await loadUiConfig();
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['ui-config'] }),
+        queryClient.invalidateQueries({ queryKey: ['dashboard-role-settings'] }),
+      ]);
       setSuccess('Appearance settings reset to default.');
     } catch (err) {
       setError(errorMessage(err));
@@ -753,6 +768,15 @@ export function SettingsPage() {
       {/* TAB 3: Appearance & Look (UI Config) */}
       {activeTab === 'appearance' && (
         <form onSubmit={handleSaveUiConfig} className="space-y-6">
+          <Fieldset legend="Company dashboard">
+            <WidgetFields
+              value={uiConfigForm.dashboardWidgets}
+              onChange={(dashboardWidgets) =>
+                setUiConfigForm({ ...uiConfigForm, dashboardWidgets })
+              }
+            />
+          </Fieldset>
+          <RoleWidgetSettings />
           <Fieldset
             legend="Display & Layout Density"
             description="Set default text size and spacing for your team."
