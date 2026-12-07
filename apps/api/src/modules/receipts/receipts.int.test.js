@@ -307,6 +307,9 @@ describe.skipIf(!hasAdminUrl)('receipts, cheques and money accounts (real Postgr
       });
       const again = ok(await api('acct', 'post', '/money-transfers', body), 200);
       expect(again.id).toBe(tr.id);
+      const changed = await api('acct', 'post', '/money-transfers', { ...body, amount: '400.00' });
+      expect(changed.status).toBe(409);
+      expect(code(changed)).toBe('IDEMPOTENCY_CONFLICT');
       expect(await t.ownerDb('money_transfers').where({ request_key: key })).toHaveLength(1);
 
       // Two withdrawals of 300 from 500 at once: one waits for the other and is refused.

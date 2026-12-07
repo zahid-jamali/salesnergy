@@ -10,6 +10,23 @@ Next: ...
 Blockers / questions: ...
 ```
 
+## 2026-12-07 | Codex | goal 25 (completed)
+
+- Enforced company ownership on six database relationships, narrowed billing write permissions, and rejected duplicate bank-transfer references under concurrent requests.
+- Made manual journal and money-transfer retries safe and preserved exact totals across the ledger and bank views. Added database, API and portal client regressions.
+- The workspace run passed 1,034 tests. The remaining Redis queue test passed in a dedicated run, bringing verification to 1,035 unique tests. Lint, both portal builds, Excel round trips and the production dependency audit passed.
+- Applied migration 33 to the local development database, verified forced row-level security on all 81 company tables, and refreshed Graphify.
+
+Next is Goal 26, Server set-up, backups and launch. Managed bank-transfer proof uploads and downloads remain open under decision 91.
+
+## 2026-12-04 | Codex | goal 25 (in progress)
+
+- Used Graphify to trace company and platform access, payment submission and review, and accounting posting. Recorded findings in `docs/security/goal-25-review.md`.
+- Patched the UUID dependency used by ExcelJS. All four workbook tests passed and the production dependency audit reported no known vulnerabilities.
+- Added database inventory checks for forced row-level security, role ownership and platform grants. The workspace baseline passed with 1,028 tests and one optional Redis test skipped. Lint passed.
+
+Next is to confirm the owner's requested scope adjustment before changing access, payment and accounting workflows.
+
 ## 2026-12-04 | Codex | goal 24 (completed)
 
 - Added live direct messages, private channels with membership management, quota-checked attachments, and a notification centre for unread chats, announcements and task reminders. Chat retention defaults to 365 days.

@@ -4,6 +4,7 @@
 // Finance is company-wide, so permissions are unscoped; the routes check them (and the finance package
 // feature and requireWritable on writes) before calling here. Posting goes through posting.js.
 import Decimal from 'decimal.js';
+import { createHash } from 'node:crypto';
 import { DEBIT_NATURE_TYPES } from '@salesnergy/shared';
 import { runInTenantContext, withTenant } from '@salesnergy/db';
 import { AppError } from '../../lib/errors.js';
@@ -23,6 +24,7 @@ import * as repo from './repository.js';
 /** @typedef {import('zod').infer<typeof import('@salesnergy/shared').journalListQuerySchema>} JournalListQuery */
 /** @typedef {import('zod').infer<typeof import('@salesnergy/shared').ledgerQuerySchema>} LedgerQuery */
 
+const BalanceDecimal = Decimal.clone({ precision: 40 });
 const accountNotFound = () => new AppError('NOT_FOUND', 404, 'This account was not found.');
 const conflict = () =>
   new AppError(
@@ -455,15 +457,35 @@ export function createAccountingService({ db }) {
     /** @param {AuthContext} auth @param {string} id */
     getJournal: (auth, id) => inTenant(auth, (trx) => loadEntry(trx, id)),
 
-    /** @param {AuthContext} auth @param {CreateJournalInput} input @param {RequestMeta} meta */
-    postManualJournal: (auth, input, meta) =>
+    /** @param {AuthContext} auth @param {CreateJournalInput} input @param {RequestMeta} meta @param {string} [requestKey] */
+    postManualJournal: (auth, input, meta, requestKey) =>
       inTenant(auth, async (trx) => {
+        const key = requestKey
+          ? { tenant_id: auth.tenantId, created_by: auth.userId, request_key: requestKey }
+          : null;
+        const hash = key ? createHash('sha256').update(JSON.stringify(input)).digest('hex') : null;
+        if (key) {
+          await repo.lockSource(trx, `manual-journal:${JSON.stringify(key)}`);
+          const previous = await repo.findJournalRequest(trx, key);
+          if (previous) {
+            if (previous.request_hash !== hash) {
+              throw new AppError(
+                'IDEMPOTENCY_CONFLICT',
+                409,
+                'This request key belongs to a different journal.',
+              );
+            }
+            return loadEntry(trx, previous.journal_id);
+          }
+        }
         const { id } = await postEntry(
           trx,
           auth,
           { date: input.date, memo: input.memo, source: 'manual', lines: input.lines },
           meta,
         );
+        if (key)
+          await repo.storeJournalRequest(trx, { ...key, request_hash: hash, journal_id: id });
         return loadEntry(trx, id);
       }),
 
@@ -488,7 +510,7 @@ export function createAccountingService({ db }) {
         if (!account) throw accountNotFound();
         const opening = await repo.netBefore(trx, q.accountId, q.from);
         const { rows, total, debit, credit } = await repo.ledgerLines(trx, q, opening);
-        const closing = new Decimal(opening).plus(debit).minus(credit).toFixed(2);
+        const closing = new BalanceDecimal(opening).plus(debit).minus(credit).toFixed(2);
         return {
           data: {
             account: publicAccount(account),
@@ -520,7 +542,6 @@ export function createAccountingService({ db }) {
       inTenant(auth, async (trx) => {
         const asOf = q.asOf ?? todayInKarachi();
         const rows = await repo.trialBalanceRows(trx, asOf);
-        const BalanceDecimal = Decimal.clone({ precision: 40 });
         let totalDebit = new BalanceDecimal(0);
         let totalCredit = new BalanceDecimal(0);
         const accounts = rows.map((r) => {

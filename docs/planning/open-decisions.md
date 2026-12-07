@@ -93,4 +93,5 @@ Add a line when a doc is silent and you chose the simplest safe option, or when 
 | 88 | Goal 23 package availability | Daily work tools are enabled by default for Starter, Growth and Enterprise | Owner | Approved 2026-12-04 |
 | 89 | Goal 24 channel and inbox access | Active coworkers can use direct messages. Owner and Company Manager manage private channels by default. Current members can read retained channel history and send messages. Chat and inbox are independent features enabled on Starter, Growth and Enterprise | Owner | Approved 2026-12-04 |
 | 90 | Goal 24 history and attachments (see 10) | 365-day default retention, adjustable by package. Background expiry for messages and chat-only files. Attachments use existing quotas and current conversation membership | Owner | Approved 2026-12-04 |
+| 91 | Managed file upload for bank-transfer proofs | Existing payment submission is hardened and rejects unmanaged file paths. A managed upload and reviewer download flow needs a separate scope decision | Owner | Open |
 | 13 | How apps load `.env` locally | Node's built-in `--env-file-if-exists=../../.env` (no dotenv dependency) | Tech lead | Assumed |

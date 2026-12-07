@@ -281,7 +281,7 @@ export async function netBefore(trx, accountId, before) {
     .join('journal_entries as e', 'e.id', 'l.journal_entry_id')
     .where('l.account_id', accountId)
     .andWhere('e.entry_date', '<', before)
-    .first(trx.raw('coalesce(sum(l.debit - l.credit), 0)::numeric(18,2)::text as net'));
+    .first(trx.raw('coalesce(sum(l.debit - l.credit), 0)::numeric(38,2)::text as net'));
   return /** @type {string} */ (r.net);
 }
 
@@ -318,7 +318,7 @@ export async function ledgerLines(trx, q, opening) {
   const { rows } = await trx.raw(
     `select id, entry_id, number, entry_date, source, status, memo,
             debit::text as debit, credit::text as credit,
-            running::numeric(18,2)::text as running
+            running::numeric(38,2)::text as running
      from (${base}) x
      order by rn
      limit ? offset ?`,
@@ -326,8 +326,8 @@ export async function ledgerLines(trx, q, opening) {
   );
   const { rows: tot } = await trx.raw(
     `select count(*)::int as n,
-            coalesce(sum(l.debit), 0)::numeric(18,2)::text as debit,
-            coalesce(sum(l.credit), 0)::numeric(18,2)::text as credit
+            coalesce(sum(l.debit), 0)::numeric(38,2)::text as debit,
+            coalesce(sum(l.credit), 0)::numeric(38,2)::text as credit
      from journal_lines l
      join journal_entries e on e.id = l.journal_entry_id
      where l.account_id = ?${where}`,
@@ -335,6 +335,11 @@ export async function ledgerLines(trx, q, opening) {
   );
   return { rows, total: tot[0].n, debit: tot[0].debit, credit: tot[0].credit };
 }
+
+export const findJournalRequest = (trx, key) =>
+  trx('journal_request_keys').where(key).first('journal_id', 'request_hash');
+
+export const storeJournalRequest = (trx, entry) => trx('journal_request_keys').insert(entry);
 
 /** Per account debit and credit totals up to and including a date (accounts with activity). @param {Trx} trx @param {string} asOf */
 export const trialBalanceRows = (trx, asOf) =>

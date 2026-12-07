@@ -421,7 +421,23 @@ export function createReceiptService({ db }) {
             `transfer:${auth.tenantId}:${input.requestKey}`,
           ]);
           const existing = await repo.getTransfer(trx, { requestKey: input.requestKey });
-          if (existing) return { created: false, data: publicTransfer(existing) };
+          if (existing) {
+            if (
+              existing.created_by !== auth.userId ||
+              existing.transfer_date !== input.date ||
+              existing.from_account_id !== input.fromAccountId ||
+              existing.to_account_id !== input.toAccountId ||
+              !new Decimal(existing.amount).eq(input.amount) ||
+              (existing.memo ?? null) !== (input.memo ?? null)
+            ) {
+              throw new AppError(
+                'IDEMPOTENCY_CONFLICT',
+                409,
+                'This request key belongs to a different transfer.',
+              );
+            }
+            return { created: false, data: publicTransfer(existing) };
+          }
         }
         const from = await getMoneyAccount(trx, input.fromAccountId);
         const to = await getMoneyAccount(trx, input.toAccountId);

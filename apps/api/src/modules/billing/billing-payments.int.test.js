@@ -432,6 +432,45 @@ describe.skipIf(!hasAdminUrl)('bank transfer billing API (real Postgres)', () =>
       expect((await review(sub.body.submission.id, { decision: 'approve' })).status).toBe(409);
     });
 
+    it('serializes equivalent transfer references across different invoices', async () => {
+      const makeInvoice = () =>
+        request(app)
+          .post('/api/v1/billing/invoices')
+          .set(bearer(ownerToken))
+          .send({ packageCode: 'starter', billingCycle: 'monthly' })
+          .expect(201);
+      const first = await makeInvoice();
+      const second = await makeInvoice();
+      const results = await Promise.all([
+        submit(first.body.invoice.id, 'TXN-CONCURRENT-25', '5000.00'),
+        submit(second.body.invoice.id, 'txn-concurrent-25', '5000.00'),
+      ]);
+      expect(results.map((r) => r.status).sort()).toEqual([201, 400]);
+      expect(results.find((r) => r.status === 400).body.error.code).toBe(
+        'DUPLICATE_TRANSACTION_REFERENCE',
+      );
+    });
+
+    it('rejects legacy client-supplied proof paths', async () => {
+      const res = await request(app)
+        .post('/api/v1/billing/invoices')
+        .set(bearer(ownerToken))
+        .send({ packageCode: 'starter', billingCycle: 'monthly' })
+        .expect(201);
+      await request(app)
+        .post(`/api/v1/billing/invoices/${res.body.invoice.id}/payments`)
+        .set(bearer(ownerToken))
+        .send({
+          amount: '5000.00',
+          bankName: 'Demo Bank',
+          transactionReference: 'TXN-PROOF-25',
+          paymentDate: '2026-12-07',
+          payerName: 'Example Payer',
+          proofFilePath: 'unmanaged.txt',
+        })
+        .expect(400);
+    });
+
     it('gave the approved company a full paid period starting now', async () => {
       const sub = await t
         .ownerDb('tenant_subscriptions')

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button, MessageBar, PageHeader, TextField } from '@salesnergy/ui';
@@ -34,6 +34,7 @@ export function JournalNewPage() {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
   const [fieldErrors, setFieldErrors] = useState(/** @type {Record<string, string>} */ ({}));
+  const requestKeys = useRef(new Map());
 
   const gate = accessState({
     access,
@@ -58,8 +59,12 @@ export function JournalNewPage() {
     setProblem('');
     setFieldErrors({});
     try {
+      const body = { date, memo: memo.trim(), lines: draft.lines };
+      const draftKey = JSON.stringify(body);
+      if (!requestKeys.current.has(draftKey))
+        requestKeys.current.set(draftKey, crypto.randomUUID());
       const r = /** @type {any} */ (
-        await api.createJournal({ date, memo: memo.trim(), lines: draft.lines })
+        await api.createJournal(body, requestKeys.current.get(draftKey))
       );
       queryClient.invalidateQueries({ queryKey: ['journals'] });
       navigate(`/finance/journals/${r?.data?.id ?? ''}`);

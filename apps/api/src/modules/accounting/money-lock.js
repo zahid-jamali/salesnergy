@@ -6,6 +6,8 @@
 import Decimal from 'decimal.js';
 import { AppError } from '../../lib/errors.js';
 
+const BalanceDecimal = Decimal.clone({ precision: 40 });
+
 /** Kinds that can never go below zero. */
 export const NO_OVERDRAFT_KINDS = Object.freeze(['cash', 'petty_cash']);
 
@@ -30,7 +32,7 @@ export async function lockMoneyAccount(trx, tenantId, accountId) {
 export async function moneyAccountBalance(trx, accountId) {
   const row = await trx('journal_lines')
     .where({ account_id: accountId })
-    .first(trx.raw('coalesce(sum(debit - credit), 0)::numeric(18,2)::text as balance'));
+    .first(trx.raw('coalesce(sum(debit - credit), 0)::numeric(38,2)::text as balance'));
   return /** @type {string} */ (row?.balance ?? '0.00');
 }
 
@@ -72,12 +74,12 @@ export async function lowestBalanceFrom(trx, accountId, date) {
      ), running as (
        select entry_date, sum(delta) over (order by entry_date) as balance from days
      )
-     select coalesce((select sum(delta) from days where entry_date <= ?), 0)::numeric(18,2)::text as up_to,
-       (select min(balance) from running where entry_date > ?)::numeric(18,2)::text as min_after`,
+     select coalesce((select sum(delta) from days where entry_date <= ?), 0)::numeric(38,2)::text as up_to,
+       (select min(balance) from running where entry_date > ?)::numeric(38,2)::text as min_after`,
     [accountId, date, date],
   );
   const { up_to: upTo, min_after: minAfter } = rows[0];
-  return minAfter === null ? upTo : Decimal.min(upTo, minAfter).toFixed(2);
+  return minAfter === null ? upTo : BalanceDecimal.min(upTo, minAfter).toFixed(2);
 }
 
 /**
@@ -93,11 +95,11 @@ export async function lowestBalanceFrom(trx, accountId, date) {
 export async function checkMoneyOut(trx, tenantId, account, amount, date) {
   await lockMoneyAccount(trx, tenantId, account.id);
   const before = await moneyAccountBalance(trx, account.id);
-  const after = new Decimal(before).minus(new Decimal(amount));
+  const after = new BalanceDecimal(before).minus(amount);
   if (!NO_OVERDRAFT_KINDS.includes(account.money_kind)) return { before, after: after.toFixed(2) };
   const available = date
-    ? Decimal.min(before, await lowestBalanceFrom(trx, account.id, date))
-    : new Decimal(before);
+    ? BalanceDecimal.min(before, await lowestBalanceFrom(trx, account.id, date))
+    : new BalanceDecimal(before);
   if (available.minus(amount).isNegative()) {
     const shown = available.toFixed(2);
     throw new AppError(

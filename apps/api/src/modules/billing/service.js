@@ -306,7 +306,6 @@ export function createEntitlementsService({ db }) {
           billing_cycle: input.billingCycle,
           amount: price,
           currency: 'PKR',
-          status: 'pending',
           period_starts_at: periodStartsAt,
           period_ends_at: periodEndsAt,
           due_date: dueDate,
@@ -365,14 +364,13 @@ export function createEntitlementsService({ db }) {
      *   transactionReference: string,
      *   paymentDate: string,
      *   payerName: string,
-     *   proofFilePath?: string,
      *   notes?: string,
      * }} input
      * @param {RequestMeta} [meta]
      */
     async submitPaymentProof(auth, invoiceId, input, meta) {
       return inTenant(auth.tenantId, auth.userId, async (trx) => {
-        const invoice = await billingRepo.getInvoice(trx, auth.tenantId, invoiceId);
+        const invoice = await billingRepo.getInvoice(trx, auth.tenantId, invoiceId, true);
         if (!invoice) {
           throw new AppError('INVOICE_NOT_FOUND', 404, 'Invoice not found.');
         }
@@ -389,17 +387,6 @@ export function createEntitlementsService({ db }) {
           throw new AppError('INVOICE_CANCELLED', 400, 'Cannot pay a cancelled invoice.');
         }
 
-        // Fraud protection: check if transaction reference has already been submitted anywhere
-        const existingTx = await billingRepo.findSubmissionByTxRef(db, input.transactionReference);
-        if (existingTx) {
-          throw new AppError(
-            'DUPLICATE_TRANSACTION_REFERENCE',
-            400,
-            'This transaction reference has already been submitted.',
-            { transactionReference: input.transactionReference },
-          );
-        }
-
         let submission;
         try {
           submission = await billingRepo.createPaymentSubmission(trx, {
@@ -411,13 +398,18 @@ export function createEntitlementsService({ db }) {
             transaction_reference: input.transactionReference.trim(),
             payment_date: input.paymentDate,
             payer_name: input.payerName.trim(),
-            proof_file_path: input.proofFilePath ?? null,
             notes: input.notes ?? null,
-            status: 'submitted',
           });
         } catch (err) {
           // One waiting proof per invoice (database rule).
           if (/** @type {any} */ (err)?.code === '23505') {
+            if (/** @type {any} */ (err).constraint === 'payment_submissions_open_reference') {
+              throw new AppError(
+                'DUPLICATE_TRANSACTION_REFERENCE',
+                400,
+                'This transaction reference has already been submitted.',
+              );
+            }
             throw new AppError(
               'PAYMENT_ALREADY_WAITING',
               409,
@@ -428,7 +420,9 @@ export function createEntitlementsService({ db }) {
         }
 
         // Update invoice status to 'submitted'
-        await billingRepo.updateInvoiceStatus(trx, invoice.id, 'submitted');
+        if (invoice.status === 'pending') {
+          await billingRepo.updateInvoiceStatus(trx, invoice.id, 'submitted');
+        }
 
         await recordAudit(trx, auth.tenantId, {
           action: 'billing.payment_submitted',
@@ -438,12 +432,11 @@ export function createEntitlementsService({ db }) {
           newValues: {
             invoiceId: invoice.id,
             amount: input.amount,
-            bankName: input.bankName,
-            transactionReference: input.transactionReference,
           },
           meta,
         });
 
+        delete submission.proof_file_path;
         return submission;
       });
     },
@@ -454,9 +447,11 @@ export function createEntitlementsService({ db }) {
      * @param {string} [invoiceId]
      */
     async listPaymentSubmissions(auth, invoiceId) {
-      return inTenant(auth.tenantId, auth.userId, (trx) =>
-        billingRepo.listPaymentSubmissions(trx, auth.tenantId, invoiceId),
-      );
+      return inTenant(auth.tenantId, auth.userId, async (trx) => {
+        const rows = await billingRepo.listPaymentSubmissions(trx, auth.tenantId, invoiceId);
+        for (const row of rows) delete row.proof_file_path;
+        return rows;
+      });
     },
   };
 }

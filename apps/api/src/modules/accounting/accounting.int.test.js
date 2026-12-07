@@ -704,6 +704,54 @@ describe.skipIf(!hasAdminUrl)('accounting core (real Postgres)', () => {
       }
     });
 
+    it('reuses a manual journal on concurrent retries and rejects changed input', async () => {
+      const key = randomUUID();
+      const body = {
+        date: '2026-09-05',
+        memo: 'Retried journal',
+        lines: [
+          { accountId: acc.a['1000'], debit: '3.01' },
+          { accountId: acc.a['3000'], credit: '3.01' },
+        ],
+      };
+      const post = (input) =>
+        request(app)
+          .post('/api/v1/journals')
+          .set(bearer(token.a))
+          .set('Idempotency-Key', key)
+          .send(input);
+      const [one, two] = (await Promise.all([post(body), post(body)])).map((res) => ok(res, 201));
+      expect(one.id).toBe(two.id);
+      expect((await post({ ...body, memo: 'Changed journal' })).status).toBe(409);
+      await request(app)
+        .post('/api/v1/journals')
+        .set(bearer(token.b))
+        .set('Idempotency-Key', key)
+        .send(body)
+        .expect(400);
+    });
+
+    it('keeps cents when ledger totals exceed the limit of an individual posting', async () => {
+      const amount = '6000000000000000.01';
+      for (const date of ['2090-01-03', '2090-01-04']) {
+        ok(
+          await journal('b', date, [
+            [acc.b['1000'], amount],
+            [acc.b['3000'], null, amount],
+          ]),
+          201,
+        );
+      }
+      const ledger = ok(
+        await api('b', 'get', `/ledger?accountId=${acc.b['1000']}&from=2090-01-03&to=2090-01-04`),
+      );
+      expect(ledger.totalDebit).toBe('12000000000000000.02');
+      const following = ok(
+        await api('b', 'get', `/ledger?accountId=${acc.b['1000']}&from=2090-01-05`),
+      );
+      expect(following.openingBalance).toBe(ledger.closingBalance);
+    });
+
     it('keeps companies apart', async () => {
       const je = ok(
         await journal('a', '2026-09-05', [

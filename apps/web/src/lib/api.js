@@ -113,10 +113,11 @@ export function createApiClient({
   /**
    * Request that needs a signed-in user.
    * @param {string} method @param {string} path @param {unknown} [body]
+   * @param {Record<string, string>} [headers]
    */
-  async function authed(method, path, body) {
+  async function authed(method, path, body, headers) {
     try {
-      return await send(method, path, body);
+      return await send(method, path, body, headers);
     } catch (err) {
       if (!(err instanceof ApiError) || err.status !== 401) throw err;
       const user = await refresh();
@@ -124,7 +125,7 @@ export function createApiClient({
         onSignedOut();
         throw err;
       }
-      return send(method, path, body);
+      return send(method, path, body, headers);
     }
   }
 
@@ -538,8 +539,9 @@ export function createApiClient({
     listJournals: (query) => authed('GET', `/journals${toQuery(query)}`),
     /** @param {string} id */
     getJournal: (id) => authed('GET', `/journals/${encodeURIComponent(id)}`),
-    /** Manual journal; posts immediately. @param {{ date: string, memo: string, lines: object[] }} data */
-    createJournal: (data) => authed('POST', '/journals', data),
+    /** Manual journal posts immediately. @param {{ date: string, memo: string, lines: object[] }} data @param {string} [key] */
+    createJournal: (data, key) =>
+      authed('POST', '/journals', data, key ? { 'Idempotency-Key': key } : undefined),
     /** @param {string} id @param {{ date?: string, memo?: string | null }} [data] */
     reverseJournal: (id, data = {}) =>
       authed('POST', `/journals/${encodeURIComponent(id)}/reverse`, data),

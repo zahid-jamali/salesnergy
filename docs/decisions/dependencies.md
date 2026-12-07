@@ -33,6 +33,10 @@ Free and open source only. Add a row before adding a package. Review: licence (M
 | exceljs | Import and export XLSX workbooks | MIT | Codex, 2026-12-04 |
 | yauzl | Check workbook ZIP entries and expansion limits before reading XLSX | MIT | Codex, 2026-12-04 |
 | pdfkit | Generate paginated PDF reports in background jobs | MIT | Codex, 2026-12-04 |
-| cross-spawn 7.1.0 | Patched transitive version for the Argon2 and linting dependency chains | MIT | Codex, 2026-12-04 |
+| cross-spawn 7.1.1 | Patched transitive version for the Argon2 and linting dependency chains | MIT | Codex, 2026-12-07 |
 | socket.io, socket.io-client 4.8.4 | Authenticated chat change signals and real-time browser and integration clients | MIT | Codex, 2026-12-04 |
 | ws 8.23.1 | Patched transitive WebSocket version pinned for Engine.IO client | MIT | Codex, 2026-12-04 |
+| uuid 11.1.1 | Patched transitive UUID version for ExcelJS workbook generation | MIT | Codex, 2026-12-04 |
+| glob 14.0.6 | Patched transitive version for the ExcelJS ZIP writer | BlueOak-1.0.0 | Codex, 2026-12-07 |
+| minimatch 11.0.10 | Patched transitive version for the archive and linting dependency chains | BlueOak-1.0.0 | Codex, 2026-12-07 |
+| unzipper 0.12.5 | Updates the ExcelJS ZIP reader and removes its legacy glob dependency chain | MIT | Codex, 2026-12-07 |

@@ -42,7 +42,7 @@ export const listMoneyAccounts = (trx) =>
       'a.money_kind',
       'a.system_key',
       trx.raw(
-        `(select coalesce(sum(l.debit - l.credit), 0)::numeric(18,2)::text from journal_lines l
+        `(select coalesce(sum(l.debit - l.credit), 0)::numeric(38,2)::text from journal_lines l
           where l.account_id = a.id) as balance`,
       ),
     )

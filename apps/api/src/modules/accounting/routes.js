@@ -20,6 +20,10 @@ import {
 import { createAccountingService } from './service.js';
 
 const idParam = z.object({ id: z.uuid() });
+const requestKey = z
+  .string()
+  .regex(/^[A-Za-z0-9._:-]{1,128}$/)
+  .optional();
 
 /** @param {import('express').Request} req */
 const metaOf = (req) => ({
@@ -99,9 +103,10 @@ export function accountingRoutes({ db, authenticate, requirePermission, requireW
 
   r.post('/journals', ...write('finance.journal.post'), async (req, res) => {
     const input = createJournalSchema.parse(req.body);
+    const key = requestKey.parse(req.get('Idempotency-Key'));
     res
       .status(201)
-      .json({ data: await service.postManualJournal(res.locals.auth, input, metaOf(req)) });
+      .json({ data: await service.postManualJournal(res.locals.auth, input, metaOf(req), key) });
   });
 
   r.get('/journals/:id', ...read('finance.journal.view'), async (req, res) => {

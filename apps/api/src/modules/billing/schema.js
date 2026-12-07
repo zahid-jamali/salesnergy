@@ -21,11 +21,8 @@ export const submitPaymentSchema = z.object({
     ),
   bankName: z.string().trim().min(2, 'Enter bank name.').max(100),
   transactionReference: z.string().trim().min(3, 'Enter transaction reference.').max(100),
-  paymentDate: z
-    .string()
-    .trim()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Enter date in YYYY-MM-DD format.'),
+  paymentDate: z.string().trim().pipe(z.iso.date()),
   payerName: z.string().trim().min(2, 'Enter payer name.').max(100),
-  proofFilePath: z.string().trim().optional(),
+  proofFilePath: z.never().optional(),
   notes: z.string().trim().max(500).optional(),
 });

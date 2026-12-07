@@ -141,8 +141,8 @@ export const billingRepo = {
    * @param {string} tenantId
    * @param {string} invoiceId
    */
-  async getInvoice(trx, tenantId, invoiceId) {
-    return trx('billing_invoices')
+  async getInvoice(trx, tenantId, invoiceId, lock = false) {
+    const query = trx('billing_invoices')
       .join('packages', 'billing_invoices.package_id', 'packages.id')
       .where({ 'billing_invoices.id': invoiceId, 'billing_invoices.tenant_id': tenantId })
       .select(
@@ -151,6 +151,7 @@ export const billingRepo = {
         'packages.code as package_code',
       )
       .first();
+    return lock ? query.forUpdate('billing_invoices') : query;
   },
 
   /**
@@ -163,16 +164,6 @@ export const billingRepo = {
     return trx('billing_invoices')
       .where({ id: invoiceId })
       .update({ status, updated_at: trx.fn.now() });
-  },
-
-  /**
-   * Check if a transaction reference has already been submitted (across all tenants).
-   * @param {import('knex').Knex} db
-   * @param {string} txRef
-   */
-  async findSubmissionByTxRef(db, txRef) {
-    const r = await db.raw('select platform_check_tx_ref(?) as exists', [txRef]);
-    return r.rows[0]?.exists === true;
   },
 
   /**

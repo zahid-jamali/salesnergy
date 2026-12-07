@@ -64,6 +64,20 @@ describe('api client', () => {
     expect(onSignedOut).toHaveBeenCalledOnce();
   });
 
+  it('reuses the journal idempotency key when retrying after authentication refresh', async () => {
+    const { fn, calls } = fakeFetch([
+      [401, {}],
+      [200, { accessToken: 'AT2', user }],
+      [201, { data: { id: 'posted-journal' } }],
+    ]);
+    const api = createApiClient({ fetch: fn });
+    const body = { date: '2026-12-07', memo: 'Opening balances', lines: [] };
+    await api.createJournal(body, 'journal-fixture-key');
+    expect(calls[0].headers['Idempotency-Key']).toBe('journal-fixture-key');
+    expect(calls[2].headers['Idempotency-Key']).toBe('journal-fixture-key');
+    expect(calls[2].body).toBe(calls[0].body);
+  });
+
   it('shares one refresh between parallel requests', async () => {
     const { fn, calls } = fakeFetch([
       [401, {}],

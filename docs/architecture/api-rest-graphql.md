@@ -32,3 +32,7 @@ The [My Desk OpenAPI spec](desk.openapi.yaml) covers personal entries, announcem
 The [Messaging OpenAPI spec](messaging.openapi.yaml) covers chats, channel membership, message history and the inbox. Chat attachments are private files uploaded with module `chat_attachment` and a conversation ID. A download requires the file to belong to a retained message in a conversation the signed-in user can read.
 
 Socket.IO uses the company access token in the handshake and sends a content-free `messaging:changed` signal to the session's tenant-prefixed user room. REST remains the source of truth. The production reverse proxy must forward WebSocket upgrades on `/socket.io`. The single Phase 1 API server runs the chat retention loop. The loop checks storage and PostgreSQL every minute and retries failed batches.
+
+## Financial retries
+
+Send the same `Idempotency-Key` header when retrying a manual journal. The server scopes the key to the company and posting user. It returns the original journal for matching input and returns 409 if the input changed. Money transfers apply the same replay check to their existing `requestKey` field. Subscription payment submissions accept bank transfer details and validate the invoice and transfer reference together.

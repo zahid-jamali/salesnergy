@@ -171,15 +171,15 @@ export const getTotals = (trx, statementId, accountId, periodEnd) =>
   trx
     .raw(
       `select
-         (select coalesce(sum(x.amount), 0)::numeric(18,2)::text from bank_statement_lines x
+         (select coalesce(sum(x.amount), 0)::numeric(38,2)::text from bank_statement_lines x
            where x.statement_id = ?) as lines_total,
-         (select coalesce(sum(x.amount), 0)::numeric(18,2)::text from bank_statement_lines x
+         (select coalesce(sum(x.amount), 0)::numeric(38,2)::text from bank_statement_lines x
            where x.statement_id = ? and exists (select 1 from bank_matches m where m.statement_line_id = x.id))
            as matched_total,
          (select count(*)::int from bank_statement_lines x
            where x.statement_id = ? and not exists (select 1 from bank_matches m where m.statement_line_id = x.id))
            as unmatched_count,
-         (select coalesce(sum(l.debit - l.credit), 0)::numeric(18,2)::text
+         (select coalesce(sum(l.debit - l.credit), 0)::numeric(38,2)::text
            from journal_lines l join journal_entries e on e.id = l.journal_entry_id
            where l.account_id = ? and e.entry_date <= ?) as book_balance`,
       [statementId, statementId, statementId, accountId, periodEnd],
