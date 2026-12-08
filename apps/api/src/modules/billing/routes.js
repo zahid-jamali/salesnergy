@@ -1,17 +1,40 @@
 // @ts-check
 import { Router } from 'express';
 import * as s from './schema.js';
+import { AppError } from '../../lib/errors.js';
+import { createRateLimiter, rateKey } from '../auth/rate-limit.js';
+
+const publicFeatureKeys = [
+  'sales',
+  'operations',
+  'finance',
+  'multiBrandQuotations',
+  'advancedReports',
+  'customRoles',
+  'importExport',
+  'chat',
+  'deskCalendar',
+  'deskFiles',
+  'deskTasks',
+  'deskNotes',
+  'deskAnnouncements',
+  'companyUiSettings',
+  'notifications',
+  'auditLog',
+];
 
 /**
  * Creates billing, invoices, and bank transfer routes.
  * @param {{
  *   service: ReturnType<typeof import('./service.js').createEntitlementsService>,
+ *   db: import('knex').Knex,
  *   authenticate: import('express').RequestHandler,
  *   requirePermission: (key: string) => import('express').RequestHandler,
  * }} deps
  */
-export function createBillingRoutes({ service, authenticate, requirePermission }) {
+export function createBillingRoutes({ service, db, authenticate, requirePermission }) {
   const router = Router();
+  const limiter = createRateLimiter(db);
 
   const metaOf = (/** @type {import('express').Request} */ req) => ({
     ip: req.ip,
@@ -30,6 +53,34 @@ export function createBillingRoutes({ service, authenticate, requirePermission }
     } catch (err) {
       next(err);
     }
+  });
+
+  router.get('/public/pricing', async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const wait = await limiter.hit(rateKey('pricing:ip', req.ip ?? 'unknown'), {
+      max: 600,
+      window: 60,
+      block: 60,
+    });
+    if (wait) {
+      res.set('Retry-After', String(wait));
+      throw new AppError('RATE_LIMITED', 429, 'Too many pricing requests. Try again shortly.');
+    }
+    const packages = await service.listPackages();
+    res.json({
+      currency: 'PKR',
+      plans: packages.map((pkg) => ({
+        code: pkg.code,
+        name: pkg.name,
+        description: pkg.description,
+        monthly: pkg.price_monthly,
+        yearly: pkg.price_yearly,
+        trialDays: pkg.trial_days,
+        maxUsers: pkg.limits?.maxUsers ?? null,
+        storageGb: pkg.limits?.storageGb ?? null,
+        features: publicFeatureKeys.filter((key) => pkg.features?.[key] === true),
+      })),
+    });
   });
 
   /**

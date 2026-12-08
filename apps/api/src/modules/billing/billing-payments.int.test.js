@@ -11,6 +11,7 @@ import { createMemorySmsProvider } from '../../lib/sms.js';
 import { createSuperUser } from '../../cli/create-superuser.js';
 import { base32Decode, currentStep, generateTotpSecret, hotp } from '../auth/totp.js';
 import { twoFactorKey } from '../auth/two-factor-key.js';
+import { rateKey } from '../auth/rate-limit.js';
 
 describe.skipIf(!hasAdminUrl)('bank transfer billing API (real Postgres)', () => {
   /** @type {Awaited<ReturnType<typeof createTestDatabase>>} */
@@ -87,6 +88,69 @@ describe.skipIf(!hasAdminUrl)('bank transfer billing API (real Postgres)', () =>
 
   afterAll(async () => {
     await t?.cleanup();
+  });
+
+  it('publishes only active public packages and reflects price changes without a tenant session', async () => {
+    await t.ownerDb('packages').insert([
+      {
+        code: 'website-current',
+        name: 'Website fixture',
+        price_monthly: '1250.35',
+        price_yearly: '12500.15',
+        limits: { maxUsers: 4, internalLimit: 999 },
+        features: { sales: true, internalFlag: true },
+      },
+      { code: 'website-private', name: 'Private fixture', visibility: 'private' },
+      { code: 'website-draft', name: 'Draft fixture', status: 'draft' },
+      { code: 'website-archived', name: 'Archived fixture', status: 'archived' },
+    ]);
+    const publicPlan = async () => {
+      const { body, headers } = await request(app).get('/api/v1/public/pricing').expect(200);
+      expect(headers['cache-control']).toBe('no-store');
+      expect(body.currency).toBe('PKR');
+      expect(body.plans.map((plan) => plan.code)).not.toContain('website-private');
+      expect(body.plans.map((plan) => plan.code)).not.toContain('website-draft');
+      expect(body.plans.map((plan) => plan.code)).not.toContain('website-archived');
+      return body.plans.find((plan) => plan.code === 'website-current');
+    };
+    expect(await publicPlan()).toEqual({
+      code: 'website-current',
+      name: 'Website fixture',
+      description: '',
+      monthly: '1250.35',
+      yearly: '12500.15',
+      trialDays: 0,
+      maxUsers: 4,
+      storageGb: null,
+      features: ['sales'],
+    });
+    await t
+      .ownerDb('packages')
+      .where({ code: 'website-current' })
+      .update({ price_monthly: '1350.65' });
+    expect((await publicPlan()).monthly).toBe('1350.65');
+  });
+
+  it('rate limits public pricing through the trusted proxy IP', async () => {
+    const ip = '192.0.2.20';
+    await t.ownerDb('auth_rate_limits').insert({
+      key: rateKey('pricing:ip', ip),
+      window_start: new Date(),
+      hits: 600,
+      blocked_until: new Date(Date.now() + 60_000),
+    });
+    const trustProxy = app.get('trust proxy');
+    app.set('trust proxy', 1);
+    try {
+      const response = await request(app)
+        .get('/api/v1/public/pricing')
+        .set('X-Forwarded-For', ip)
+        .expect(429);
+      expect(Number(response.headers['retry-after'])).toBeGreaterThan(0);
+      expect(response.body.error.code).toBe('RATE_LIMITED');
+    } finally {
+      app.set('trust proxy', trustProxy);
+    }
   });
 
   it('GET /api/v1/billing/bank-accounts returns platform bank accounts', async () => {

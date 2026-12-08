@@ -27,7 +27,7 @@ A web-based business system that runs a company's whole selling process in one p
 Everything above, plus daily tools (to-do, calendar, notes, internal chat, announcements), reports, Excel/CSV import and export, company UI settings, and deployment. Goals are in `docs/planning/phase-1-goals.md`.
 
 ## Not in Phase 1
-Email and WhatsApp inside CRM, AI agents, Android app, LMS, community forum, marketing website, online payment gateways, public API.
+Email and WhatsApp inside CRM, AI agents, Android app, LMS, community forum, online payment gateways, general public API. The owner separately requested the Next.js marketing site and its read-only public package catalogue.
 
 ## Language
 English UI in Phase 1. Use logical CSS properties so Urdu (right-to-left) can be added later.

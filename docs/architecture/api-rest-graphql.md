@@ -10,6 +10,8 @@
 - Every route declares: authentication, permission key, data scope, entitlement/feature. Missing declaration fails lint or a test.
 - OpenAPI spec generated or maintained for all routes.
 
+`GET /api/v1/public/pricing` is the anonymous, read-only catalogue for the marketing site. It returns active, public packages in PKR with decimal prices as strings and an explicit set of marketing fields. It uses the same package catalogue as company billing and does not return personal prices, private packages or tenant records. Responses are fresh per request and the existing IP limiter applies.
+
 ## GraphQL (dashboards only)
 - Read-only. No mutations. Only for dashboard and report summary queries that join many sources.
 - Same auth, tenant context, permission and scope checks as REST. Resolvers call services, never raw SQL.

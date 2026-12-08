@@ -6,7 +6,14 @@ import prettier from 'eslint-config-prettier';
 
 export default [
   {
-    ignores: ['**/node_modules/**', '**/dist/**', '**/build/**', '**/coverage/**', '**/.turbo/**'],
+    ignores: [
+      '**/node_modules/**',
+      '**/dist/**',
+      '**/build/**',
+      '**/coverage/**',
+      '**/.turbo/**',
+      '**/.next/**',
+    ],
   },
   js.configs.recommended,
   {
@@ -28,6 +35,7 @@ export default [
     files: [
       'apps/web/src/**/*.{js,jsx}',
       'apps/admin/src/**/*.{js,jsx}',
+      'apps/website/**/*.{js,jsx}',
       'packages/ui/src/**/*.{js,jsx}',
     ],
     languageOptions: {

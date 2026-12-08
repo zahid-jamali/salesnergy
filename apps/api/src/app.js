@@ -211,6 +211,7 @@ export function createApp({
     '/api/v1',
     createBillingRoutes({
       service: entitlementsService,
+      db,
       authenticate: requireAuth,
       requirePermission,
     }),

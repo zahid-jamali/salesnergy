@@ -41,3 +41,4 @@ Free and open source only. Add a row before adding a package. Review: licence (M
 | minimatch 11.0.10 | Patched transitive version for the archive and linting dependency chains | BlueOak-1.0.0 | Codex, 2026-12-07 |
 | unzipper 0.12.5 | Updates the ExcelJS ZIP reader and removes its legacy glob dependency chain | MIT | Codex, 2026-12-07 |
 | restic | Host operations tool for encrypted database and file backups and recovery drills | BSD-2-Clause | Codex, 2026-12-07 |
+| Next.js 16.5.1 | Server rendering, routing, and SEO metadata for the public Salesnergy marketing website | MIT | Codex, 2026-12-08 |

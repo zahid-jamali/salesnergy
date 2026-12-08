@@ -10,6 +10,14 @@ Next: ...
 Blockers / questions: ...
 ```
 
+## 2026-12-08 | Codex | marketing website
+
+- Added the Next.js marketing website with product, industry and pricing pages, and routes to existing company signup and login.
+- Added a rate-limited public pricing catalogue to the existing CRM API. Website prices, plan descriptions, trial lengths and included features follow the published packages in PostgreSQL.
+- Verified the 390 px and desktop layouts, mobile menu and monthly and annual pricing in the browser. Deployment uses the owner-configured marketing and portal hostnames.
+- Verified a live price update in server-rendered production HTML against disposable PostgreSQL, along with private plan exclusion, canonical URLs, the sitemap, robots rules and the social image.
+- The workspace run passed 1,044 tests, with the optional Redis queue integration skipped. Lint, the website and portal builds, and the production dependency audit passed. Refreshed Graphify.
+
 ## 2026-12-08 | Codex | goal 26 (in progress)
 
 - Added API readiness checks for PostgreSQL, Redis and private storage. A local production-mode smoke test verified authenticated Redis and recovery after a missing file mount. Liveness stayed healthy during the storage outage.

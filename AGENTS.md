@@ -22,6 +22,7 @@ REST for everything. **GraphQL only for read-only dashboards.** Details: `docs/a
 apps/api        Express API (REST + GraphQL dashboards + WebSocket)
 apps/web        Company portal (React)
 apps/admin      Salesnergy platform admin portal (React)
+apps/website    Public marketing website (Next.js)
 apps/worker     Background jobs (BullMQ)
 packages/ui         Shared components + design tokens
 packages/shared     Zod schemas and shared constants
@@ -36,7 +37,8 @@ docs/           Product, architecture, rules, planning (the source of truth)
 Keep this list correct when scripts change.
 Local setup has no Docker. PostgreSQL runs as a normal Windows install (port 5432). Background imports and exports require Redis and a running worker.
 - `pnpm install`: install all workspaces
-- `pnpm dev`: run api (4000), web (5173) and admin (5174) together. Reads the root `.env`
+- `pnpm dev`: run api (4000), web (5173), admin (5174) and the website (5175) together. Reads the root `.env`
+- `pnpm --filter @salesnergy/website dev`: run the marketing website on port 5175. Live pricing needs the existing API.
 - `pnpm dev:worker`: run the background worker. For import and export set `REDIS_URL` and the app-role `DATABASE_URL`. If you set `STORAGE_PATH`, use the same absolute path for the API and worker.
 - `pnpm lint`: ESLint + Prettier check · `pnpm format`: apply Prettier
 - `pnpm test`: Vitest in every workspace (through Turborepo)
