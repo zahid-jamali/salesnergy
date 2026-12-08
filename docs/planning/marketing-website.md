@@ -6,6 +6,13 @@
 - Test the API against PostgreSQL, DTO filtering and price updates, server-side price rendering, pricing failure and empty states, and desktop and mobile navigation.
 - The final public marketing and portal origins are deployment configuration. Start locally on port 5175.
 
+## Enterprise design and site coverage
+
+- Replace the illustrated sales dashboard and promotional layout with editorial photography, straightforward product copy and a shared navigation system.
+- Add detailed product pages, company information, security, help, contact and a legal centre. Keep CRM pricing and the account workflows on their existing paths.
+- Draft privacy, terms, cookies, billing and acceptable-use pages from documented product behaviour. Keep drafts discoverable from the website and excluded from indexing pending approval of the operator identity, policy contacts and commercial terms.
+- Verify desktop and phone layouts, route and footer coverage, draft metadata and live prices.
+
 ## Security review
 
 | Area | Verification |

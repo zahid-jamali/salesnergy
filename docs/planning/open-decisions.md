@@ -96,4 +96,5 @@ Add a line when a doc is silent and you chose the simplest safe option, or when 
 | 91 | Managed file upload for bank-transfer proofs | Existing payment submission is hardened and rejects unmanaged file paths. A managed upload and reviewer download flow needs a separate scope decision | Owner | Open |
 | 92 | Production backup destination and retention | Daily encrypted PostgreSQL and file snapshots in an approved offsite restic repository, with a monthly isolated restore drill | Owner | Open |
 | 93 | Launch alerts and pilot acceptance | Run host checks and a separate external HTTPS probe. Connect them to the approved alert destination and record acceptance from approved pilot companies. | Owner | Open |
+| 94 | Website policy publication and contact mailbox | Review the draft policies against the legal entity, hosting and retention arrangements, official support and privacy contact, and approved billing and refund terms. The local site links to account self-service actions until a public mailbox is configured. | Owner | Open |
 | 13 | How apps load `.env` locally | Node's built-in `--env-file-if-exists=../../.env` (no dotenv dependency) | Tech lead | Assumed |

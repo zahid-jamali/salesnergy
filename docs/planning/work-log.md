@@ -10,6 +10,12 @@ Next: ...
 Blockers / questions: ...
 ```
 
+## 2026-12-08 | Codex | enterprise website redesign
+
+- Replaced the mock dashboard and promotional styling with a simpler editorial layout and licensed office photography.
+- Added product detail pages, about, security, help, contact and a legal centre with five policy drafts. The configurable contact mailbox is tracked with policy approval under decision 94.
+- Verified all 17 content pages, desktop and 390 px layouts, live CRM pricing, sitemap exclusions, draft indexing, and image delivery. Six website tests and the production build passed. Refreshed Graphify.
+
 ## 2026-12-08 | Codex | marketing website
 
 - Added the Next.js marketing website with product, industry and pricing pages, and routes to existing company signup and login.

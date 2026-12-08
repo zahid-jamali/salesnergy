@@ -1,96 +1,95 @@
+import Image from 'next/image';
 import Link from 'next/link';
-import { BottomAction, DashboardPreview, WorkflowCards } from '../components/product.jsx';
+import { AreaLinks, PageAction } from '../components/editorial.jsx';
 import { SignupLink } from '../components/shell.jsx';
 import { pageMetadata, siteDescription } from '../lib/site.js';
 
 export const metadata = pageMetadata({
-  title: 'CRM, operations and accounting for Pakistani SMEs',
+  title: 'CRM, operations and accounting for Pakistani businesses',
   description: siteDescription,
   path: '/',
 });
 
-const steps = ['Enquiry', 'Quotation', 'Sales order', 'Delivery', 'Invoice', 'Payment'];
+const phases = [
+  ['Quote', 'Customer and deal records'],
+  ['Order', 'Sales and vendor commitments'],
+  ['Deliver', 'Stock, receiving and dispatch'],
+  ['Invoice', 'Receivables and accounting'],
+];
 
-export default function HomePage() {
+export default function Home() {
   return (
     <>
       <section className="hero" itemScope itemType="https://schema.org/SoftwareApplication">
         <meta itemProp="name" content="Salesnergy" />
         <meta itemProp="applicationCategory" content="BusinessApplication" />
-        <meta itemProp="operatingSystem" content="Web browser" />
-        <div className="wrap hero-inner">
+        <div className="wrap hero-grid">
           <div className="hero-copy">
-            <p className="eyebrow">
-              <span /> Business software for Pakistani SMEs
-            </p>
-            <h1>
-              Run your business
-              <br />
-              from quote <em>to cash.</em>
-            </h1>
-            <p className="lead" itemProp="description">
-              Connect sales, operations and finance in one workspace. Give every team the same view
-              of customers, orders and payments.
+            <p className="eyebrow">CRM, operations & accounting</p>
+            <h1>Sales, inventory and accounts in one system.</h1>
+            <p itemProp="description">
+              Salesnergy links quotations, purchasing, deliveries and invoices for Pakistani IT
+              resellers and businesses that buy from vendors.
             </p>
             <div className="action-row">
               <SignupLink />
-              <Link href="/product" className="button button-ghost">
-                Explore the product <span aria-hidden="true">→</span>
+              <Link href="/product" className="button button-outline">
+                Explore the platform
               </Link>
             </div>
-            <p className="hero-note">
-              Built for IT resellers, system integrators and growing teams.
-            </p>
           </div>
-          <DashboardPreview />
+          <div className="hero-visual">
+            <Image
+              src="/workplace.webp"
+              alt="People standing beside a boardroom window"
+              fill
+              sizes="(max-width: 760px) 100vw, 46vw"
+              preload
+            />
+          </div>
         </div>
       </section>
-      <div className="process-strip">
-        <ol className="wrap" aria-label="The sales workflow">
-          {steps.map((step) => (
-            <li key={step}>{step}</li>
+      <section className="workflow" aria-label="Order workflow">
+        <ol className="wrap">
+          {phases.map(([title, detail]) => (
+            <li key={title}>
+              <strong>{title}</strong>
+              <span>{detail}</span>
+            </li>
           ))}
         </ol>
-      </div>
+      </section>
       <section className="wrap section">
-        <div className="section-title">
+        <div className="section-heading">
           <div>
-            <p className="eyebrow">
-              <span /> The platform
-            </p>
-            <h2>
-              Three teams.
-              <br />
-              One connected workflow.
-            </h2>
+            <p className="eyebrow">The platform</p>
+            <h2>Follow an order across departments</h2>
           </div>
           <p>
-            Move a deal from the first conversation to the final payment without copying the same
-            information between tools.
+            When an order moves to purchasing or accounts, the information your team already entered
+            goes with it.
           </p>
         </div>
-        <WorkflowCards />
+        <AreaLinks />
       </section>
       <section className="industry-band">
-        <div className="wrap industry-inner">
+        <div className="wrap industry-grid">
           <div>
-            <p className="eyebrow">
-              <span /> Built for your industry
-            </p>
-            <h2>Designed around the way IT resellers work.</h2>
+            <p className="eyebrow">IT resellers and system integrators</p>
+            <h2>Know what you quoted, bought and delivered.</h2>
           </div>
           <div>
             <p>
-              Keep multi-brand quotations, vendor purchases, stock, deliveries and receivables in
-              view as each order moves through your business.
+              Manage multi-brand quotes, vendor orders, serial numbers and collections with a record
+              of how each customer order was fulfilled.
             </p>
-            <Link href="/industries/it-resellers" className="text-link">
-              Explore solutions for IT resellers <span aria-hidden="true">→</span>
+            <Link className="text-link" href="/industries/it-resellers">
+              Explore the reseller workflow <span aria-hidden="true">→</span>
             </Link>
           </div>
         </div>
       </section>
-      <BottomAction />
+      <PageAction />
     </>
   );
 }

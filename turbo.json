@@ -4,12 +4,22 @@
     "dev": {
       "cache": false,
       "persistent": true,
-      "env": ["SALESNERGY_MARKETING_URL", "SALESNERGY_COMPANY_URL", "SALESNERGY_API_URL"]
+      "env": [
+        "SALESNERGY_MARKETING_URL",
+        "SALESNERGY_COMPANY_URL",
+        "SALESNERGY_API_URL",
+        "SALESNERGY_SUPPORT_EMAIL"
+      ]
     },
     "build": {
       "dependsOn": ["^build"],
       "outputs": ["dist/**", ".next/**", "!.next/cache/**", "!.next/dev/**"],
-      "env": ["SALESNERGY_MARKETING_URL", "SALESNERGY_COMPANY_URL", "SALESNERGY_API_URL"]
+      "env": [
+        "SALESNERGY_MARKETING_URL",
+        "SALESNERGY_COMPANY_URL",
+        "SALESNERGY_API_URL",
+        "SALESNERGY_SUPPORT_EMAIL"
+      ]
     },
     "test": {
       "outputs": []

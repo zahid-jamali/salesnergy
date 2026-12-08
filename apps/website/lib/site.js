@@ -32,6 +32,12 @@ export function companyUrl(path) {
   return new URL(path, configured || 'http://localhost:5173').href;
 }
 
+export function supportEmail(value = process.env.SALESNERGY_SUPPORT_EMAIL) {
+  return /^[a-z0-9._+-]+@[a-z0-9]+(?:[.-][a-z0-9]+)*\.[a-z]{2,}$/i.test(value || '')
+    ? value
+    : undefined;
+}
+
 export function pageMetadata({ title, description, path }) {
   const base = marketingOrigin();
   const url = base ? new URL(path, base).href : undefined;

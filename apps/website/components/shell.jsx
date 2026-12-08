@@ -1,20 +1,13 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { companyUrl } from '../lib/site.js';
-
-const links = [
-  ['Product', '/product'],
-  ['Solutions', '/industries/it-resellers'],
-  ['Pricing', '/pricing'],
-];
+import { nav, resources, policies } from '../lib/sections.js';
 
 export function Brand() {
   return (
     <Link href="/" className="brand" aria-label="Salesnergy home">
-      <Image src="/brand.png" width={33} height={33} alt="" />
-      <span>
-        Salesnergy<span className="brand-period">.</span>
-      </span>
+      <Image src="/brand.png" width={30} height={30} alt="" />
+      <span>Salesnergy</span>
     </Link>
   );
 }
@@ -25,32 +18,26 @@ export function Header() {
       <div className="wrap header-inner">
         <Brand />
         <nav className="desktop-nav" aria-label="Main navigation">
-          {links.map(([text, href]) => (
-            <Link key={href} href={href}>
-              {text}
+          {nav.map(([name, path]) => (
+            <Link key={path} href={path}>
+              {name}
             </Link>
           ))}
         </nav>
         <div className="header-actions">
-          <a href={companyUrl('/login')}>Log in</a>
-          <a href={companyUrl('/signup')} className="button button-dark">
-            Get started <span aria-hidden="true">↗</span>
-          </a>
+          <a href={companyUrl('/login')}>Sign in</a>
+          <SignupLink />
         </div>
         <details className="mobile-nav">
-          <summary>
-            Menu <span aria-hidden="true">☰</span>
-          </summary>
+          <summary>Menu</summary>
           <nav aria-label="Mobile navigation">
-            {links.map(([text, href]) => (
-              <a key={href} href={href}>
-                {text}
+            {[...nav, ...resources].map(([name, path]) => (
+              <a key={path} href={path}>
+                {name}
               </a>
             ))}
-            <a href={companyUrl('/login')}>Log in</a>
-            <a href={companyUrl('/signup')}>
-              Get started <span aria-hidden="true">↗</span>
-            </a>
+            <a href={companyUrl('/login')}>Sign in</a>
+            <a href={companyUrl('/signup')}>Create an account</a>
           </nav>
         </details>
       </div>
@@ -59,31 +46,41 @@ export function Header() {
 }
 
 export function Footer() {
+  const columns = [
+    ['Platform', nav],
+    ['Company and support', resources],
+    ['Legal centre', policies],
+  ];
   return (
     <footer className="footer">
       <div className="wrap footer-main">
         <div>
           <Brand />
-          <p>Business software for growing teams in Pakistan.</p>
+          <p>CRM, operations and finance for Pakistani businesses.</p>
         </div>
-        <nav aria-label="Footer navigation">
-          {links.map(([text, href]) => (
-            <Link key={href} href={href}>
-              {text}
-            </Link>
-          ))}
-          <a href={companyUrl('/login')}>Company login</a>
-        </nav>
+        {columns.map(([title, items]) => (
+          <nav aria-label={title} key={title}>
+            <h2>{title}</h2>
+            {items.map(([name, path]) => (
+              <Link key={path} href={path}>
+                {name}
+              </Link>
+            ))}
+          </nav>
+        ))}
       </div>
-      <div className="wrap footer-bottom">© {new Date().getFullYear()} Salesnergy</div>
+      <div className="wrap footer-bottom">
+        <span>© {new Date().getFullYear()} Salesnergy</span>
+        <Link href="/legal">Legal centre</Link>
+      </div>
     </footer>
   );
 }
 
-export function SignupLink({ children = 'Get started', className = 'button button-accent' }) {
+export function SignupLink({ children = 'Create an account', className = 'button button-dark' }) {
   return (
     <a href={companyUrl('/signup')} className={className}>
-      {children} <span aria-hidden="true">↗</span>
+      {children}
     </a>
   );
 }

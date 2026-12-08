@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { PageHeading } from '../../components/editorial.jsx';
 import { SignupLink } from '../../components/shell.jsx';
 import { featureNames, formatPrice, loadPricing } from '../../lib/pricing.js';
 import { pageMetadata } from '../../lib/site.js';
@@ -44,7 +45,7 @@ function PlanCard({ plan, period }) {
         per {period === 'yearly' ? 'year' : 'month'}
         {plan.trialDays > 0 && ` · ${plan.trialDays}-day trial`}
       </p>
-      <SignupLink className="button button-dark">Choose {plan.name}</SignupLink>
+      <SignupLink />
       <ul className="check-list">
         {plan.maxUsers !== null && (
           <li>
@@ -66,17 +67,11 @@ export default async function PricingPage({ searchParams }) {
   const { plans, status } = await loadPricing();
   return (
     <>
-      <section className="page-intro">
-        <div className="wrap intro-inner">
-          <p className="eyebrow">
-            <span /> Plans & pricing
-          </p>
-          <h1>Find the right plan for your team.</h1>
-          <p>
-            Compare the features and limits that matter to your business. All prices are in PKR.
-          </p>
-        </div>
-      </section>
+      <PageHeading
+        section="Plans and billing"
+        title="Salesnergy pricing"
+        description="Compare team limits, included features and monthly or yearly prices in PKR."
+      />
       <section className="wrap pricing-section" aria-label="Salesnergy plans">
         <nav className="pricing-switch" aria-label="Billing period">
           <Link

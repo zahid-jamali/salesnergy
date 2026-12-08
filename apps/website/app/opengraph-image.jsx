@@ -11,14 +11,14 @@ export default function OpenGraphImage() {
         display: 'flex',
         width: '100%',
         height: '100%',
-        background: '#151e29',
-        color: '#fffaf1',
+        background: '#142c29',
+        color: '#f5f7f0',
         padding: '74px 90px',
         flexDirection: 'column',
         justifyContent: 'space-between',
       }}
     >
-      <div style={{ display: 'flex', color: '#ffc060', fontSize: 36 }}>Salesnergy.</div>
+      <div style={{ display: 'flex', color: '#c4dfd2', fontSize: 36 }}>Salesnergy</div>
       <div
         style={{
           display: 'flex',
@@ -28,10 +28,10 @@ export default function OpenGraphImage() {
           letterSpacing: '-3px',
         }}
       >
-        <span>One workspace.</span>
-        <span>From quote to cash.</span>
+        <span>Sales, inventory</span>
+        <span>and accounts.</span>
       </div>
-      <div style={{ display: 'flex', color: '#c0c7ce', fontSize: 30 }}>
+      <div style={{ display: 'flex', color: '#c3d5ca', fontSize: 30 }}>
         Sales, operations and finance for Pakistani businesses
       </div>
     </div>,
