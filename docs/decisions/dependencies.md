@@ -40,3 +40,4 @@ Free and open source only. Add a row before adding a package. Review: licence (M
 | glob 14.0.6 | Patched transitive version for the ExcelJS ZIP writer | BlueOak-1.0.0 | Codex, 2026-12-07 |
 | minimatch 11.0.10 | Patched transitive version for the archive and linting dependency chains | BlueOak-1.0.0 | Codex, 2026-12-07 |
 | unzipper 0.12.5 | Updates the ExcelJS ZIP reader and removes its legacy glob dependency chain | MIT | Codex, 2026-12-07 |
+| restic | Host operations tool for encrypted database and file backups and recovery drills | BSD-2-Clause | Codex, 2026-12-07 |

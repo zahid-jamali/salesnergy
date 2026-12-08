@@ -24,6 +24,7 @@ export function createDataExchangeQueue(redisUrl, logger) {
       removeOnFail: { age: 86400 },
     });
   return {
+    ping: () => connection.ping(),
     enqueue: (data) => submit(EXCHANGE_JOB, data),
     scheduleExpiry: (data, when) =>
       submit(EXPIRY_JOB, data, Math.max(0, when.getTime() - Date.now())),

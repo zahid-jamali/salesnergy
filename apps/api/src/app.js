@@ -86,6 +86,7 @@ import { createFilesRoutes } from './modules/files/routes.js';
  *   enqueueDataJob?: (data: {tenantId: string, userId: string, id: string}) => Promise<unknown>,
  *   expireDataJob?: (data: {tenantId: string, userId: string, id: string}, when: Date) => Promise<unknown>,
  *   notifyChat?: (tenantId: string, recipients: string[]) => void,
+ *   checkReadiness?: () => Promise<boolean>,
  * }} deps
  */
 export function createApp({
@@ -98,6 +99,7 @@ export function createApp({
   enqueueDataJob,
   expireDataJob,
   notifyChat,
+  checkReadiness = async () => false,
 }) {
   const app = express();
 
@@ -110,7 +112,7 @@ export function createApp({
     pinoHttp({
       logger,
       genReqId: (_req, res) => res.locals.requestId,
-      autoLogging: { ignore: (req) => req.url === '/health' },
+      autoLogging: { ignore: (req) => req.url === '/health' || req.url === '/ready' },
     }),
   );
   app.use(helmet());
@@ -121,7 +123,7 @@ export function createApp({
   const authService = createAuthService({ db, config, logger, mailer, sms, tokens });
   const requireAuth = authenticate({ tokens, authService });
 
-  app.use(healthRoutes());
+  app.use(healthRoutes(checkReadiness));
   app.use('/api/v1/auth', authRoutes({ authService, authenticate: requireAuth }));
 
   // Salesnergy team (admin portal). Own tokens; company tokens never work here. Mounted before the

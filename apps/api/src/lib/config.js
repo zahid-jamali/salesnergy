@@ -13,7 +13,7 @@ const configSchema = z
     DATABASE_URL: z.string().url(),
     // Separate role for Salesnergy team work across companies (payment review). Required in production.
     DATABASE_PLATFORM_URL: z.string().url().optional(),
-    // Optional until a feature needs Redis (rate limits, caches, queues). Local dev runs without it.
+    // Production runs background jobs through Redis. Local development can run without it.
     REDIS_URL: z.string().url().optional(),
     JWT_ACCESS_SECRET: z.string().min(1),
     JWT_REFRESH_SECRET: z.string().min(1),
@@ -49,9 +49,20 @@ const configSchema = z
       'SMTP_PASSWORD',
       'MAIL_FROM',
       'DATABASE_PLATFORM_URL',
+      'REDIS_URL',
     ])) {
       if (!cfg[key])
         ctx.addIssue({ code: 'custom', path: [key], message: 'is required in production' });
+    }
+    if (cfg.REDIS_URL && URL.canParse(cfg.REDIS_URL)) {
+      const redis = new URL(cfg.REDIS_URL);
+      if (!['redis:', 'rediss:'].includes(redis.protocol) || !redis.password) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['REDIS_URL'],
+          message: 'must be a Redis URL with a password in production',
+        });
+      }
     }
     if (!cfg.WEB_APP_URL.startsWith('https://')) {
       ctx.addIssue({

@@ -10,6 +10,15 @@ Next: ...
 Blockers / questions: ...
 ```
 
+## 2026-12-08 | Codex | goal 26 (in progress)
+
+- Added API readiness checks for PostgreSQL, Redis and private storage. A local production-mode smoke test verified authenticated Redis and recovery after a missing file mount. Liveness stayed healthy during the storage outage.
+- Added encrypted PostgreSQL and private file backup tooling, portal and backup-age monitoring, and an operations handoff for the Mumbai VPS.
+- Recovered a real synthetic PostgreSQL and file snapshot. Verified the exact decimal fixture, recovered file, forced journal row-level security and the restored app role's tenant scope.
+- Verified 1,045 unique automated tests across workspace, Redis and operations runs. Both portal builds, lint and the production dependency audit passed. Refreshed Graphify.
+
+Next is the owner-managed VPS deployment, followed by an offsite restore drill, live alert and HTTPS checks, independent security sign-off, and pilot acceptance. The offsite retention policy, alert destination and pilot participants remain open.
+
 ## 2026-12-07 | Codex | goal 25 (completed)
 
 - Enforced company ownership on six database relationships, narrowed billing write permissions, and rejected duplicate bank-transfer references under concurrent requests.

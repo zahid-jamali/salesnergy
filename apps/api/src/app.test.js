@@ -30,6 +30,24 @@ describe('api app', () => {
     expect(res.body).toEqual({ status: 'ok' });
   });
 
+  it('reports readiness with a generic response and keeps liveness independent', async () => {
+    let ready = false;
+    const monitored = createApp({
+      config,
+      logger,
+      db: /** @type {any} */ ({}),
+      mailer: { send: async () => {} },
+      checkReadiness: async () => ready,
+    });
+    const unavailable = await request(monitored).get('/ready').expect(503);
+    expect(unavailable.body).toEqual({ status: 'unavailable' });
+    expect(unavailable.headers['cache-control']).toBe('no-store');
+    await request(monitored).get('/health').expect(200, { status: 'ok' });
+
+    ready = true;
+    await request(monitored).get('/ready').expect(200, { status: 'ready' });
+  });
+
   it('sets security headers and hides the framework', async () => {
     const res = await request(app).get('/health');
     expect(res.headers['x-powered-by']).toBeUndefined();

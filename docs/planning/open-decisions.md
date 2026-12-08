@@ -10,7 +10,7 @@ Add a line when a doc is silent and you chose the simplest safe option, or when 
 | 4 | Query layer: Knex with pg (alternatives: Drizzle, Prisma) | Knex. It runs plain SQL for RLS, policies and SECURITY DEFINER functions, and transactions work well with `withTenant`. Prisma and Drizzle add little for plain JavaScript and make per-transaction `set_config` harder | Tech lead | Decided 2026-11-17 (goal 2) |
 | 5 | Hierarchy storage: closure table or ltree | Closure table `user_hierarchy`, kept correct by a database trigger on `users.reports_to` | Tech lead | Decided 2026-11-17 (goal 4) |
 | 6 | Final fonts for the legacy look | Georgia-style serif, Arial-style sans (Gelasio, Arimo self-hosted) | Project owner | Open |
-| 7 | Hosting provider and region | Single VPS with Docker | Management | Open |
+| 7 | Hosting and region | Single KVM 4 VPS in Mumbai with Docker. The owner will handle deployment and cutover. | Owner | VPS selected 2026-12-07. Hostnames and launch date pending. |
 | 8 | Tax and invoice formats confirmed by a tax consultant | Configurable tax data | Management | Open |
 | 9 | "Messages" means internal chat only in Phase 1 | Internal chat only | Project owner | Assumed |
 | 10 | Chat retention default and file sharing in chat | 365 days by default. Files use existing quotas and expire with chat history | Project owner | Approved 2026-12-04 |
@@ -94,4 +94,6 @@ Add a line when a doc is silent and you chose the simplest safe option, or when 
 | 89 | Goal 24 channel and inbox access | Active coworkers can use direct messages. Owner and Company Manager manage private channels by default. Current members can read retained channel history and send messages. Chat and inbox are independent features enabled on Starter, Growth and Enterprise | Owner | Approved 2026-12-04 |
 | 90 | Goal 24 history and attachments (see 10) | 365-day default retention, adjustable by package. Background expiry for messages and chat-only files. Attachments use existing quotas and current conversation membership | Owner | Approved 2026-12-04 |
 | 91 | Managed file upload for bank-transfer proofs | Existing payment submission is hardened and rejects unmanaged file paths. A managed upload and reviewer download flow needs a separate scope decision | Owner | Open |
+| 92 | Production backup destination and retention | Daily encrypted PostgreSQL and file snapshots in an approved offsite restic repository, with a monthly isolated restore drill | Owner | Open |
+| 93 | Launch alerts and pilot acceptance | Run host checks and a separate external HTTPS probe. Connect them to the approved alert destination and record acceptance from approved pilot companies. | Owner | Open |
 | 13 | How apps load `.env` locally | Node's built-in `--env-file-if-exists=../../.env` (no dotenv dependency) | Tech lead | Assumed |

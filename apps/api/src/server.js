@@ -8,6 +8,9 @@ import { createServer } from 'node:http';
 import { attachChatRealtime } from './realtime/chat.js';
 import { scheduleChatExpiry } from './modules/chat/expiry.js';
 import { LocalDiskDriver } from './lib/storage/index.js';
+import { createReadinessCheck } from './modules/health/readiness.js';
+import { access, stat } from 'node:fs/promises';
+import { constants } from 'node:fs';
 
 let config;
 try {
@@ -24,6 +27,16 @@ const db = createDb(config.DATABASE_URL);
 const platformDb = config.DATABASE_PLATFORM_URL ? createDb(config.DATABASE_PLATFORM_URL) : null;
 const mailer = createMailer(config, logger);
 const dataQueue = createDataExchangeQueue(config.REDIS_URL, logger);
+const checks = [
+  async () => db.raw('select 1').timeout(1000),
+  async () => {
+    const storage = await stat(config.STORAGE_PATH);
+    if (!storage.isDirectory()) throw new Error('Storage mount must be a directory');
+    await access(config.STORAGE_PATH, constants.R_OK | constants.W_OK | constants.X_OK);
+  },
+];
+if (platformDb) checks.push(async () => platformDb.raw('select 1').timeout(1000));
+if (dataQueue) checks.push(dataQueue.ping);
 let realtime;
 const app = createApp({
   config,
@@ -31,6 +44,7 @@ const app = createApp({
   db,
   mailer,
   platformDb,
+  checkReadiness: createReadinessCheck(checks),
   enqueueDataJob: dataQueue?.enqueue,
   expireDataJob: dataQueue?.scheduleExpiry,
   notifyChat: (tenantId, recipients) => realtime.notify(tenantId, recipients),

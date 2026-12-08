@@ -76,6 +76,7 @@ describe('loadConfig', () => {
     MAIL_FROM: 'Salesnergy <mailer@example.com>',
     WEB_APP_URL: 'https://app.salesnergy.example',
     DATABASE_PLATFORM_URL: 'postgres://p:p@localhost:5432/db',
+    REDIS_URL: 'redis://:test-password@localhost:6379',
   };
 
   it('accepts a complete production config', () => {
@@ -88,9 +89,16 @@ describe('loadConfig', () => {
     'SMTP_PASSWORD',
     'MAIL_FROM',
     'DATABASE_PLATFORM_URL',
+    'REDIS_URL',
   ])('requires %s in production', (key) => {
     expect(() => loadConfig({ ...productionReady, [key]: undefined })).toThrow(
       new RegExp(`${key}: is required in production`),
+    );
+  });
+
+  it('requires authenticated Redis in production', () => {
+    expect(() => loadConfig({ ...productionReady, REDIS_URL: base.REDIS_URL })).toThrow(
+      /REDIS_URL: must be a Redis URL with a password/,
     );
   });
 
