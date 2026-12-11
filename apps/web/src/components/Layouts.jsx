@@ -1,4 +1,4 @@
-import { Link, Navigate, Outlet, useLocation } from 'react-router';
+import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router';
 import { useReportingAvailability } from '../reporting/common.jsx';
 import { useDeskAvailability } from '../desk/common.jsx';
 import { MessagingNav } from '../messaging/common.jsx';
@@ -7,6 +7,8 @@ import logo from '@salesnergy/ui/assets/logo.png';
 import logoMark from '@salesnergy/ui/assets/logo-mark.png';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { useUiConfig } from '../ui-config/UiConfigContext.jsx';
+import { useCrmAccess } from '../customers/common.jsx';
+import { workspaceMenu } from './workspace-menu.js';
 
 /** Full-page "Loading…" while we check whether the user is still signed in. */
 export function LoadingScreen() {
@@ -39,9 +41,19 @@ export function AuthLayout({ title, intro, children }) {
 /** Pages for signed-in users: top bar with logo, company name and the user's menu. */
 export function AppLayout() {
   const { user, signOut } = useAuth();
-  const { logoUrl, config } = useUiConfig();
+  const { logoUrl, config, ready } = useUiConfig();
+  const access = useCrmAccess();
   const { data: reporting } = useReportingAvailability();
-  const deskVisible = !config.hiddenModules.includes('desk');
+  const showMenus =
+    ready &&
+    user?.tenantStatus !== 'draft' &&
+    user?.emailVerified &&
+    (!user.phone || user.phoneVerified);
+  const groups =
+    showMenus && access.isSuccess
+      ? workspaceMenu(access.access?.permissions, reporting, config)
+      : [];
+  const deskVisible = showMenus && !config.hiddenModules.includes('desk');
   const { data: desk } = useDeskAvailability(deskVisible);
   return (
     <div className="min-h-screen bg-page text-ink">
@@ -53,38 +65,46 @@ export function AppLayout() {
             {user?.companyName ?? 'Salesnergy'}
           </span>
         </Link>
-        <nav aria-label="Your account" className="ms-auto flex flex-wrap items-center gap-4">
+        <nav
+          aria-label="Your account"
+          className="ms-auto flex flex-wrap items-center gap-3 text-sm"
+        >
           <span className="text-ink-secondary">{user?.fullName}</span>
           {deskVisible && Object.values(desk?.tools ?? {}).some(Boolean) && (
             <Link to="/desk">My Desk</Link>
           )}
-          <MessagingNav />
-          <Link to="/customers">{config.labels.customer ?? 'Customer'}s</Link>
-          <Link to="/deals">{config.labels.deal ?? 'Deal'}s</Link>
-          <Link to="/quotations">{config.labels.quotation ?? 'Quotation'}s</Link>
-          <Link to="/sales-orders">{config.labels.salesOrder ?? 'Sales order'}s</Link>
-          <Link to="/targets">Targets</Link>
-          <Link to="/vendors">Vendors</Link>
-          <Link to="/purchase-orders">Purchase orders</Link>
-          <Link to="/delivery-notes">Delivery notes</Link>
-          <Link to="/stock">Stock</Link>
-          <Link to="/finance">Finance</Link>
-          {!config.hiddenModules.includes('reports') && reporting?.salesReport && (
-            <Link to="/reports/sales">Sales report</Link>
-          )}
-          {!config.hiddenModules.includes('reports') && reporting?.files && (
-            <Link to="/data-exchange">Import and export</Link>
-          )}
-          <Link to="/products">{config.labels.product ?? 'Product'}s</Link>
-          <Link to="/team">Team</Link>
-          <Link to="/billing">Billing</Link>
-          <Link to="/settings">Settings</Link>
+          {showMenus && <MessagingNav />}
           <Link to="/account/security">Account security</Link>
           <Button variant="secondary" onClick={() => signOut()}>
             Sign out
           </Button>
         </nav>
       </header>
+      {groups.length > 0 && (
+        <nav
+          aria-label="Workspace navigation"
+          className="flex flex-wrap divide-x divide-line border-b border-line bg-table-header px-4 sm:px-6 print:hidden"
+        >
+          {groups.map(({ label, items }) => (
+            <section key={label} aria-label={label} className="px-3 py-1">
+              <div className="text-xs font-bold text-ink-secondary">{label}</div>
+              <div className="flex flex-wrap gap-x-1">
+                {items.map(({ to, label }) => (
+                  <NavLink
+                    key={to}
+                    to={to}
+                    className={({ isActive }) =>
+                      `inline-flex min-h-11 items-center px-2 text-sm ${isActive ? 'bg-page font-bold underline' : 'no-underline hover:underline'}`
+                    }
+                  >
+                    {label}
+                  </NavLink>
+                ))}
+              </div>
+            </section>
+          ))}
+        </nav>
+      )}
       <main className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6">
         <Outlet />
       </main>

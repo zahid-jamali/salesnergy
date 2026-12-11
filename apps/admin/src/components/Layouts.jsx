@@ -4,6 +4,7 @@ import { Button } from '@salesnergy/ui';
 import logo from '@salesnergy/ui/assets/logo.png';
 import logoMark from '@salesnergy/ui/assets/logo-mark.png';
 import { usePlatformAuth } from '../auth/PlatformAuthContext.jsx';
+import { canSeePlatformMenu, platformMenu } from './platform-menu.js';
 
 /** Full-page loading state. */
 export function LoadingScreen() {
@@ -67,52 +68,6 @@ export function AppLayout() {
             </span>
           </div>
 
-          <nav
-            aria-label="Platform navigation"
-            className="flex flex-wrap items-center gap-4 text-sm font-medium"
-          >
-            <NavLink
-              to="/payments"
-              className={({ isActive }) =>
-                `no-underline hover:underline ${isActive ? 'font-bold underline' : 'text-ink'}`
-              }
-            >
-              Payments
-            </NavLink>
-            <NavLink
-              to="/tenants"
-              className={({ isActive }) =>
-                `no-underline hover:underline ${isActive ? 'font-bold underline' : 'text-ink'}`
-              }
-            >
-              Companies
-            </NavLink>
-            <NavLink
-              to="/packages"
-              className={({ isActive }) =>
-                `no-underline hover:underline ${isActive ? 'font-bold underline' : 'text-ink'}`
-              }
-            >
-              Packages
-            </NavLink>
-            <NavLink
-              to="/team"
-              className={({ isActive }) =>
-                `no-underline hover:underline ${isActive ? 'font-bold underline' : 'text-ink'}`
-              }
-            >
-              Team
-            </NavLink>
-            <NavLink
-              to="/support"
-              className={({ isActive }) =>
-                `no-underline hover:underline ${isActive ? 'font-bold underline' : 'text-ink'}`
-              }
-            >
-              Support
-            </NavLink>
-          </nav>
-
           <div className="flex items-center gap-3">
             <div className="text-right text-xs">
               <div className="font-bold">{user?.fullName ?? user?.email}</div>
@@ -131,6 +86,24 @@ export function AppLayout() {
         </div>
       </header>
 
+      <nav
+        aria-label="Platform navigation"
+        className="flex flex-wrap gap-x-1 border-b border-line bg-table-header px-4 sm:px-6 print:hidden"
+      >
+        {platformMenu
+          .filter((item) => canSeePlatformMenu(item, user?.permissions))
+          .map(({ to, label }) => (
+            <NavLink
+              key={to}
+              to={to}
+              className={({ isActive }) =>
+                `inline-flex min-h-11 items-center px-3 text-sm ${isActive ? 'bg-page font-bold underline' : 'no-underline hover:underline'}`
+              }
+            >
+              {label}
+            </NavLink>
+          ))}
+      </nav>
       <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
         <Outlet />
       </main>

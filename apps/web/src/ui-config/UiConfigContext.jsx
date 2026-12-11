@@ -13,9 +13,10 @@ import { useAuth } from '../auth/AuthContext.jsx';
  */
 
 const UiConfigContext = createContext(
-  /** @type {{ config: UiConfig, logoUrl: string | null }} */ ({
+  /** @type {{ config: UiConfig, logoUrl: string | null, ready: boolean }} */ ({
     config: /** @type {UiConfig} */ (DEFAULT_UI_CONFIG),
     logoUrl: null,
+    ready: false,
   }),
 );
 
@@ -61,11 +62,12 @@ export function UiConfigProvider({ children }) {
     };
   }, [api, signedIn, config.logoFileId]);
 
-  const value = useMemo(() => ({ config, logoUrl }), [config, logoUrl]);
+  const ready = signedIn && query.isSuccess;
+  const value = useMemo(() => ({ config, logoUrl, ready }), [config, logoUrl, ready]);
   return <UiConfigContext value={value}>{children}</UiConfigContext>;
 }
 
-/** @returns {{ config: UiConfig, logoUrl: string | null }} */
+/** @returns {{ config: UiConfig, logoUrl: string | null, ready: boolean }} */
 export function useUiConfig() {
   return use(UiConfigContext);
 }

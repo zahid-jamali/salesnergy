@@ -32,6 +32,11 @@ export function salesReportRoutes({
     const order = can(permissions, 'sales.order.view');
     res.set('Cache-Control', 'no-store').json({
       data: {
+        workspace: {
+          sales,
+          operations: features.operations === true,
+          finance: features.finance === true,
+        },
         dashboard:
           sales &&
           (order || can(permissions, 'crm.deal.view') || can(permissions, 'sales.target.view')),

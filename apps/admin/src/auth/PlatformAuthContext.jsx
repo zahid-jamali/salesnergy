@@ -9,6 +9,7 @@ import { createApiClient } from '../lib/api.js';
  *   fullName: string,
  *   role: 'super_user' | 'platform_manager',
  *   presets?: string[] | null,
+ *   permissions?: string[],
  *   status?: string,
  *   twoFactorEnabledAt?: string | null,
  * }} PlatformUser

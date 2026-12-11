@@ -28,7 +28,8 @@ export function packageFeatureFlags(text, previous) {
 }
 
 export function PackagesPage() {
-  const { api } = usePlatformAuth();
+  const { api, user } = usePlatformAuth();
+  const canManage = user?.permissions?.includes('platform.package.manage');
   const [packages, setPackages] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(/** @type {string | null} */ (null));
@@ -151,9 +152,11 @@ export function PackagesPage() {
             <Button variant="secondary" onClick={() => fetchPackages()} busy={loading}>
               Refresh
             </Button>
-            <Button variant="primary" onClick={openCreateModal}>
-              Create Package
-            </Button>
+            {canManage && (
+              <Button variant="primary" onClick={openCreateModal}>
+                Create Package
+              </Button>
+            )}
           </div>
         }
       />
@@ -167,9 +170,7 @@ export function PackagesPage() {
             Loading packages…
           </div>
         ) : packages.length === 0 ? (
-          <div className="p-8 text-center text-ink-secondary">
-            No packages configured. Click &quot;Create Package&quot; to define your first tier.
-          </div>
+          <div className="p-8 text-center text-ink-secondary">No packages configured.</div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm border-collapse">
@@ -182,7 +183,7 @@ export function PackagesPage() {
                   <th className="p-3 font-bold">Max Users</th>
                   <th className="p-3 font-bold">Storage (GB)</th>
                   <th className="p-3 font-bold">Status</th>
-                  <th className="p-3 font-bold text-right">Actions</th>
+                  {canManage && <th className="p-3 font-bold text-right">Actions</th>}
                 </tr>
               </thead>
               <tbody>
@@ -217,15 +218,17 @@ export function PackagesPage() {
                           {active ? 'ACTIVE' : 'ARCHIVED'}
                         </span>
                       </td>
-                      <td className="p-3 text-right">
-                        <Button
-                          variant="secondary"
-                          className="min-h-[32px] px-2.5 py-1 text-xs"
-                          onClick={() => openEditModal(pkg)}
-                        >
-                          Edit
-                        </Button>
-                      </td>
+                      {canManage && (
+                        <td className="p-3 text-right">
+                          <Button
+                            variant="secondary"
+                            className="min-h-[32px] px-2.5 py-1 text-xs"
+                            onClick={() => openEditModal(pkg)}
+                          >
+                            Edit
+                          </Button>
+                        </td>
+                      )}
                     </tr>
                   );
                 })}
@@ -236,7 +239,7 @@ export function PackagesPage() {
       </div>
 
       {/* Create / Edit Modal */}
-      {isModalOpen && (
+      {canManage && isModalOpen && (
         <div
           role="dialog"
           aria-modal="true"

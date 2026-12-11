@@ -184,8 +184,9 @@ export function BillingPage() {
         <div>
           <h2 className="text-lg font-bold">Official Bank Transfer Accounts</h2>
           <p className="text-sm text-ink-secondary">
-            Deposit subscription payments directly to any of Salesnergy&apos;s verified bank
-            accounts below:
+            {bankAccounts.length
+              ? 'Use one of the verified accounts below for a subscription payment.'
+              : 'Bank transfer instructions are currently unavailable. Wait for verified account details before paying.'}
           </p>
         </div>
 

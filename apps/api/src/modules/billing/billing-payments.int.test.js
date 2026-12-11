@@ -153,13 +153,23 @@ describe.skipIf(!hasAdminUrl)('bank transfer billing API (real Postgres)', () =>
     }
   });
 
-  it('GET /api/v1/billing/bank-accounts returns platform bank accounts', async () => {
+  it('GET /api/v1/billing/bank-accounts hides retired samples and returns configured accounts', async () => {
+    const path = '/api/v1/billing/bank-accounts';
+    const before = await request(app).get(path).set(bearer(ownerToken)).expect(200);
+    expect(before.body.bankAccounts).toEqual([]);
+    await t.ownerDb('platform_bank_accounts').insert({
+      bank_name: 'Test bank',
+      account_title: 'Test payee',
+      account_number: '123456789',
+      iban: 'PK10TEST1234567890123456',
+    });
     const res = await request(app).get('/api/v1/billing/bank-accounts').set(bearer(ownerToken));
     expect(res.status).toBe(200);
-    expect(Array.isArray(res.body.bankAccounts)).toBe(true);
-    expect(res.body.bankAccounts.length).toBeGreaterThanOrEqual(2);
-    expect(res.body.bankAccounts[0]).toHaveProperty('iban');
-    expect(res.body.bankAccounts[0]).toHaveProperty('account_number');
+    expect(res.body.bankAccounts).toHaveLength(1);
+    expect(res.body.bankAccounts[0]).toMatchObject({
+      bank_name: 'Test bank',
+      account_number: '123456789',
+    });
   });
 
   it('POST /api/v1/billing/invoices creates a new subscription invoice with unique reference', async () => {
