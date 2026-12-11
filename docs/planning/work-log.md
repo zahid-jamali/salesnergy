@@ -10,6 +10,11 @@ Next: ...
 Blockers / questions: ...
 ```
 
+## 2026-12-11 | Codex | goal 26 .io deployment handoff
+
+- The owner completed VPS setup through migrations. The remaining steps now build and start services with an existing account and configure TLS and nginx for the three `.io` names.
+- Next: Verify public HTTPS and pilot access on the VPS after the owner runs the two scripts.
+
 ## 2026-12-11 | Codex | goal 26 native VPS setup and GitHub release
 
 - Added the `/var/www/salesnergy` Ubuntu walkthrough, a production environment example, and systemd services for the API, worker and website.
