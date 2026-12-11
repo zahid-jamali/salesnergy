@@ -1,0 +1,15 @@
+[Unit]
+Description=Salesnergy API
+After=network.target postgresql.service redis-server.service
+
+[Service]
+User=salesnergy
+WorkingDirectory=/var/www/salesnergy/apps/api
+EnvironmentFile=/etc/salesnergy/api.env
+ExecStart=/opt/node22/bin/node src/server.js
+Restart=on-failure
+UMask=0077
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

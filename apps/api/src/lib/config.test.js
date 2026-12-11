@@ -17,6 +17,10 @@ describe('loadConfig', () => {
     expect(Object.isFrozen(config)).toBe(true);
   });
 
+  it('supports explicitly binding the API to loopback', () => {
+    expect(loadConfig({ ...base, API_HOST: '127.0.0.1' }).API_HOST).toBe('127.0.0.1');
+  });
+
   it('fails when required values are missing and names them', () => {
     expect(() => loadConfig({})).toThrow(/DATABASE_URL[\s\S]*JWT_ACCESS_SECRET/);
   });

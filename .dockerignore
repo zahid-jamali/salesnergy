@@ -1,0 +1,17 @@
+**/node_modules
+**/.next
+**/dist
+**/.turbo
+**/coverage
+**/.env*
+.git
+.agents
+.claude
+.codex
+graphify-out
+uploads
+**/uploads
+**/test-results
+**/playwright-report
+*.log
+LOGO.jpeg

@@ -8,6 +8,7 @@ const MIN_SECRET_LENGTH = 32;
 const configSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    API_HOST: z.string().trim().min(1).optional(),
     API_PORT: z.coerce.number().int().min(1).max(65535).default(4000),
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
     DATABASE_URL: z.string().url(),

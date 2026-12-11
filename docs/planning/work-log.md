@@ -10,6 +10,21 @@ Next: ...
 Blockers / questions: ...
 ```
 
+## 2026-12-11 | Codex | goal 26 native VPS setup and GitHub release
+
+- Added the `/var/www/salesnergy` Ubuntu walkthrough, a production environment example, and systemd services for the API, worker and website.
+- Configured the API to support a loopback bind for native nginx deployments. Updated Git ignore rules for local credentials, backups, dependency caches and the local logo source.
+- Verified Bash syntax, the production environment template, the API loopback health response, lint, 1,059 workspace tests and four operations tests. The optional Redis integration test was skipped.
+- Next: The owner can clone `main` on the VPS and follow the native guide. Production startup, TLS, backups, alert delivery and pilot checks remain open.
+
+## 2026-12-11 | Codex | portal navigation and goal 26
+
+- Simplified both portal headers and grouped workspace links using effective permissions, package access and company visibility settings. The platform dashboard requests counts only for the tools the user can open.
+- Added a migration to retire the two original sample bank accounts and made the billing screen explain when transfer instructions are unavailable.
+- Added Docker Compose and nginx templates and an Ubuntu VPS deployment guide. Compose configuration validation passed. The local Docker engine was unavailable for a container smoke test.
+- Verified 1,058 workspace tests, including 212 portal tests, plus four operations tests, lint and all three application builds. The optional Redis integration test was skipped. Refreshed Graphify.
+- Next: The owner can follow the VPS guide and verify deployment, offsite backups, alerts and pilot access. Public signup depends on a production SMS provider and policy approval. Paid onboarding also needs an independently verified bank account.
+
 ## 2026-12-08 | Codex | enterprise website redesign
 
 - Replaced the mock dashboard and promotional styling with a simpler editorial layout and licensed office photography.

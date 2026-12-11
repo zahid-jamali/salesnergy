@@ -60,7 +60,7 @@ const stopChatExpiry = scheduleChatExpiry({
   driver: new LocalDiskDriver({ storagePath: config.STORAGE_PATH }),
   logger,
 });
-server.listen(config.API_PORT, () => {
+server.listen({ port: config.API_PORT, host: config.API_HOST }, () => {
   logger.info({ port: config.API_PORT }, 'api listening');
 });
 

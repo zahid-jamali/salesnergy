@@ -1,5 +1,7 @@
 # Salesnergy agent kit: start here
 
+For production installation, follow the [Ubuntu VPS guide](docs/operations/ubuntu-vps.md) or the [Docker Compose guide](docs/operations/docker-nginx-vps.md).
+
 Copy everything in this folder into the ROOT of your new repository (same level as where `package.json` will be). Then open that root folder in Claude Code or Antigravity.
 
 ## Where each file goes and who reads it

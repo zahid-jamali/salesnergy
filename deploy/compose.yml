@@ -1,0 +1,72 @@
+name: salesnergy
+
+x-runtime: &runtime
+  image: salesnergy:${SALESNERGY_RELEASE:?Set SALESNERGY_RELEASE}
+  restart: unless-stopped
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    env_file: ['${SALESNERGY_CONFIG_DIR:-/etc/salesnergy}/postgres.env']
+    volumes: [postgres-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, postgres, -d, postgres]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+  redis:
+    image: redis:8-alpine
+    command: [redis-server, /etc/redis/redis.conf]
+    volumes:
+      - redis-data:/data
+      - ${SALESNERGY_CONFIG_DIR:-/etc/salesnergy}/redis.conf:/etc/redis/redis.conf:ro
+    restart: unless-stopped
+  api:
+    <<: *runtime
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      args:
+        SALESNERGY_MARKETING_URL: ${SALESNERGY_MARKETING_URL:?Set SALESNERGY_MARKETING_URL}
+        SALESNERGY_COMPANY_URL: ${SALESNERGY_COMPANY_URL:?Set SALESNERGY_COMPANY_URL}
+        SALESNERGY_SUPPORT_EMAIL: ${SALESNERGY_SUPPORT_EMAIL:-}
+    working_dir: /app/apps/api
+    env_file: ['${SALESNERGY_CONFIG_DIR:-/etc/salesnergy}/api.env']
+    command: [node, src/server.js]
+    volumes:
+      - ${SALESNERGY_UPLOADS_DIR:-/srv/salesnergy/uploads}:/data/uploads
+    ports: ['127.0.0.1:4000:4000']
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_started }
+  worker:
+    <<: *runtime
+    working_dir: /app/apps/worker
+    env_file: ['${SALESNERGY_CONFIG_DIR:-/etc/salesnergy}/worker.env']
+    command: [node, src/index.js]
+    volumes:
+      - ${SALESNERGY_UPLOADS_DIR:-/srv/salesnergy/uploads}:/data/uploads
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_started }
+  website:
+    <<: *runtime
+    working_dir: /app/apps/website
+    environment:
+      NODE_ENV: production
+      SALESNERGY_API_URL: http://api:4000
+    command: [node, node_modules/next/dist/bin/next, start, --hostname, 0.0.0.0, --port, '5175']
+    ports: ['127.0.0.1:5175:5175']
+    depends_on: [api]
+  db-admin:
+    image: salesnergy:${SALESNERGY_RELEASE:?Set SALESNERGY_RELEASE}
+    profiles: [tools]
+    logging: { driver: none }
+    env_file: ['${SALESNERGY_CONFIG_DIR:-/etc/salesnergy}/db-admin.env']
+    depends_on:
+      postgres: { condition: service_healthy }
+
+volumes:
+  postgres-data:
+  redis-data:

@@ -42,3 +42,6 @@ Free and open source only. Add a row before adding a package. Review: licence (M
 | unzipper 0.12.5 | Updates the ExcelJS ZIP reader and removes its legacy glob dependency chain | MIT | Codex, 2026-12-07 |
 | restic | Host operations tool for encrypted database and file backups and recovery drills | BSD-2-Clause | Codex, 2026-12-07 |
 | Next.js 16.5.1 | Server rendering, routing, and SEO metadata for the public Salesnergy marketing website | MIT | Codex, 2026-12-08 |
+| Docker Compose plugin | Runs the production services on the VPS | [Apache-2.0](https://github.com/docker/compose/blob/main/LICENSE) | Codex, 2026-12-11 |
+| Redis 8 | Production Compose service for persistent job queues | [AGPL-3.0 license option](https://redis.io/legal/licenses/) | Codex, 2026-12-11 |
+| Certbot | Obtains and renews nginx TLS certificates on the VPS | [Apache-2.0](https://github.com/certbot/certbot/blob/main/LICENSE.txt) | Codex, 2026-12-11 |

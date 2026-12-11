@@ -1,0 +1,16 @@
+[Unit]
+Description=Salesnergy marketing website
+After=network.target salesnergy-api.service
+
+[Service]
+User=salesnergy
+WorkingDirectory=/var/www/salesnergy/apps/website
+Environment=NODE_ENV=production
+EnvironmentFile=/etc/salesnergy/website.env
+ExecStart=/opt/node22/bin/node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 5175
+Restart=on-failure
+UMask=0027
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target
